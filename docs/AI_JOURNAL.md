@@ -28,3 +28,52 @@ Copy for each entry; omit fields that don't apply.
 - Output summary: Populated AGENTS.md, CLAUDE.md, README.md and `docs/` templates. No domain research, requirements or code produced.
 - Source verification: N/A (no domain claims made).
 - Resulting artefact: Docs structure; decisions D-001, D-002 recorded from owner-established strategy.
+
+### J-002 — Learning roadmap and teaching adaptation (2026-12-12)
+- Tool / model: ChatGPT.
+- Goal: Learn sufficient physical warehouse operations within a few hours before requirements discovery.
+- Prompt approach: Owner asked for prioritized modules, authoritative sources, realistic scenarios and one module at a time; then explicitly requested video/diagram/practical learning over reading-heavy material.
+- Output: Ten-module roadmap; proposed 275-minute budget, hypothetical reference warehouse and checkpoints. Teaching adapted to diagrams, interactive simulations and operational decision exercises.
+- Validation: Owner confirmed readiness and submitted exercise answers; video viewing not confirmed. No actual elapsed learning-time measurement.
+- Resulting artefact: [DOMAIN.md](DOMAIN.md) research log and assumptions.
+
+### J-003 — Infrastructure and capacity planning (2026-12-12)
+- Tool / model: ChatGPT.
+- Goal: Reason about physical storage, worker capabilities and receiving readiness.
+- Prompt approach: Hypothetical incoming smartphones, refrigerators, ice cream and chemicals; freezer full, forklift operator unavailable.
+- Owner reasoning: Assigned secure shelves, ground-level bulk, freezer and chemical zones respectively. Asked which goods remained to unload, proposed proceeding with non-cold goods while waiting, and provisionally retaining cold goods inside truck. In follow-up independently proposed checking future outbound movements, forecasting free space and reserving capacity for incoming ice cream while allowing intervening use.
+- Correction: Truck refrigeration cannot be assumed, staging space is bounded, heavy goods may require equipment, and operator availability does not resolve full storage. Planned outbound is not actual released space.
+- Source verification: SAP warehouse structures and OSHA safety guidance rechecked during consolidation (DOMAIN S-001, S-007). Capacity reservation/projection model remains exercise-derived; local regulatory compliance unverified.
+- Resulting artefact: [DOMAIN.md](DOMAIN.md) §3.1, DR-001–006.
+- Validation: Qualitative exercise review; no field validation or software tests.
+- Reflection: Owner generated planning opportunities from physical constraints before software design.
+
+### J-004 — Inbound discrepancy handling (2026-12-12)
+- Tool / model: ChatGPT.
+- Goal: Distinguish PO, ASN, receipt, quality and commercial obligations.
+- Prompt approach: Shipment with missing/leaking shampoo, extra milk with shelf-life failures, and two phones sharing an observed serial number.
+- Owner reasoning: Accept 90 shampoo and 140 milk, quarantine/investigate phones, record accepted quantities and contact supplier for remainder.
+- Correction: Distinguish 5 missing from 5 damaged shampoo; milk +10 against ASN is not excess against PO; retain physical accountability for rejected goods; isolate serial conflict if justified; separate truck departure, receipt, quality release and PO closure. Owner explicitly requested a worked example of the correct approach.
+- Source verification: Microsoft inbound load and quality management docs rechecked (DOMAIN S-002, S-003). Exact authorization and disposition policies remain assumptions.
+- Resulting artefact: [DOMAIN.md](DOMAIN.md) §3.2, DR-007–013.
+- Validation: Scenario arithmetic: 275 arrived, 248 accepted, 27 restricted under stated assumptions. No real receiving transaction or code test.
+- Reflection: A unique serial constraint cannot account for a second physical item with the same observed identifier; exception workflow is necessary alongside integrity checks.
+
+### J-005 — Putaway, batch handling and movement reconciliation (2026-12-12)
+- Tool / model: ChatGPT.
+- Goal: Reason about location eligibility, placement preferences and concurrent physical movement.
+- Prompt approach: Allocate 240 incoming B002 shampoo bottles across forward/reserve locations; blocked rack and independent count discrepancy.
+- Owner reasoning: 36 to P01, 204 to R02; mix batches because of demand; assign distinct workers; investigate 60 extra units at R01 before updating quantity.
+- Correction: Both fewer-stop and consolidation strategies can be valid; mixed batches require policy and traceability; earlier eligible expiry should be accessible; other tasks may compete for capacity; a location discrepancy does not necessarily change total warehouse stock. Reconcile unrecorded transfer before considering adjustment. R01 discrepancy was independent of owner's original allocation.
+- Source verification: SAP putaway rules, Microsoft stocking limits, slotting and cycle counting docs rechecked (DOMAIN S-004–006, S-008). FEFO details deferred to Module 04; reservation and recovery controls proposed, not approved.
+- Resulting artefact: [DOMAIN.md](DOMAIN.md) §3.3, DR-014–021.
+- Validation: Exercise reviewed; both proposed allocations preserve 240 incoming units and leave 156 total eligible free capacity. No implementation or concurrency tests executed.
+- Reflection: Physical work is not an ACID transaction; cancellation and retries require explicit reconciliation of real-world state.
+
+### J-006 — Milestone 01 consolidation (after Modules 01–03)
+- Tool / model: ChatGPT.
+- Goal: Persist shared domain knowledge and genuine learning evidence before Module 04.
+- Output: Repository-ready DOMAIN.md and AI_JOURNAL.md based on templates at abe3d0b; J-001 preserved. Initial consolidation attempt ended without delivering files; owner requested clarification and deliverables were subsequently prepared.
+- Source verification: Eight official sources opened during consolidation; exact repository templates inspected at baseline commit. No claim of field research or exhaustive vendor comparison.
+- Validation: Documentation only; no implementation, tests, commit or push performed by ChatGPT. Owner must review and merge against current working tree.
+- Resulting artefact: [DOMAIN.md](DOMAIN.md), this journal. Candidate rules are not approved requirements. Next: inventory management, accuracy and replenishment.
