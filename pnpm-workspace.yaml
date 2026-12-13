@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - packages/*
+
+# esbuild's postinstall only re-verifies its platform binary (installed via optional
+# dependencies); no dependency lifecycle scripts are allowed to run.
+ignoredBuiltDependencies:
+  - esbuild

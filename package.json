@@ -1,0 +1,32 @@
+{
+  "name": "wms",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.10",
+  "engines": {
+    "node": ">=24.11.0 <25"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @wms/api --filter @wms/web dev",
+    "build": "pnpm -r build",
+    "start": "pnpm --filter @wms/api start",
+    "lint": "eslint .",
+    "typecheck": "pnpm -r typecheck && tsc -p tests/e2e --noEmit",
+    "test": "pnpm -r test",
+    "test:integration": "pnpm --filter @wms/api test:integration",
+    "test:e2e": "playwright test -c tests/e2e/playwright.config.ts",
+    "test:provisioning": "bash infra/db/managed-sim.sh",
+    "db:migrate": "pnpm --filter @wms/api db:migrate",
+    "db:seed": "pnpm --filter @wms/api db:seed"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.0",
+    "@types/node": "24.19.5",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0"
+  }
+}

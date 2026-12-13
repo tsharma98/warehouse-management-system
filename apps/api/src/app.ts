@@ -1,0 +1,60 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import cookieParser from 'cookie-parser';
+import express, { type Express } from 'express';
+import helmet from 'helmet';
+import type { DataSource } from 'typeorm';
+import type { AppConfig } from './config.js';
+import { logger } from './logger.js';
+import { createAuthService } from './modules/auth/auth.service.js';
+import { authRouter } from './modules/auth/auth.routes.js';
+import { healthRouter } from './modules/health/health.routes.js';
+import { warehouseRouter } from './modules/warehouse/warehouse.routes.js';
+import { errorHandler, notFoundHandler } from './plugins/errors.js';
+import { requireSameOrigin } from './plugins/origin-check.js';
+import { noStore, requestId } from './plugins/request-context.js';
+import { spaRouter } from './plugins/spa.js';
+
+export interface AppDependencies {
+  config: AppConfig;
+  dataSource: DataSource;
+}
+
+/** Builds the Express application without binding a port (server.ts listens; tests use Supertest). */
+export function createApp({ config, dataSource }: AppDependencies): Express {
+  const app = express();
+  app.disable('x-powered-by');
+  // Only the configured hosting proxy is trusted for X-Forwarded-* (default: none).
+  app.set('trust proxy', config.trustProxy);
+
+  const secure = config.session.secureCookie;
+  app.use(requestId);
+  app.use(
+    helmet({
+      contentSecurityPolicy: { directives: { upgradeInsecureRequests: secure ? [] : null } },
+      strictTransportSecurity: secure,
+    }),
+  );
+
+  const auth = createAuthService(dataSource, config.session.ttlHours);
+  const api = express.Router();
+  api.use(noStore);
+  api.use(requireSameOrigin(config.allowedOrigins));
+  api.use(express.json({ limit: '100kb' }));
+  api.use(cookieParser());
+  api.use('/v1/health', healthRouter(dataSource));
+  api.use('/v1/auth', authRouter(auth, config));
+  api.use('/v1/warehouses', warehouseRouter(dataSource, auth, config.session.cookieName));
+  api.use(notFoundHandler);
+  app.use('/api', api);
+
+  if (config.webDistDir && existsSync(path.join(config.webDistDir, 'index.html'))) {
+    app.use(spaRouter(config.webDistDir));
+  } else if (config.env === 'production') {
+    logger.warn('web build not found; serving the API only', { webDistDir: config.webDistDir });
+  }
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+  return app;
+}

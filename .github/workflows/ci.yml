@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  # Every branch push (agent task branches such as claude/* and codex/*) and every pull request.
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint, typecheck, build and test (real PostgreSQL)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        # Same major/minor as docker-compose.yml.
+        image: postgres:17.12-alpine
+        env:
+          # Admin password of an ephemeral, job-local container; not a secret.
+          POSTGRES_PASSWORD: ci-postgres-admin
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    steps:
+      # Actions pinned to commit SHAs (tags noted) for supply-chain safety.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from packageManager)
+        with:
+          cache: true
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate per-run database and demo passwords
+        run: |
+          for name in WMS_MIGRATOR_PASSWORD WMS_RUNTIME_PASSWORD SEED_MANAGER_PASSWORD SEED_WORKER_PASSWORD; do
+            value="$(openssl rand -hex 24)"
+            echo "::add-mask::${value}"
+            echo "${name}=${value}" >> "$GITHUB_ENV"
+          done
+
+      - name: Provision roles and isolated test databases
+        env:
+          WMS_DB_ADMIN_URL: postgres://postgres:ci-postgres-admin@localhost:5432/postgres
+          WMS_DATABASES: wms_test wms_e2e
+        run: bash infra/db/provision.sh
+
+      - name: Export database URLs
+        run: |
+          {
+            echo "TEST_DATABASE_URL=postgres://wms_runtime:${WMS_RUNTIME_PASSWORD}@localhost:5432/wms_test"
+            echo "TEST_MIGRATION_DATABASE_URL=postgres://wms_migrator:${WMS_MIGRATOR_PASSWORD}@localhost:5432/wms_test"
+            echo "E2E_DATABASE_URL=postgres://wms_runtime:${WMS_RUNTIME_PASSWORD}@localhost:5432/wms_e2e"
+            echo "E2E_MIGRATION_DATABASE_URL=postgres://wms_migrator:${WMS_MIGRATOR_PASSWORD}@localhost:5432/wms_e2e"
+          } >> "$GITHUB_ENV"
+
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm build
+      - run: pnpm test
+      - run: pnpm test:integration
+      # Simulated managed-host (non-superuser administrator) provisioning, in its own containers.
+      - run: pnpm test:provisioning
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: ignore

@@ -112,3 +112,72 @@ Copy for each entry; omit fields that don't apply.
 ### J-012 — Milestone 04 independent architecture review (2026-12-13)
 ChatGPT proposed architecture, owner revised Fastify/Drizzle to familiar Express/TypeORM and selected Railway/Supabase, approved D-013–018 and BP-01–32. Shared review draft independently inspected by Claude Code and Codex; both reported READY WITH REQUIRED FIXES at local dcea84d, no code/tests or remote verification. Claude identified 19 findings and simpler schema; Codex identified 8 findings including overlapping source claims after loss, physical cancellation race and unidentified custody conservation. Consolidation adopted receipt layers, commitment-linked custody, task-derived claims, coarse lifecycle, explicit repacking, physical reconciliation, history coverage and private DB schema. Rejected blanket refusal to record actual loss, unsafe aggregate int casts and any downgrade of AT-18–24 to P1. Owner accepted groups A–G and D-019–027. Original reports and disposition retained. This is design validation, not measured productivity or application verification.
 - Integration check (Claude Code, DOC-004): the package was integrated into docs/ on branch claude/doc-004 from dcea84d, which `git ls-remote` confirmed as remote main. D-001–012 were verified byte-identical, REQUIREMENTS §1–7 unchanged (§8 appended only), and BP-01–32, the role matrix and BP-32 rules identical to the owner-approved policy file. No superseded draft structures appear in the accepted architecture. The original reviews are stored unchanged in [reviews/](reviews/), renamed so agent tooling does not load `CLAUDE.md` as instructions; the task prompts are in [handoffs/](handoffs/). Documentation only; no application code or tests.
+
+### J-013 — FOUNDATION-001 implementation (2026-12-13)
+- Tool / model: Claude Code (Claude Opus 5.5), the primary implementation agent.
+- Goal: Implement the FOUNDATION-001 skeleton from [handoffs/FOUNDATION_001_PROMPT.md](handoffs/FOUNDATION_001_PROMPT.md) on branch `claude/foundation-001` (own worktree) from baseline 40538b3.
+- Prompt approach: Owner-authorised task prompt. The agent first read the governing docs (D-013–D-027, BP-01–32, ARCHITECTURE, TEST_PLAN). The scope excluded inventory logic and FOUNDATION-002.
+- Source verification:
+  - `git ls-remote` confirmed 40538b3 is remote `main`; PROGRESS was corrected to match.
+  - Dependency versions were taken from the npm registry at implementation time, not from model memory. TypeScript 7 was rejected because typescript-eslint 8.75 requires `<6.1` (D-029).
+  - The PostgreSQL 17 pin is based on Supabase's published platform docs and changelog.
+  - TypeORM 1.x migration behaviour was checked against its 1.0 upgrade notes.
+- Learned / corrected:
+  - Tests found two defects, both fixed. (1) A date assertion depended on ICU's zone name, which is `Asia/Calcutta` rather than `Asia/Kolkata`, so it now asserts offsets. (2) TypeORM 1.x reports a closed pool as `Driver not Connected`, which returned 500; the error mapping now returns 503.
+  - Type-aware lint found unsafe `any` flows in tests and in the pg type parser.
+- Validation (actual results, details in [TEST_PLAN.md](TEST_PLAN.md) §8):
+  - Clean frozen install; lint, typecheck and build pass.
+  - Migrations apply to an empty database, and a rerun is a no-op.
+  - 33 unit, 56 real-PostgreSQL integration and 4 Playwright tests passed.
+  - Mutation check: removing the DATE parser made both date tests fail.
+  - Manual outage check: stopping the database container produced generic 503s, and service recovered with the session intact.
+- Not done: CI result pending (first run triggered by the owner-authorised branch push). Hosted smoke test not run (no credentials). Independent review pending.
+- Resulting artefact: application code under `apps/`, `packages/` and `infra/`; [DECISIONS.md](DECISIONS.md) D-029/D-030 (provisionally accepted by the owner, pending independent validation); [PROGRESS.md](PROGRESS.md); README local setup.
+- Reflection: Running against a real database caught the outage mapping defect, and the mutation check confirmed the date tests can fail. This records implementation activity, not measured productivity.
+
+### J-014 — FOUNDATION-001 independent validation by Codex (2026-12-14)
+- Tool / model: Codex, as independent reviewer. Claude Code recorded this entry from Codex's preserved report and did not take part in the review.
+- Goal: Validate candidate `522dbca` against the docs and [handoffs/CODEX_VALIDATION_PROMPT.md](handoffs/CODEX_VALIDATION_PROMPT.md), independently of Claude Code's own tests.
+- Method (from the report):
+  - Separate worktree and isolated PostgreSQL. The shared `wms-db-1` was not touched.
+  - Reproduced the full suite, then added temporary adversarial tests that use real database-lock barriers.
+  - Ran database, managed-role and outage probes, plus static credential checks.
+- Result: **FAIL**. All 93 original tests reproduced, but the adversarial suite gave 4 passed and 3 failed.
+  - F-01 (High): obsolete credentials could still issue a session.
+  - F-02: session replacement was non-atomic.
+  - F-03: concurrent reset violated `user_sessions_revoked_ck`.
+  - F-04: hosted provisioning relied on superuser-only `ALTER ROLE` attributes.
+- Not verified by Codex: CI (no `gh`; GitHub API returned 403) and the hosted smoke test (no access).
+- Artefacts:
+  - [reviews/FOUNDATION_001_REVIEW_CODEX.md](reviews/FOUNDATION_001_REVIEW_CODEX.md) (unchanged);
+  - [reviews/FOUNDATION_001_REVIEW_CODEX_EVIDENCE.md](reviews/FOUNDATION_001_REVIEW_CODEX_EVIDENCE.md).
+- Reflection: The original suite was all green, yet the concurrency and fault-injection tests exposed real defects. This supports AGENTS §9: the implementer's own tests are not enough for approval.
+
+### J-015 — FOUNDATION-001-FIX-001 remediation (2026-12-14)
+- Tool / model: Claude Code (Claude Opus 5.5), the implementer, working on `claude/foundation-001` in its own worktree.
+- Goal: Fix F-01 to F-04 from [handoffs/FOUNDATION_001_FIX_001_PROMPT.md](handoffs/FOUNDATION_001_FIX_001_PROMPT.md) without changing architecture or scope.
+- Approach:
+  1. Re-ran Codex's unmodified adversarial file on `522dbca` and reproduced its result: 4 passed, 3 failed.
+  2. Wrote permanent regression tests (IT-F09) that reuse Codex's lock-barrier reproductions and add production-seed and lock-order cases.
+  3. Ran IT-F09 against the reverted original source: 5 of 6 failed.
+  4. Fixed the code until IT-F09 passed 6/6 and Codex's file passed 7/7.
+- Learned / corrected:
+  - **F-01 root cause:** the session INSERT's FK check takes only `FOR KEY SHARE`, which does not conflict with an UPDATE of the user row. An explicit `FOR SHARE` in the issuance transaction closes the race.
+  - **Deadlock found by mutation:** with the old per-user seed order, that new lock deadlocks (`40P01`), because login can revoke another user's session. Hence the lock order in D-031.
+  - **F-04 cause:** a non-superuser `CREATEROLE` administrator cannot even set `NOSUPERUSER`, `NOCREATEDB` or `NOBYPASSRLS`. Restrictive attributes therefore have to be set at `CREATE ROLE`.
+  - **Pre-flight check:** confirmed that Node's `--env-file` never overrides a variable already set in the environment. Without that, the simulation's CLIs could have reached the shared local database.
+- Validation (actual results in [TEST_PLAN.md](TEST_PLAN.md) §8):
+  - lint, typecheck and build pass;
+  - 33 unit, 62 integration and 4 E2E tests pass;
+  - `pnpm test:provisioning` passes 100 simulated checks;
+  - diff and secret checks pass.
+  - GitHub Actions had already passed on `522dbca`; Claude Code read this through the public GitHub API.
+- Not done:
+  - CI on the remediation (triggered by the owner-authorised push; result pending);
+  - independent re-validation;
+  - the hosted smoke test (no access). F-04 is validated by simulation only.
+- Resulting artefacts:
+  - code under `apps/api/src/` and `infra/db/`, plus IT-F09;
+  - [FOUNDATION_001_REVIEW_DISPOSITION.md](FOUNDATION_001_REVIEW_DISPOSITION.md);
+  - D-031 (accepted by the owner) and D-032 (provisionally accepted pending hosted validation), and status notes on D-029 and D-030, which stay provisional.
+- Reflection: Each fix came with evidence that the test can fail: tests failing on the original, and a mutation for the lock order. This records activity, not measured productivity.
