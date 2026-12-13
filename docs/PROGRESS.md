@@ -1,47 +1,25 @@
 # Progress
 
-_Last updated: 2026-12-13 · Phase: **Product definition approved; architecture next**_ · Deadline 2026-12-16 (target 2026-12-15)
+_Last updated: 2026-12-13 · Target Dec 15 · Deadline Dec 16_
 
-## Current status
 | Area | State |
 |---|---|
-| ChatGPT project / GitHub / shared docs | Configured; INIT-001 committed as abe3d0b |
-| Milestone 01 | Committed/pushed 4e8f3d3 (owner output, previously verified) |
-| Domain research | Modules 01–05 complete, five exercises, 42 candidate rules; 06–10 pending |
-| Milestone 02 | Committed/pushed ffacf68 (owner-verified) |
-| Requirements | Approved Milestone 03 scope and amendments, integrated in REQUIREMENTS/DECISIONS |
-| Milestone 03 | Approved; docs integrated by Claude Code (DOC-003), awaiting owner review and push |
-| Architecture | Pending |
-| Implementation / testing | Not started; no executed application tests |
+| INIT-001 | abe3d0b |
+| Milestone 01 | Committed/pushed 4e8f3d3 |
+| Milestone 02 | Committed/pushed ffacf68 |
+| Milestone 03 | Approved, committed and pushed at dcea84d62e611f157501e71f31b32fb2e745c57b (owner verified; remote main confirmed by `git ls-remote` during DOC-004) |
+| Domain | Modules 01–05 complete, five exercises, 42 candidate rules; 06–10 pending, targeted parallel learning |
+| Milestone 04 | Owner-approved D-013–028, BP-01–32, groups A–G; two independent design reviews completed; DOC-004 integrated locally as a docs-only commit on branch `claude/doc-004` (base dcea84d). Not pushed; owner review, merge and push pending |
+| Application | Not started; no migrations or tests executed |
 
 ## Completed
-- Shared agent instructions and documentation structure initialized.
-- Physical infrastructure, inbound, putaway, inventory and outbound foundations; scenario evaluations recorded in DOMAIN and AI_JOURNAL.
-- Owner-approved strategy revision: incremental development after Module 05; remaining learning overlaps implementation.
-
-## In progress
-- Milestone 03 documentation integrated (DOC-003); owner review/push pending. See [MILESTONE_03_HANDOFF.md](MILESTONE_03_HANDOFF.md). Original interview context and amendments approved; financial, intelligence, weight and spatial metadata P0; viewer, simulated executor and assistant P1. Benchmarking pending.
+Product definition and technical architecture accepted in conversation; Claude and Codex independently reported READY WITH REQUIRED FIXES and local baseline match. Consolidated corrections approved. Remote not independently checked by reviewers. DOC-004 integrated the accepted [ARCHITECTURE](ARCHITECTURE.md), D-013–028, [REQUIREMENTS](REQUIREMENTS.md) §8 policies, [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md), [handoff](MILESTONE_04_HANDOFF.md), [review disposition](ARCHITECTURE_REVIEW_DISPOSITION.md) and the TEST_PLAN/AI_JOURNAL additions. The original reviews are preserved in [reviews/](reviews/) and the task prompts in [handoffs/](handoffs/).
 
 ## Next actions
-1. Owner reviews and pushes the DOC-003 integration commit.
-2. Product definition complete; preserve approved scope and explicitly resolve remaining policy questions during architecture.
-3. Architecture: settle inventory invariants, state transitions, transactional boundaries, authorization and shared contracts; record decisions.
-4. Claude Code implements small end-to-end vertical slices with tests; Codex independently reviews/tests. Parallel work only after contracts stabilize; use worktrees.
-5. Modules 06–10 continue in parallel, driven by implementation gaps; protect integration, demo and validation time.
+1. Owner reviews the DOC-004 commit on `claude/doc-004`, merges it to main and pushes. Record the actual remote verification after the push.
+2. After owner authorization: FOUNDATION-001 workspace/auth/health/test harness and early hosted smoke test. FOUNDATION-002 command kernel.
+3. INV-CORE, inbound, reserve/adjust, outbound/recovery; parallel UI/planning only after their contracts stabilize. See IMPLEMENTATION_PLAN.
+4. Validate AT-01–24, demo locally and hosted; P1 only after validated P0. DOC-01 benchmarking parallel, not a gate.
 
-## Dependencies
-- Foundational requirements depend on completed learning and owner policy decisions, not completion of all ten modules.
-- Implementation depends on approved core workflows/contracts; later research must not silently change approved requirements.
-
-## Blockers
-- No technical implementation blocker established; architecture contracts and remaining policy details are outstanding gating work.
-- Specialized safety/compliance, Fynd-specific comparison and actual scanner integration not validated.
-
-## Risks
-| Risk | Impact | Mitigation |
-|---|---|---|
-| High schedule risk: Dec 13, no code yet | Miss target/deadline | Restrict to complete P0 flows; defer optimization, protect validation/demo time |
-| Unfamiliar domain / hypothetical exercises | Incorrect rules | Source verification, explicit assumptions, independent review |
-| Inventory concurrency or retry defects | Corruption | Invariants, transactional contracts, adversarial tests |
-| Parallel agents diverge | Integration failures | Shared contracts, worktrees, documented handoffs |
-| Unvalidated specialized storage or hardware | Misleading claims | Explicit simulations/exclusions; targeted later research |
+## Risks / blockers
+Application code waits for owner authorization of FOUNDATION-001 (DOC-004 integrated locally, push pending). High schedule risk: no app yet. Hosting credentials/connectivity/TLS/costs and dependency versions unverified. Node/pnpm setup needs fixing in FOUNDATION-001: a re-check during DOC-004 found Node v20.20.0 (target 24 LTS), no pnpm, corepack 0.34.1 and Docker client 29.2.0. Unknown-age adjustments and abnormal incomplete actual departure need owner resolution before affected implementation. Specialized safety and scanner hardware not validated. Preserve P0, report any scope reduction for owner approval; no fabricated tests or compliance.

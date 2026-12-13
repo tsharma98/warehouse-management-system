@@ -2,7 +2,7 @@
 
 An end-to-end Warehouse Management System (WMS), built as an engineering assessment.
 
-> **Status: discovery phase.** Domain research, requirements and architecture are not yet defined. No application code exists yet.
+> **Status: architecture accepted; implementation not started.** Requirements, architecture and decisions are approved in [docs/](docs/). No application code exists yet. See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## What this repository is
 Both the product and the evidence of how AI was used to learn an unfamiliar domain and build a solution. Several AI tools contribute and do not share chat history, so **the docs in this repo are the shared source of truth.**
@@ -16,6 +16,7 @@ Both the product and the evidence of how AI was used to learn an unfamiliar doma
 | [docs/DOMAIN.md](docs/DOMAIN.md) | Warehouse domain knowledge |
 | [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | Requirements |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture |
+| [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | Implementation tasks and parallel-work rules |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Decision log |
 | [docs/TEST_PLAN.md](docs/TEST_PLAN.md) | Test plan and results |
 | [docs/AI_JOURNAL.md](docs/AI_JOURNAL.md) | AI-assisted learning journal |

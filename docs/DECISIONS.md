@@ -118,3 +118,146 @@ Agents may propose; the project owner accepts.
 - **Consequences:** See approved REQUIREMENTS.md for detailed scope and acceptance contracts. P1 remains conditional; unresolved policies and technical mechanisms are not accepted by this entry.
 
 The amendments D-010–D-012 supersede conflicting earlier scope exclusions only. Original owner-approved product groups map to D-003–D-009. No architecture decisions are accepted here.
+
+
+### D-013 — Technology stack
+- **Status:** Accepted
+- **Date:** 2026-12-13
+- **Context:** Owner approval in Milestone 04.1 (D-013–018) or 04.5 (D-019–027, groups A–G).
+- **Decision:** Express, strict TypeScript, Node LTS, TypeORM + pg, PostgreSQL, explicit migrations.
+- **Rationale:** Owner familiarity and SQL correctness.
+- **Consequences:** See ARCHITECTURE.md for binding detailed contracts; implementation and verification pending.
+
+
+### D-014 — Modular monolith
+- **Status:** Accepted
+- **Date:** 2026-12-13
+- **Context:** Owner approval in Milestone 04.1 (D-013–018) or 04.5 (D-019–027, groups A–G).
+- **Decision:** One synchronous backend and database; inventory owns mutations.
+- **Rationale:** Atomic cross-module workflows.
+- **Consequences:** See ARCHITECTURE.md for binding detailed contracts; implementation and verification pending.
+
+
+### D-015 — Workspace and UI
+- **Status:** Accepted
+- **Date:** 2026-12-13
+- **Context:** Owner approval in Milestone 04.1 (D-013–018) or 04.5 (D-019–027, groups A–G).
+- **Decision:** pnpm, shared Zod, React/Vite, Tailwind/shadcn, Router, TanStack Query, role-specific responsive SPA.
+- **Rationale:** Fast delivery and shared contracts.
+- **Consequences:** See ARCHITECTURE.md for binding detailed contracts; implementation and verification pending.
+
+
+### D-016 — Warehouse serialization
+- **Status:** Accepted
+- **Date:** 2026-12-13
+- **Context:** Owner approval in Milestone 04.1 (D-013–018) or 04.5 (D-019–027, groups A–G).
+- **Decision:** Warehouse row lock for all critical writes, short transactions.
+- **Rationale:** Correctness over throughput; P1 performance.
+- **Consequences:** See ARCHITECTURE.md for binding detailed contracts; implementation and verification pending.
+
+
+### D-017 — REST and authentication
+- **Status:** Accepted
+- **Date:** 2026-12-13
+- **Context:** Owner approval in Milestone 04.1 (D-013–018) or 04.5 (D-019–027, groups A–G).
+- **Decision:** Versioned REST, database sessions, Argon2id, role and assignment enforcement.
+- **Rationale:** Simple revocable access.
+- **Consequences:** See ARCHITECTURE.md for binding detailed contracts; implementation and verification pending.
+
+
+### D-018 — Test and hosting
+- **Status:** Accepted
+- **Date:** 2026-12-13
+- **Context:** Owner approval in Milestone 04.1 (D-013–018) or 04.5 (D-019–027, groups A–G).
+- **Decision:** Vitest/Supertest/real PostgreSQL/Playwright, Docker Compose, GitHub Actions, Railway and Supabase.
+- **Rationale:** Reproducible local fallback and public demo.
+- **Consequences:** See ARCHITECTURE.md for binding detailed contracts; implementation and verification pending.
+
+
+### D-019 — Inventory identity and ledger
+- **Status:** Accepted
+- **Date:** 2026-12-13
+- **Context:** Owner approval in Milestone 04.1 (D-013–018) or 04.5 (D-019–027, groups A–G).
+- **Decision:** Immutable receipt layers, commitment-associated balances, restricted unidentified custody, atomic append-only ledger.
+- **Rationale:** Preserve FIFO and physical accountability.
+- **Consequences:** See ARCHITECTURE.md for binding detailed contracts; implementation and verification pending.
+
+
+### D-020 — Commitment accounting
+- **Status:** Accepted
+- **Date:** 2026-12-13
+- **Context:** Owner approval in Milestone 04.1 (D-013–018) or 04.5 (D-019–027, groups A–G).
+- **Decision:** Q=S+F+D+H+R, exact F custody, replacement lineage and order-line bound.
+- **Rationale:** No duplicate demand or concealed deficits.
+- **Consequences:** See ARCHITECTURE.md for binding detailed contracts; implementation and verification pending.
+
+
+### D-021 — Derived movement claims
+- **Status:** Accepted
+- **Date:** 2026-12-13
+- **Context:** Owner approval in Milestone 04.1 (D-013–018) or 04.5 (D-019–027, groups A–G).
+- **Decision:** Task remaining quantity protects source and destination; reconcile unsupported claims and real violations.
+- **Rationale:** Eliminate duplicated lifecycles.
+- **Consequences:** See ARCHITECTURE.md for binding detailed contracts; implementation and verification pending.
+
+
+### D-022 — Operational states
+- **Status:** Accepted
+- **Date:** 2026-12-13
+- **Context:** Owner approval in Milestone 04.1 (D-013–018) or 04.5 (D-019–027, groups A–G).
+- **Decision:** Coarse order lifecycle, derived holds/progress, mandatory start, explicit recovery/repack and actual-departure reconciliation.
+- **Rationale:** Preserve physical reality without duplicated status.
+- **Consequences:** See ARCHITECTURE.md for binding detailed contracts; implementation and verification pending.
+
+
+### D-023 — Transactions
+- **Status:** Accepted
+- **Date:** 2026-12-13
+- **Context:** Owner approval in Milestone 04.1 (D-013–018) or 04.5 (D-019–027, groups A–G).
+- **Decision:** READ COMMITTED with warehouse lock first, scoped manager, stale versions, atomic audit/result.
+- **Rationale:** Protect invariants and race outcomes.
+- **Consequences:** See ARCHITECTURE.md for binding detailed contracts; implementation and verification pending.
+
+
+### D-024 — Idempotency and uncertainty
+- **Status:** Accepted
+- **Date:** 2026-12-13
+- **Context:** Owner approval in Milestone 04.1 (D-013–018) or 04.5 (D-019–027, groups A–G).
+- **Decision:** Canonical command/target/payload hash, historical replay, persistent client operation identity, verified reconciliation.
+- **Rationale:** Safe retry without physical repetition.
+- **Consequences:** See ARCHITECTURE.md for binding detailed contracts; implementation and verification pending.
+
+
+### D-025 — Security and audit
+- **Status:** Accepted
+- **Date:** 2026-12-13
+- **Context:** Owner approval in Milestone 04.1 (D-013–018) or 04.5 (D-019–027, groups A–G).
+- **Decision:** Private wms schema, runtime grants, append-only history, current membership and assignment checks.
+- **Rationale:** No browser bypass or silent history edits.
+- **Consequences:** See ARCHITECTURE.md for binding detailed contracts; implementation and verification pending.
+
+
+### D-026 — API and schema
+- **Status:** Accepted
+- **Date:** 2026-12-13
+- **Context:** Owner approval in Milestone 04.1 (D-013–018) or 04.5 (D-019–027, groups A–G).
+- **Decision:** Explicit commands, scan codes, shared Zod DTOs, relational constraints, exact numeric transport.
+- **Rationale:** Stable shared contracts and clear errors.
+- **Consequences:** See ARCHITECTURE.md for binding detailed contracts; implementation and verification pending.
+
+
+### D-027 — Planning and extension boundaries
+- **Status:** Accepted
+- **Date:** 2026-12-13
+- **Context:** Owner approval in Milestone 04.1 (D-013–018) or 04.5 (D-019–027, groups A–G).
+- **Decision:** Read-only forecast/finance/intelligence, covered history, multi-day workforce, spatial metadata, optional extensions through existing contracts.
+- **Rationale:** Transparent estimates and minimal infrastructure.
+- **Consequences:** See ARCHITECTURE.md for binding detailed contracts; implementation and verification pending.
+
+### D-028 — Business policy approval and review clarifications
+- **Status:** Accepted
+- **Date:** 2026-12-13
+- **Context:** Owner approved BP-01–32 in 04.3 and all review groups A–G in 04.5, without changes.
+- **Decision:** Adopt REQUIREMENTS.md §8 policy amendments and ARCHITECTURE.md detailed contracts; later clarifications govern earlier ambiguous wording.
+- **Rationale:** Close implementation-critical gaps found by Claude and Codex without changing P0 priorities.
+- **Consequences:** No new P1 obligations; unapproved edge policies remain gated. See review disposition.

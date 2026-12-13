@@ -121,3 +121,67 @@ Amendment-specific contracts: define precise cost and weight units, rounding and
 Resolve before affected implementation: inventory/custody identity and ledger/balance representation; reservation deficit attribution and deterministic recovery; FIFO/FEFO tie-break and tracking validation; capacity/source claims and release lifecycle; task confirmation and cancellation concurrency; receipt/QC/rejected removal and unexpected physically arrived goods reconciliation; expiry after pick/pack and return eligibility; physical uncertainty and safe retry UX; operation identity scope/payload matching; role and assignment matrix; demand horizon/backlog overlap and missing history treatment; productivity units and forecast order-count conversion. Preserve approved rules; if a material product policy must change, seek owner approval rather than silently deciding. These details need not block unrelated foundation tasks. Do not claim offline/hardware/safety certification.
 
 Suggested sequencing (architecture may refine): foundation/auth/inventory transactions/test harness; inbound/QC/putaway vertical slice; reservations and inventory adjustments; outbound pick/pack/stage/dispatch and cancellation; planning, cost visibility, intelligence and spatial metadata; independent adversarial review and demo. Every slice includes UI/API/tests where applicable. No parallel edits to unstable shared contracts.
+
+
+## 8. Accepted Milestone 04 policy amendments (D-028)
+Owner approved all BP-01–32 and review resolution groups A–G on 2026-12-13. This section resolves §7 where specified; original FR/NFR/INV priorities and AT IDs remain binding.
+
+| ID | Approved policy |
+|---|---|
+| BP-01 | Reject planned placement into weight-constrained locations if any relevant stock weight is unknown. Allow locations without weight limit subject to other constraints. |
+| BP-02 | Store integer grams; display grams or kilograms. |
+| BP-03 | Reject capacity, weight or compatibility configuration changes that invalidate existing stock or pending reservations; resolve dependencies first. |
+| BP-04 | Record real physical violations; restrict affected stock and block further planned incoming movements until resolved. |
+| BP-05 | FEFO: earliest expiry, earliest receipt timestamp, stable balance ID. |
+| BP-06 | FIFO: earliest receipt timestamp, stable balance ID; preserve receipt age across internal movements. |
+| BP-07 | Expiry after reservation: invalidate affected backing, record deficit, hold for reallocation. |
+| BP-08 | Expiry after pick/pack: block dispatch, retain custody, hold and require authorized recovery before replacement. |
+| BP-09 | Return to stock requires physical verification of identity, quantity, condition, expiry and destination compatibility. |
+| BP-10 | Loss consumes uncommitted stock first; preserve oldest reservations first if commitments affected. |
+| BP-11 | Require batch identifiers for batch-tracked SKU, expiry for expiry-tracked SKU; reject conflicting existing batch metadata. |
+| BP-12 | Unexpected goods not physically accepted: discrepancy only, no increase to inventory. |
+| BP-13 | Unexpected goods physically accepted: separate restricted custody; do not increase confirmed expected receipt quantity. |
+| BP-14 | Unexpected uncatalogued SKU: unidentified physical discrepancy with observed identifiers/quantity; manager identification before conversion to SKU-level inventory. |
+| BP-15 | Manager-authorized reconciliation or verified removal of unexpected goods; never automatically eligible. |
+| BP-16 | Short pick: actual picked quantity and discrepancy; not automatic loss. |
+| BP-17 | Uncertain execution: retain last verified custody and relevant claims pending manager reconciliation. |
+| BP-18 | Manager may self-assign and execute via same validation as worker. |
+| BP-19 | Manager may reassign unstarted tasks; started/uncertain require reconciliation first. |
+| BP-20 | No role bypasses inventory, expiry or physical verification rules. |
+| BP-21 | Daily demand = historical non-cancelled order units/lookback days; projected units = ceil(daily demand × horizon days × (1+uplift)). Default 7 completed local calendar days lookback, 7-day horizon, 0% uplift. |
+| BP-22 | Known zero-demand days count; missing coverage is not zero. Insufficient history labelled low confidence or unavailable. Synthetic history labelled. |
+| BP-23 | Forecast is additional future demand excluding existing orders. Add unbacked backlog separately for shortage; backed commitments excluded because available stock already excludes them. No speculative future receipts. |
+| BP-24 | Receiving/putaway/picking units/hour, packing orders/hour. Configurable assumptions, not industry benchmarks. Forecast order count uses historical average units/order; existing orders actual counts. |
+| BP-25 | Sum workload/productivity worker-hours; ceil(total hours/productive shift hours) for pooled workers over common planning window; compare available workers. |
+| BP-26 | Configurable warehouse currency default INR; no FX. |
+| BP-27 | Exact PostgreSQL numeric costs/rates, four decimal places; displayed INR totals two decimals. |
+| BP-28 | Unknown cost and affected quantity explicitly reported, not silently zero. |
+| BP-29 | Snapshot configured unit cost when authorized loss recorded. |
+| BP-30 | Current valuation uses current configured SKU cost, not accounting valuation. |
+| BP-31 | Near-expiry horizon configurable default seven calendar days, excluding expired. |
+| BP-32 | Deterministic recommendation triggers below; read-only, evidence and links to authorized workflows. |
+
+## Role matrix approved with BP-18–20
+Manager configures, creates inbound/outbound orders, reserves/releases, creates/assigns tasks, resolves exceptions, adjusts/cancels, sees full inventory/audit/finance/planning. Worker sees own assigned tasks, task-relevant stock and reports own task discrepancies. Both execute only their assigned tasks, no universal manager bypass. Manager reports exceptions as authorized.
+
+## BP-32 recommendation rules
+- Shortage > 0: review inbound requirements.
+- Near expiry within configured horizon: prioritize eligible FEFO allocation.
+- Expired physical stock > 0: inspect/reconcile restricted stock.
+- Required workers > available: review staffing/assignments.
+- Effective unit or weight utilization >=85%: review alternate storage; >=100%: prevent capacity-increasing moves; >100%: reconcile physical placement. Review interaction of full-weight vs zero-weight items and already reserved confirmation, without silently altering policy.
+- Commitment deficit >0: review/reallocate affected order.
+- Open physical discrepancy: investigate custody.
+
+Financial quantities × configured unit cost for physical, available, damaged and near-expiry estimates; loss × cost snapshot; labour hours × hourly rate. Damaged/near-expiry overlap physical value and potentially each other; not additive losses. Unknown costs explicitly disclosed. No independent mutation.
+
+
+### Accepted review clarifications (supersede ambiguous wording above)
+- A: Immutable receipt layers, explicit commitment custody, derived task claims, restricted unidentified stock counted in occupancy and atomically converted, original arrival age retained.
+- B: Coarse lifecycle and derived progress/hold, mandatory start, explicit repack/recovery, no manual hold feature.
+- C: Short pick retains backing and freezes doubtful stock; no automatic loss. Unstarted claims may be reduced; started uncertainty is retained and frozen. Verified complete actual departure despite cancellation is recorded once, order DISPATCHED and cancellation unsuccessful. No partial shipment authorization.
+- D: Lazy command-time expiry conversion and read-time detection, injected clock, verified single-step recovery; replacement after affected custody recovered.
+- E: Contiguous history coverage, covered-day denominator, local creation date, distinct-order packing estimate, separately labelled synthetic demand, one available-worker count. BP-25 denominator = productive hours/day × planning days. No invented order size or missing history.
+- F: Capacity limits where configured; full utilization blocks net additional consumption, not valid claim conversion. Unknown weight utilization unknown. Physical violations remain accountable.
+- G: Private schema, exact numeric transport, explicit migrations, invariant oracle and real concurrency tests; AT-01–24 all P0.
+See ARCHITECTURE.md for detailed contracts. Unresolved abnormal partial actual departure and unknown receipt age for positive adjustments must be escalated before affected implementation; neither is authority for partial dispatch or invented age.
