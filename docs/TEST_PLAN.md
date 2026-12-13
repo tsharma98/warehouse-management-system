@@ -1,6 +1,6 @@
 # Test Plan
 
-> **Status:** FOUNDATION-001 tests implemented and executed locally on 2026-12-13 (results in §8). Business acceptance tests AT-01–AT-24 are planned and **not yet executed**. Record only real results in §8.
+> **Status:** FOUNDATION-001 tests were implemented and executed locally on 2026-12-13. Codex's independent review of `522dbca` returned FAIL (F-01 to F-04, see [disposition](FOUNDATION_001_REVIEW_DISPOSITION.md)). The FIX-001 regression tests (IT-F09) and the simulated managed-host provisioning check (PV-F01) were added and executed on 2026-12-14. Results are in §8. Business acceptance tests AT-01–AT-24 are planned and **not yet executed**. Record only real results in §8.
 
 Tests trace to requirement IDs in [REQUIREMENTS.md](REQUIREMENTS.md). Tooling is chosen after architecture is accepted. Acceptance tests AT-01–AT-27 and the demo scenario are defined once, in REQUIREMENTS.md §4–5 (not duplicated here); AT-## also names EC-##.
 
@@ -43,6 +43,8 @@ Additional architecture-derived adversarial checks (refine approved guarantees, 
 | ID | Scope | Scenario | Expected | Status |
 |---|---|---|---|---|
 | IT-F01–F08 | FOUNDATION-001 | See FOUNDATION-001 inventory below | | Passed 2026-12-13 |
+| IT-F09 | FOUNDATION-001-FIX-001 | Session issuance, replacement and reset under concurrency (inventory below) | Review F-01–F-03 cannot recur | Passed 2026-12-14 (FIX-001 tree); 5 of 6 fail on the `522dbca` source |
+| PV-F01 | FOUNDATION-001-FIX-001 | Managed-host provisioning, **simulated** non-superuser administrator: `pnpm test:provisioning` (`infra/db/managed-sim.sh`) | Managed recipe works and is idempotent; superuser recipe refused with 42501; migrate and seed work; the verifier catches each injected violation; runtime and API roles are denied | Passed 2026-12-14 (simulation only; not a Supabase run) |
 
 ## 5. End-to-end workflows
 | ID | Workflow | Steps | Expected | Status |
@@ -53,12 +55,14 @@ Additional architecture-derived adversarial checks (refine approved guarantees, 
 | ID | Scenario (e.g. simultaneous actors on same stock; retried request) | Expected invariant | Status |
 |---|---|---|---|
 | CT-001 | | | Not started |
+| CT-F01 | Login racing a credential reset; failed session replacement; multi-user reset racing a cross-user session replacement (IT-F09; separate connections; ordering forced by real row locks and `pg_stat_activity` lock-wait barriers, no sleeps) | No session issued from obsolete credentials; replacement all-or-nothing; reset commits and revokes; no deadlock | Passed 2026-12-14 |
 
 ## 7. Security tests
 (Authentication, role-based authorization, input validation, audit trail.)
 | ID | Scenario | Expected | Status |
 |---|---|---|---|
 | ST-F01 | Auth, CSRF, rate limit, cookie, roles, append-only grants: IT-F03–F06 | See inventory | Passed 2026-12-13 |
+| ST-F02 | Session security under concurrency (IT-F09) and least-privilege provisioning on a simulated managed host (PV-F01) | See IT-F09 and PV-F01 | Passed 2026-12-14 (PV-F01 simulated only) |
 
 ## FOUNDATION-001 inventory (acceptance tests from the task prompt)
 | ID | File (apps/api/tests/integration) | Acceptance checks covered |
@@ -71,6 +75,7 @@ Additional architecture-derived adversarial checks (refine approved guarantees, 
 | IT-F06 | `append-only.int.test.ts` | Runtime can INSERT/SELECT history; runtime UPDATE/DELETE/TRUNCATE on `operations`/`audit_events` → 42501; triggers reject owner UPDATE/DELETE (23001); runtime cannot DELETE identity rows, CREATE TABLE, disable triggers or DROP |
 | IT-F07 | `dates.int.test.ts` | DATE round trip `YYYY-MM-DD` with Node process and DB session time zone UTC and Asia/Kolkata; leap-day arithmetic; instant → local date differs correctly between zones; timestamptz instant preserved. Mutation check: removing the DATE parser makes both cases fail |
 | IT-F08 | `spa.int.test.ts` | Client routes return `index.html` (no-cache); hashed assets immutable; unknown `/api/*` GET/POST → JSON 404 envelope; missing files → JSON 404, never the SPA; no web build → JSON 404 |
+| IT-F09 | `session-concurrency.int.test.ts` (FIX-001) | (1) An old-password login that waits on the user row while a reset commits returns 401 with no cookie and no live session; the new password works (Codex reproduction). (2) The same with the production seed reset: the login provably waits behind the reset, then gets 401; the original session is revoked. (3) A failed revocation of the previous session (injected trigger) gives 500, no cookie and only the original session, which still works. (4) A failure while building the response body (memberships SELECT revoked) gives the same outcome. (5) A reset that waited on the warehouse row commits and revokes a session issued meanwhile; `revoked_at >= created_at` holds (Codex reproduction). (6) Replacing another user's session during a two-user reset completes without deadlock, and both users' sessions end revoked (D-031; mutation with the old seed order gives `40P01`) |
 
 Not covered by FOUNDATION-001 (later slices): AT-01–AT-24 business behaviour, idempotent command replay, lock-order concurrency (FOUNDATION-002 onward).
 
@@ -86,7 +91,21 @@ Not covered by FOUNDATION-001 (later slices): AT-01–AT-24 business behaviour, 
 | 2026-12-13 | same | E2E (Playwright Chromium, production build, `wms_e2e`) | `pnpm build && pnpm test:e2e` | 4 passed, 0 failed | Same-origin SPA, CSP, Secure cookie on localhost |
 | 2026-12-13 | same | Manual: real DB outage | Compiled server; `docker compose stop db`, request, `docker compose start db` | Pass | `/health` and `/auth/me` → 503 generic envelope (<10 ms); both 200 after restart with the same session |
 | 2026-12-13 | same | Dependency audit | `pnpm audit` | Pass | No known vulnerabilities reported |
-| — | — | GitHub Actions CI | `.github/workflows/ci.yml` | **Pending** | First run triggered by the owner-authorized push of `claude/foundation-001`; record the actual result here. Workflow runs on every branch push and pull request. YAML parsed locally only so far |
+| 2026-12-13 | `522dbca` | GitHub Actions CI | `.github/workflows/ci.yml`, run 49145472560 (push) and run 49145584698 (pull_request) | Pass | ubuntu-24.04. Every step succeeded: frozen install, provisioning, lint, typecheck, build, unit, integration, Playwright install, E2E. Status and steps read on 2026-12-14 through the public GitHub API. Per-test counts were not read, because job logs need authentication |
+| 2026-12-14 | `522dbca` | Independent review (Codex) | See [report](reviews/FOUNDATION_001_REVIEW_CODEX.md) | **Verdict FAIL** | Reproduced 33/56/4. Temporary adversarial suite: 4 passed, 3 failed (F-01–F-03). Provision-style `ALTER ROLE` as a non-superuser: 42501 (F-04) |
+| 2026-12-14 | `522dbca` | Codex adversarial suite, re-run by Claude Code | `vitest run -c vitest.integration.config.ts tests/integration/codex-adversarial.int.test.ts` (temporary copy, removed afterwards) | 4 passed, 3 failed | Same as Codex: stale login `{200, /me 200}`; reset `23514 user_sessions_revoked_ck`; replacement `{500, 2 live sessions}` |
+| 2026-12-14 | `522dbca` source + new IT-F09 file | IT-F09 against the original source | Three source files reverted (`git stash`), then `vitest run … session-concurrency.int.test.ts` | 1 passed, 5 failed | (1) expected 401, got 200; (2) login not blocked behind the reset (`settled`, not `blocked`); (3) 2 sessions, not 1; (4) Set-Cookie on the 500; (5) 23514. The lock-order test passed: the original login took no user lock |
+| 2026-12-14 | FIX-001 tree (`522dbca` + uncommitted remediation) | IT-F09 | `vitest run -c vitest.integration.config.ts tests/integration/session-concurrency.int.test.ts` | 6 passed, 0 failed | Real separate connections; ordering forced by row locks and `pg_stat_activity` lock-wait barriers |
+| 2026-12-14 | same | Codex adversarial suite against the fix | Temporary copy, removed afterwards | 7 passed, 0 failed | Unmodified Codex file |
+| 2026-12-14 | same, but `seed.ts` reverted to the `522dbca` per-user order | Lock-order mutation | `vitest run … session-concurrency.int.test.ts -t 'lock order'` | 1 failed, as intended | `QueryFailedError: deadlock detected` (`40P01`). Fixed `seed.ts` restored, byte-identical |
+| 2026-12-14 | same | Frozen install | `pnpm install --frozen-lockfile` | Pass | Lockfile up to date. No dependency change; existing `node_modules` |
+| 2026-12-14 | same | Lint / typecheck / build | `pnpm lint`, `pnpm typecheck`, `pnpm build` | Pass | exit 0 each |
+| 2026-12-14 | same | Unit | `pnpm test` | 33 passed, 0 failed | contracts 11, api 15, web 7 |
+| 2026-12-14 | same | Integration (real PostgreSQL 17.12, `wms_test`) | `pnpm test:integration` | 62 passed, 0 failed | 9 files: the original 56 plus IT-F09's 6 |
+| 2026-12-14 | same | E2E (Playwright Chromium, production build, `wms_e2e`) | `pnpm build && pnpm test:e2e` | 4 passed, 0 failed | |
+| 2026-12-14 | same | PV-F01 managed provisioning (**simulation**) | `pnpm test:provisioning` | 100 passed, 0 failed | Three disposable `postgres:17.12-alpine` containers (minimal and broad non-superuser administrators, plus the superuser recipe), about 21 s, all removed. Also passed under macOS bash 3.2. Not a Supabase execution |
+| 2026-12-14 | same | Diff and secret checks | `git diff --check`; credential-pattern scan and scan for local `.env` values over all added lines | Pass | Two pattern hits reviewed as false positives (a `printf` URL template and a reference to a test-password constant). No `.env` value present |
+| — | FIX-001 commit | GitHub Actions CI | `.github/workflows/ci.yml` | **Pending** | Triggered by the owner-authorised push on 2026-12-14. This is the first CI run of the `pnpm test:provisioning` step. Record the actual result here |
 | — | — | Hosted smoke (Railway + Supabase) | — | **Not run (blocked)** | No hosting access/credentials provided; nothing deployed or created |
 
 ## Milestone 04 — planned adversarial validation (not executed)

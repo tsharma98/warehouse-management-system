@@ -78,6 +78,8 @@ jobs:
       - run: pnpm build
       - run: pnpm test
       - run: pnpm test:integration
+      # Simulated managed-host (non-superuser administrator) provisioning, in its own containers.
+      - run: pnpm test:provisioning
 
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium

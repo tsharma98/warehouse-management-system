@@ -3,11 +3,13 @@
 --   wms_migrator  owns the database and schema `wms`; used only by `pnpm db:migrate`.
 --   wms_runtime   used by the API and seed CLI; receives table privileges from migrations.
 --
--- Run as a role that can create roles and databases (local Docker superuser, CI service).
+-- Run as a SUPERUSER (local Docker, CI service container): its ALTER ROLE ... NOSUPERUSER/
+-- NOBYPASSRLS fails with 42501 for a non-superuser administrator.
 -- Passwords are read from the environment, never from this file:
 --   WMS_MIGRATOR_PASSWORD, WMS_RUNTIME_PASSWORD
 -- and the target database name is passed as a psql variable: -v db_name=wms
--- Hosted Supabase cannot run this file unchanged (no CREATE DATABASE there); see README.
+-- For a managed host whose administrator is not a superuser (hosted Supabase), use
+-- provision-managed.sql instead; see README.
 
 \set ON_ERROR_STOP on
 \getenv migrator_password WMS_MIGRATOR_PASSWORD

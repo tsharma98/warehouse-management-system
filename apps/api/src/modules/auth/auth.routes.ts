@@ -20,15 +20,14 @@ export function authRouter(auth: AuthService, config: AppConfig): Router {
 
   router.post('/login', loginRateLimit(config.loginRateLimit), async (req, res) => {
     const credentials = loginRequestSchema.parse(req.body);
-    const session = await auth.login(credentials);
-    if (!session) throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid username or password.');
+    // Issuing the session, revoking the one this browser already held and building the response
+    // body happen in one transaction (D-031).
+    const result = await auth.login(credentials, sessionCookie(req));
+    if (!result) throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid username or password.');
 
-    // A new sign-in replaces any session this browser already held.
-    const previous = sessionCookie(req);
-    if (previous) await auth.revokeSession(previous);
-
-    res.cookie(cookieName, session.token, { ...baseCookie, expires: session.expiresAt });
-    res.status(200).json(await auth.getMe(session.userId));
+    // Only reached after the transaction committed: a failed login never sets a cookie.
+    res.cookie(cookieName, result.session.token, { ...baseCookie, expires: result.session.expiresAt });
+    res.status(200).json(result.me);
   });
 
   router.post('/logout', async (req, res) => {

@@ -2,7 +2,7 @@
 
 An end-to-end Warehouse Management System (WMS), built as an engineering assessment.
 
-> **Status: FOUNDATION-001 implemented locally (awaiting review).** The application skeleton covers sign-in, roles, health checks, database roles and migrations, and append-only history tables. It contains **no inventory features yet**. Independent review, the first CI run and hosted validation are pending; it has not been deployed. See [docs/PROGRESS.md](docs/PROGRESS.md).
+> **Status: FOUNDATION-001 implemented; independent review FAILED, remediation (FIX-001) awaiting re-validation.** The application skeleton covers sign-in, roles, health checks, database roles and migrations, and append-only history tables. It contains **no inventory features yet**. Codex's review of candidate `522dbca` found four defects. They are fixed on the branch, but the fixes are not yet independently re-validated (see the [disposition](docs/FOUNDATION_001_REVIEW_DISPOSITION.md)). Hosted validation is pending, and nothing has been deployed. See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## What this repository is
 Both the product and the evidence of how AI was used to learn an unfamiliar domain and build a solution. Several AI tools contribute and do not share chat history, so **the docs in this repo are the shared source of truth.**
@@ -58,6 +58,7 @@ The Compose project and volume are named `wms`, so all checkouts of this repo sh
 | `pnpm test:integration` | API + real PostgreSQL tests against `TEST_*` URLs (`wms_test`) |
 | `pnpm test:e2e` | Playwright against the production build and `E2E_*` URLs (`wms_e2e`). Run `pnpm build` first; first time: `pnpm exec playwright install chromium` |
 | `pnpm db:migrate` / `pnpm db:seed` | Apply migrations (owner role) / upsert the synthetic demo data (runtime role) |
+| `pnpm test:provisioning` | Simulated managed-host provisioning check in disposable Docker containers (`infra/db/managed-sim.sh`; needs Docker, not `.env` databases) |
 
 The test helpers refuse to run unless the database name ends in `_test` / `_e2e` and the host is local. Integration tests truncate their database.
 
@@ -66,7 +67,8 @@ The test helpers refuse to run unless the database name ends in `_test` / `_e2e`
 apps/api           Express 5 API, TypeORM data source, migrations/, CLIs (src/db/cli), tests/
 apps/web           React SPA (Vite, Tailwind, TanStack Query): login, manager and worker shells
 packages/contracts Zod request/response schemas shared by API and web
-infra/db           Idempotent role/database provisioning used by Docker and CI
+infra/db           Role/database provisioning: provision.sql (superuser: Docker, CI), provision-managed.sql
+                   (managed host), verify-provisioning.sql (read-only check), managed-sim.sh (simulation)
 tests/e2e          Playwright end-to-end tests
 ```
 
@@ -80,4 +82,5 @@ tests/e2e          Playwright end-to-end tests
 Railway (app) and Supabase (PostgreSQL) are the accepted targets (D-016). **Nothing has been deployed or tested there.** The steps below are the intended setup, to be confirmed by the hosted smoke test:
 - Build `pnpm install --frozen-lockfile && pnpm build`, then start `pnpm start`. Before each release, run migrations with `pnpm --filter @wms/api db:migrate:dist` using `MIGRATION_DATABASE_URL`.
 - Set `NODE_ENV=production`, `DATABASE_SSL=verify-full` (plus `DATABASE_SSL_CA` if the provider's CA is not publicly trusted), `APP_ORIGINS=https://<app-host>` and `TRUST_PROXY=1`. Provide every secret through the host's secret settings, never the repository.
-- On Supabase, create `wms_migrator` and `wms_runtime` manually, following `infra/db/provision.sql` without `CREATE DATABASE`, and grant `wms_migrator` `CREATE` on the database. `db:migrate` creates the private `wms` schema, and the migration revokes access to it from Supabase's `anon`, `authenticated` and `service_role` roles.
+- On Supabase, connect to the project database as its administrator and run `psql "$ADMIN_URL" -X -f infra/db/provision-managed.sql` with `WMS_MIGRATOR_PASSWORD` and `WMS_RUNTIME_PASSWORD` set in the environment. Do not use `provision.sql` there: it needs a superuser. The managed recipe creates both roles with restrictive attributes, grants `CONNECT` and `CREATE` on that database to `wms_migrator` and `CONNECT` to `wms_runtime`, and ends with `infra/db/verify-provisioning.sql`, which fails on any excess attribute, membership or privilege. It has been validated only against a **simulated** non-superuser administrator (`pnpm test:provisioning`), not against Supabase.
+- `db:migrate` creates the private `wms` schema, and the migration revokes access to it from Supabase's `anon`, `authenticated` and `service_role` roles. Run `verify-provisioning.sql` again after migrating, and review its advisories (PUBLIC privileges on the shared database, other tables `wms_runtime` can reach).

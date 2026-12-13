@@ -66,8 +66,13 @@ export async function seedDemoData(dataSource: DataSource, rawInput: SeedInput):
     );
     if (!warehouseRow) throw new Error('Warehouse upsert returned no row');
 
-    const users: SeedResult['users'] = [];
-    for (const [index, user] of input.users.entries()) {
+    // Lock protocol (D-031): lock every reset user row, in username order, before touching any
+    // session row. Login issuance locks its user row (FOR SHARE) before revoking the browser's
+    // previous session, which may belong to another user; locking all users first means this
+    // transaction never holds a session row while waiting for a user row, so the two cannot deadlock.
+    const userIds = new Map<string, string>();
+    const byUsername = [...input.users.entries()].sort(([, a], [, b]) => (a.username < b.username ? -1 : 1));
+    for (const [index, user] of byUsername) {
       const [userRow] = await manager.query<{ id: string }[]>(
         `INSERT INTO wms.users (username, display_name, password_hash)
          VALUES ($1, $2, $3)
@@ -78,18 +83,29 @@ export async function seedDemoData(dataSource: DataSource, rawInput: SeedInput):
         [user.username, user.displayName, hashes[index]],
       );
       if (!userRow) throw new Error('User upsert returned no row');
-      await manager.query(
-        `UPDATE wms.user_sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`,
-        [userRow.id],
-      );
+      userIds.set(user.username, userRow.id);
+    }
+
+    // Revocation time is when this statement runs, not the transaction start: a session issued
+    // while this transaction waited for a lock was created after that start (F-03).
+    await manager.query(
+      `UPDATE wms.user_sessions SET revoked_at = statement_timestamp()
+        WHERE user_id = ANY($1::uuid[]) AND revoked_at IS NULL`,
+      [[...userIds.values()]],
+    );
+
+    const users: SeedResult['users'] = [];
+    for (const user of input.users) {
+      const userId = userIds.get(user.username);
+      if (!userId) throw new Error('User id missing after upsert');
       await manager.query(
         `INSERT INTO wms.warehouse_memberships (warehouse_id, user_id, role)
          VALUES ($1, $2, $3)
          ON CONFLICT (warehouse_id, user_id) DO UPDATE
            SET role = EXCLUDED.role, active = true, updated_at = now()`,
-        [warehouseRow.id, userRow.id, user.role],
+        [warehouseRow.id, userId, user.role],
       );
-      users.push({ username: user.username, userId: userRow.id, role: user.role });
+      users.push({ username: user.username, userId, role: user.role });
     }
     return { warehouseId: warehouseRow.id, users };
   });

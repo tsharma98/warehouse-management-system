@@ -269,6 +269,7 @@ The amendments D-010–D-012 supersede conflicting earlier scope exclusions only
 - **Decision:** Node 24.24.0 (`.nvmrc`, `engines` `>=24.11 <25`, `engine-strict`); pnpm 10.34.10 via `packageManager`; TypeScript 6.0.3; Express 5.3.0; TypeORM 1.1.4 with pg 8.23.1; Zod 4.6.7; React 19.3.1, React Router 8.5.4, TanStack Query 5.108.7, Vite 8.4.2, Tailwind 4.3.5 with shadcn/ui-style components kept in-repo; Vitest 5.1.2, Supertest 7.3.2, Playwright 1.66.0; ESLint 10 + typescript-eslint 8.75; PostgreSQL `17.12-alpine` locally and in CI. Exact versions in a frozen lockfile. Added small libraries: `@node-rs/argon2` (Argon2id, prebuilt binaries, no install scripts), `cookie-parser`, `express-rate-limit`, `helmet` (security headers), `tsx` (dev runner). No dependency lifecycle scripts run (`ignoredBuiltDependencies: esbuild`). GitHub Actions pinned by commit SHA.
 - **Rationale:** Node 26 is also LTS, but the accepted target is 24 (supported to 2028). pnpm 12 is a new natively distributed CLI and pnpm 11 a recent major; 10.x is actively patched and widely supported by CI/hosting tooling. TypeScript 7 is excluded because typescript-eslint 8.75 supports `<6.1`. TypeORM 1.x is the maintained line (0.3 superseded). Supabase documentation indicates PostgreSQL 17 as the hosted default; the exact project version is unverified until the hosted smoke test.
 - **Consequences:** Upgrades are explicit lockfile changes. Re-check the PG major and Railway Node support during the hosted smoke test.
+- **Status note (2026-12-14):** Codex independently reviewed candidate `522dbca` ([report](reviews/FOUNDATION_001_REVIEW_CODEX.md)), with verdict **FAIL** on F-01 to F-04. None of the four findings concerns the toolchain. Codex found this pinned set locally validated but kept it provisional until CI and the hosted smoke test. GitHub Actions has since passed on `522dbca`. FIX-001 changes no dependency. **Still provisionally accepted** (owner, 2026-12-14) until updated CI and independent validation pass.
 
 ### D-030 — FOUNDATION-001 implementation conventions
 - **Status:** Provisionally accepted (owner, 2026-12-13); pending independent validation (Codex review, CI, hosted smoke test). Proposed by Claude Code in FOUNDATION-001.
@@ -285,3 +286,62 @@ The amendments D-010–D-012 supersede conflicting earlier scope exclusions only
   - Entities use TypeORM `EntitySchema` (no decorators/reflect metadata) and explicit SQL where database time or joins are clearer.
 - **Rationale:** Least privilege and fail-closed defaults with the smallest mechanism that satisfies D-017/D-025 and the FOUNDATION-001 acceptance tests.
 - **Consequences:** Hosted provisioning must create the same role names (no `CREATE DATABASE` on Supabase; see README). A multi-instance deployment would need a shared rate-limit store.
+- **Status note (2026-12-14):** Codex's review of `522dbca` returned **FAIL** and said not to promote this decision. The findings were: F-01 (High), an obsolete-credential session race; F-02, non-atomic session replacement; F-03, a reset timestamp violation; F-04, a superuser-only hosted provisioning recipe. FIX-001 keeps the contracts above and refines their mechanisms in D-031 (accepted) and D-032 (provisionally accepted). Dispositions: [FOUNDATION_001_REVIEW_DISPOSITION.md](FOUNDATION_001_REVIEW_DISPOSITION.md). **Still provisionally accepted** (owner, 2026-12-14) until updated CI and independent validation pass.
+
+### D-031 — Session issuance lock protocol and revocation time
+- **Status:** Accepted (owner, 2026-12-14). Proposed by Claude Code in FOUNDATION-001-FIX-001.
+- **Date:** 2026-12-14
+- **Context:** Codex's FAIL review of `522dbca` found three session defects:
+  - **F-01:** a login verified just before a password reset could still issue a usable session. The session INSERT's foreign-key check locks the user row only `FOR KEY SHARE`, which does not conflict with the reset's UPDATE.
+  - **F-02:** session replacement ran as separate autocommit statements.
+  - **F-03:** reset revocation used the transaction-start `now()`, so `user_sessions_revoked_ck` rejected sessions created while the reset waited.
+- **Decision:**
+  - **Login.** Argon2 verification runs outside any transaction. Then one short READ COMMITTED transaction:
+    1. Locks the user row `FOR SHARE`.
+    2. Requires the user to be active and `password_hash` to equal the verified hash.
+    3. Revokes the session this browser already held.
+    4. Inserts the new session.
+    5. Builds the response body.
+
+    The cookie is set only after commit. Any failure rolls back all of these steps.
+  - **Lock order:** warehouse row → user rows (ascending username) → session rows. A transaction that changes several users' credentials, as the seed reset does, locks all their user rows before touching any session row. No lock is held during Argon2.
+  - **Revocation time:** every `revoked_at` (logout, replacement, reset) uses `statement_timestamp()`. The `revoked_at >= created_at` constraint stays.
+- **Rationale:**
+  - `FOR SHARE` conflicts with every UPDATE of the user row (reset, deactivation) but not with concurrent logins of the same user.
+  - The locking read returns the newest committed row. A reset that committed first is therefore rejected, and a reset that starts later waits and then revokes the new session.
+  - The password hash serves as the credential version, because every reset writes a freshly salted hash, so no schema change is needed.
+  - A mutation check confirmed the ordered locking is needed: with the old per-user seed order, the new login lock deadlocks (`40P01`).
+- **Consequences:**
+  - The API, cookie, response and schema do not change.
+  - Login can briefly wait behind a reset.
+  - Future code that changes credentials, active state or sessions must follow this order.
+  - Login sets no lock timeout yet. The command kernel's lock-timeout and deadlock → 503 policy (ARCHITECTURE, FOUNDATION-002) is not applied to auth.
+
+### D-032 — Managed-host database provisioning recipe
+- **Status:** Provisionally accepted (owner, 2026-12-14), pending actual hosted validation. Proposed by Claude Code in FOUNDATION-001-FIX-001. Validated by simulation only so far.
+- **Date:** 2026-12-14
+- **Context:** F-04. The README told Supabase operators to follow `provision.sql` without `CREATE DATABASE`. Its `ALTER ROLE … NOSUPERUSER … NOBYPASSRLS` fails with 42501 for a non-superuser administrator, and Supabase documents that its `postgres` role is not a superuser.
+- **Decision:**
+  - `infra/db/provision.sql` stays the superuser recipe for Docker and CI.
+  - `infra/db/provision-managed.sql` runs inside an existing managed database as a non-superuser `CREATEROLE` administrator. It:
+    - creates missing roles with `LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS` and a password;
+    - only sets `LOGIN` and the password on existing roles;
+    - grants `CONNECT` and `CREATE` on the current database to `wms_migrator`, and `CONNECT` to `wms_runtime`;
+    - creates no database and revokes no `PUBLIC` privilege on the provider's shared database.
+  - `infra/db/verify-provisioning.sql` is read-only. It runs at the end of the managed recipe and again after migrations. It fails when any of these holds:
+    - a WMS role has an elevated attribute;
+    - a WMS role is a member of any role, or a non-admin role is a member of a WMS role;
+    - `wms_runtime` has `CREATE` on the database or on any schema;
+    - default privileges exist on objects that `wms_migrator` creates or that live in `wms`;
+    - ownership in `wms` is wrong;
+    - any `wms` grant exceeds runtime's `SELECT/INSERT/UPDATE`, or `SELECT/INSERT` on history tables;
+    - an append-only trigger is missing or disabled.
+
+    It reports `PUBLIC` database privileges and other tables that runtime can reach as advisories, not failures.
+  - `infra/db/managed-sim.sh` (`pnpm test:provisioning`, added to CI) runs the simulation in disposable containers.
+- **Rationale:** A `CREATEROLE` administrator can set restrictive attributes at creation but cannot alter them. Checking every rule explicitly replaces the assumption that the provider's ACL model matches the local one, and no rule is weakened to let provisioning succeed.
+- **Consequences:**
+  - Hosted order: managed recipe → `db:migrate` → verifier.
+  - A pre-existing role with excess attributes or memberships fails verification. The owner or provider must fix it.
+  - Passwords are sent as SQL literals, as in `provision.sql`. Check the provider's statement logging first, or reset them afterwards with psql `\password`.
+  - Compatibility with hosted Supabase is unverified until the hosted smoke test.
