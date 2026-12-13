@@ -9,6 +9,7 @@ import { logger } from './logger.js';
 import { createAuthService } from './modules/auth/auth.service.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { operationsRouter } from './modules/operations/operations.routes.js';
 import { warehouseRouter } from './modules/warehouse/warehouse.routes.js';
 import { errorHandler, notFoundHandler } from './plugins/errors.js';
 import { requireSameOrigin } from './plugins/origin-check.js';
@@ -45,6 +46,7 @@ export function createApp({ config, dataSource }: AppDependencies): Express {
   api.use('/v1/health', healthRouter(dataSource));
   api.use('/v1/auth', authRouter(auth, config));
   api.use('/v1/warehouses', warehouseRouter(dataSource, auth, config.session.cookieName));
+  api.use('/v1/warehouses/:warehouseId/operations', operationsRouter(dataSource, auth, config.session.cookieName));
   api.use(notFoundHandler);
   app.use('/api', api);
 

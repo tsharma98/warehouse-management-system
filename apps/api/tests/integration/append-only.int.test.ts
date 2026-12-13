@@ -37,8 +37,9 @@ describe('append-only history and runtime privileges', () => {
     operationId = randomUUID();
     // The runtime role can append history.
     await runtime.query(
-      `INSERT INTO wms.operations (id, warehouse_id, actor_user_id, idempotency_key, command, target, request_hash, http_status, result)
-       VALUES ($1, $2, $3, $4, 'test.command', 'test-target', 'hash', 200, '{}'::jsonb)`,
+      `INSERT INTO wms.operations
+         (id, warehouse_id, actor_user_id, idempotency_key, command, target, request_hash, http_status, outcome, result)
+       VALUES ($1, $2, $3, $4, 'test.command', 'test-target', repeat('0', 64), 200, 'APPLIED', '{}'::jsonb)`,
       [operationId, fixtures.warehouseId, fixtures.managerId, randomUUID()],
     );
     await runtime.query(

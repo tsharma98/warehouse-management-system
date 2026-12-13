@@ -263,16 +263,17 @@ The amendments D-010–D-012 supersede conflicting earlier scope exclusions only
 - **Consequences:** No new P1 obligations; unapproved edge policies remain gated. See review disposition.
 
 ### D-029 — FOUNDATION-001 toolchain and dependency pins
-- **Status:** Provisionally accepted (owner, 2026-12-13); pending independent validation (Codex review, CI, hosted smoke test). Proposed by Claude Code in FOUNDATION-001.
+- **Status:** Accepted (owner, 2026-12-14). Provisionally accepted on 2026-12-13. Proposed by Claude Code in FOUNDATION-001.
 - **Date:** 2026-12-13
 - **Context:** Architecture requires verified, pinned LTS tooling (R-19). Registry checks on 2026-12-13 found newer majors than the architecture anticipated.
 - **Decision:** Node 24.24.0 (`.nvmrc`, `engines` `>=24.11 <25`, `engine-strict`); pnpm 10.34.10 via `packageManager`; TypeScript 6.0.3; Express 5.3.0; TypeORM 1.1.4 with pg 8.23.1; Zod 4.6.7; React 19.3.1, React Router 8.5.4, TanStack Query 5.108.7, Vite 8.4.2, Tailwind 4.3.5 with shadcn/ui-style components kept in-repo; Vitest 5.1.2, Supertest 7.3.2, Playwright 1.66.0; ESLint 10 + typescript-eslint 8.75; PostgreSQL `17.12-alpine` locally and in CI. Exact versions in a frozen lockfile. Added small libraries: `@node-rs/argon2` (Argon2id, prebuilt binaries, no install scripts), `cookie-parser`, `express-rate-limit`, `helmet` (security headers), `tsx` (dev runner). No dependency lifecycle scripts run (`ignoredBuiltDependencies: esbuild`). GitHub Actions pinned by commit SHA.
 - **Rationale:** Node 26 is also LTS, but the accepted target is 24 (supported to 2028). pnpm 12 is a new natively distributed CLI and pnpm 11 a recent major; 10.x is actively patched and widely supported by CI/hosting tooling. TypeScript 7 is excluded because typescript-eslint 8.75 supports `<6.1`. TypeORM 1.x is the maintained line (0.3 superseded). Supabase documentation indicates PostgreSQL 17 as the hosted default; the exact project version is unverified until the hosted smoke test.
 - **Consequences:** Upgrades are explicit lockfile changes. Re-check the PG major and Railway Node support during the hosted smoke test.
 - **Status note (2026-12-14):** Codex independently reviewed candidate `522dbca` ([report](reviews/FOUNDATION_001_REVIEW_CODEX.md)), with verdict **FAIL** on F-01 to F-04. None of the four findings concerns the toolchain. Codex found this pinned set locally validated but kept it provisional until CI and the hosted smoke test. GitHub Actions has since passed on `522dbca`. FIX-001 changes no dependency. **Still provisionally accepted** (owner, 2026-12-14) until updated CI and independent validation pass.
+- **Acceptance note (2026-12-14):** The owner accepted this decision in the FOUNDATION-002 handoff ([prompt](handoffs/FOUNDATION_002_PROMPT.md)). As the owner reported, both updated CI runs passed, and Codex's targeted revalidation of `080275d` passed (33 unit, 69 integration and adversarial, 4 E2E tests, 100 provisioning checks). PR #1 was merged as `c83dbcf`. The hosted re-checks listed under Consequences are still outstanding.
 
 ### D-030 — FOUNDATION-001 implementation conventions
-- **Status:** Provisionally accepted (owner, 2026-12-13); pending independent validation (Codex review, CI, hosted smoke test). Proposed by Claude Code in FOUNDATION-001.
+- **Status:** Accepted (owner, 2026-12-14). Provisionally accepted on 2026-12-13. Proposed by Claude Code in FOUNDATION-001.
 - **Date:** 2026-12-13
 - **Context:** ARCHITECTURE §1–4 and D-017/D-025 leave mechanism details to implementation; these choices refine, and do not change, the accepted contracts.
 - **Decision:**
@@ -287,6 +288,7 @@ The amendments D-010–D-012 supersede conflicting earlier scope exclusions only
 - **Rationale:** Least privilege and fail-closed defaults with the smallest mechanism that satisfies D-017/D-025 and the FOUNDATION-001 acceptance tests.
 - **Consequences:** Hosted provisioning must create the same role names (no `CREATE DATABASE` on Supabase; see README). A multi-instance deployment would need a shared rate-limit store.
 - **Status note (2026-12-14):** Codex's review of `522dbca` returned **FAIL** and said not to promote this decision. The findings were: F-01 (High), an obsolete-credential session race; F-02, non-atomic session replacement; F-03, a reset timestamp violation; F-04, a superuser-only hosted provisioning recipe. FIX-001 keeps the contracts above and refines their mechanisms in D-031 (accepted) and D-032 (provisionally accepted). Dispositions: [FOUNDATION_001_REVIEW_DISPOSITION.md](FOUNDATION_001_REVIEW_DISPOSITION.md). **Still provisionally accepted** (owner, 2026-12-14) until updated CI and independent validation pass.
+- **Acceptance note (2026-12-14):** Accepted by the owner on the same evidence as D-029. Hosted provisioning stays under D-032.
 
 ### D-031 — Session issuance lock protocol and revocation time
 - **Status:** Accepted (owner, 2026-12-14). Proposed by Claude Code in FOUNDATION-001-FIX-001.
@@ -345,3 +347,48 @@ The amendments D-010–D-012 supersede conflicting earlier scope exclusions only
   - A pre-existing role with excess attributes or memberships fails verification. The owner or provider must fix it.
   - Passwords are sent as SQL literals, as in `provision.sql`. Check the provider's statement logging first, or reset them afterwards with psql `\password`.
   - Compatibility with hosted Supabase is unverified until the hosted smoke test.
+- **Status note (2026-12-14):** Still provisionally accepted (owner, FOUNDATION-002 handoff). Actual hosted validation is outstanding; it does not block local development.
+
+### D-033 — Command kernel implementation conventions
+- **Status:** Accepted (owner, 2026-12-14), subject to consistency with the approved historical replay and authorization contracts (ARCHITECTURE §4, D-024, D-025). Where this entry and those contracts differ, the contracts govern. Proposed by Claude Code in FOUNDATION-002. Independent review is pending.
+- **Date:** 2026-12-14
+- **Context:** D-023–D-026 and ARCHITECTURE §4–5 fix the transaction, idempotency, audit and error contracts. These choices implement them and do not change them. They bind every later command slice.
+- **Decision:**
+  - **Kernel.** `createCommandRunner({ dataSource, clock, lockTimeoutMs })` in `apps/api/src/modules/operations/run-command.ts`. A command is `{ name, roles, reason?, execute(ctx, payload) }`. `execute` gets a context with:
+    - the transaction's `EntityManager`;
+    - the locked warehouse;
+    - the actor and their current role;
+    - the target and the future operation id;
+    - `now` and `businessDate`;
+    - `audit()`.
+
+    Handlers use only `ctx.manager`, never a global repository or the DataSource.
+  - **Order inside one READ COMMITTED transaction:**
+    1. `set_config('lock_timeout', '5000ms', true)`.
+    2. Lock the warehouse `FOR UPDATE`: 404 if it is missing.
+    3. Lock the user `FOR SHARE`. This continues D-031's order: warehouse → users → sessions.
+    4. In a separate statement, check that the session is live and that the active membership exists: 401 or 403 otherwise.
+    5. Look up `(warehouse, actor, key)`.
+    6. Role check, then read the clock once.
+    7. Run the handler.
+    8. Insert the operation last.
+  - **Idempotency.** The key is scoped per warehouse and actor, as the existing unique constraint is. The request hash is the SHA-256 hex of the canonical JSON of the schema-validated payload: keys sorted, `undefined` omitted, non-JSON values rejected. Command name and target are compared as columns. Any difference gives 409 `IDEMPOTENCY_CONFLICT`. The operation's `reason` is derived from the payload, so it is covered by the hash. Routes check membership with any role before the kernel, so non-members never wait on the lock. The kernel then enforces the command's roles under the lock.
+  - **Outcomes.** New column `operations.outcome`:
+    - `APPLIED` returns 200 or 201;
+    - a committed business hold is `HELD` and always 200.
+
+    A thrown error rolls everything back and records nothing. A retry with the same key after a failure therefore executes afresh, which is safe because nothing was applied.
+  - **Replay and lookup.** Replay requires the same user, still active, with a live session and an active membership of any role. It does not recheck role, assignment or state, writes nothing and returns `replayed: true`. `GET /api/v1/warehouses/:warehouseId/operations/:key` returns only the caller's own operation. Another actor's key, or an unknown one, gives 404 with a "retry with the same key and payload" message. Both use the shared `commandResponseSchema` envelope.
+  - **History rows.** The `audit_events → operations` foreign key is `DEFERRABLE INITIALLY DEFERRED`. History written during execution references the operation row that is inserted last, which keeps `operations` append-only with no UPDATE. The reference is still checked at commit. Later history tables that reference operations, such as ledger movements, use the same convention.
+  - **Time.** `operations.created_at` and `audit_events.created_at` are the injected clock's instant, read after the warehouse lock. One command therefore has one time, and the order of those times follows the lock order. The business date is that instant's calendar date in the warehouse's IANA time zone (`localDate`, plus `addDays` for date arithmetic).
+  - **Errors.** Kernel-local mapping of `55P03` (lock timeout) and `40P01` (deadlock) to 503 `SERVICE_UNAVAILABLE`, with the message "Retry the same request with the same Idempotency-Key". Auth is unchanged, as D-031 says. A missing or malformed `Idempotency-Key` gives 400.
+  - **Constraints added by migration `CommandKernel1797206400000`.** Outcome values; status 200 or 201 (HELD only with 200); command name format; target length; 64-hex request hash; reason length; audit entity-type and action formats. Runtime grants are unchanged.
+  - **Tests.** Integration global setup drops and re-migrates the `wms_test` schema on every run, so rows left by earlier runs cannot block migrations.
+- **Rationale:** The smallest mechanism that meets D-023–D-026 with database-enforced atomicity. Without deferral, the append-only operation row would need either a later UPDATE or a separate results table. The integration tests show that each mechanism is necessary: removing the warehouse lock, the command and target comparison, the actor revalidation, or the post-lock clock read each fails the intended tests (TEST_PLAN §8).
+- **Consequences:**
+  - INV-CORE and later commands must run through the kernel and write only through `ctx.manager`.
+  - Membership and role changes must become kernel commands, so that they take the warehouse lock.
+  - Not included in FOUNDATION-002. These are deferred, and the owner has not expanded the task; see PROGRESS, "Deferred from FOUNDATION-002":
+    - a read-only REPEATABLE READ snapshot helper;
+    - a `Retry-After` header;
+    - client-side persistence of pending keys.

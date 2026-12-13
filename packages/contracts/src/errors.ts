@@ -8,6 +8,7 @@ export const errorCodeSchema = z.enum([
   'FORBIDDEN',
   'ORIGIN_REJECTED',
   'NOT_FOUND',
+  'IDEMPOTENCY_CONFLICT',
   'PAYLOAD_TOO_LARGE',
   'RATE_LIMITED',
   'INTERNAL_ERROR',

@@ -60,7 +60,7 @@ The Compose project and volume are named `wms`, so all checkouts of this repo sh
 | `pnpm db:migrate` / `pnpm db:seed` | Apply migrations (owner role) / upsert the synthetic demo data (runtime role) |
 | `pnpm test:provisioning` | Simulated managed-host provisioning check in disposable Docker containers (`infra/db/managed-sim.sh`; needs Docker, not `.env` databases) |
 
-The test helpers refuse to run unless the database name ends in `_test` / `_e2e` and the host is local. Integration tests truncate their database.
+The test helpers refuse to run unless the database name ends in `_test` / `_e2e` and the host is local. Each integration run drops and re-migrates the `wms` schema of its database, and tests truncate it between cases.
 
 ### Layout
 ```
@@ -76,6 +76,7 @@ tests/e2e          Playwright end-to-end tests
 - Sessions use an opaque `HttpOnly`, `SameSite=Lax` cookie (`Secure` when `NODE_ENV=production`). The database stores only a SHA-256 hash of each session token.
 - Every request under `/api` other than GET, HEAD and OPTIONS must send an `Origin` header that exactly matches one of `APP_ORIGINS`. Non-browser clients such as curl must set it themselves.
 - Failed sign-ins are rate-limited per client IP. `X-Forwarded-For` is ignored unless `TRUST_PROXY` is set.
+- Business commands require a UUID `Idempotency-Key` header. Repeating a request with the same key and payload returns the stored result without executing it again; a different request under a used key gets 409. `GET /api/v1/warehouses/:warehouseId/operations/:key` returns the caller's own stored result. A 503 means retry the same request with the same key.
 - At runtime, the API connects as `wms_runtime`. That role cannot update or delete `operations` or `audit_events`, and database triggers block those changes for every role.
 
 ### Hosted deployment (not yet verified)
