@@ -77,3 +77,28 @@ Copy for each entry; omit fields that don't apply.
 - Source verification: Eight official sources opened during consolidation; exact repository templates inspected at baseline commit. No claim of field research or exhaustive vendor comparison.
 - Validation: Documentation only; no implementation, tests, commit or push performed by ChatGPT. Owner must review and merge against current working tree.
 - Resulting artefact: [DOMAIN.md](DOMAIN.md), this journal. Candidate rules are not approved requirements. Next: inventory management, accuracy and replenishment.
+
+### J-007 — Milestone 01 verification and revised strategy (2026-12-13)
+- Tool: ChatGPT; Git executed by owner.
+- Evidence: Owner reported successful commit/push 4e8f3d3, two files changed, 152 insertions and 10 deletions; prior conversation independently checked remote commit. Owner synchronized Assessment Context and supplied revised strategy: finish Modules 04–05, then foundational requirements and architecture; Modules 06–10 overlap implementation.
+- Reason: No application implementation yet; deadline Dec 16, target Dec 15. Original learning budget was an estimate, not measured productivity.
+- Outcome: Incremental development strategy explicitly approved by owner; implementation scope still open.
+
+### J-008 — Inventory reasoning and replenishment (2026-12-13)
+- Tool: ChatGPT. Goal: Learn availability, reservations, identity, transaction integrity, FEFO, replenishment and cycle counts through visual simulations.
+- Owner reasoning: Correct on-hand 320 and available 260; incorrectly called eligible 260 instead of 300. Selected correct batches for B and C; suggested 50-unit replenishment for B (10 short); proposed continuing verified replenishment while investigating 10 missing at R02; suggested tracking transit and retrying failures.
+- Correction: Order B needs 60 additional B002 but pick face has 50 free; interleave 50 replenish/70 pick/10 replenish/10 pick. Separate restrictions from commitments; revalidate all commitments after discrepancies. Prevent simultaneous capacity conflicts before execution; retry logical confirmation with stable identity, not physical movement.
+- Source verification: Microsoft inventory, reservations, replenishment, FEFO and cycle-counting pages reopened during consolidation (DOMAIN S-006, S-009–012). Proposed transactional controls are engineering recommendations.
+- Result: DOMAIN §3.4, DR-022–032. Scenario arithmetic reviewed; no software tests or field observations.
+
+### J-009 — Outbound execution and reconciliation (2026-12-13)
+- Tool: ChatGPT. Goal: Learn release, picking strategies, short picks, packing, staging, dispatch and failure recovery.
+- Owner reasoning: Initial release question not answered (focused on later cancellation/recovery). Correctly distinguished 20 missing shampoo from 10 short for Order B; proposed investigation/replenishment in parallel and planning for C. Proposed returning cancelled A goods and checking server status before retry. Correctly calculated all nine final balance values.
+- Correction: Release A/B first under scenario deadlines, discrete picking is a reasonable baseline but throughput unknown. Protect other commitments, block cancelled packages, verify and return goods to compatible locations. Dashboard checks cannot guarantee idempotency; transactionally protect the same logical dispatch confirmation.
+- Source verification: Microsoft waves, short-pick and packing and SAP goods issue pages reopened during consolidation (DOMAIN S-013–016).
+- Result: DOMAIN §3.5, DR-033–042. Final shampoo 60/10/50, toothpaste 25/15/10, soap 5/5/0 (on-hand/reserved/available). No code tests executed.
+
+### J-010 — Milestone 02 handoff preparation (2026-12-13)
+- Tool: ChatGPT. Goal: Consolidate foundational discovery and enable requirements/architecture without waiting for remaining modules.
+- Output: Updated DOMAIN, AI_JOURNAL, PROGRESS; separate candidate requirements and handoff in MILESTONE_02_HANDOFF.md. Baseline 4e8f3d3; prior milestone artifacts reused, PROGRESS baseline inspected on GitHub. Direct Git network access unavailable in container; no remote modification.
+- Validation: Documentation review and package checks only. Owner to review/commit; no product implementation, field research or acceptance tests performed. No claim of specialized compliance or full vendor comparison.
