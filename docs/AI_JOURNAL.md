@@ -181,3 +181,44 @@ ChatGPT proposed architecture, owner revised Fastify/Drizzle to familiar Express
   - [FOUNDATION_001_REVIEW_DISPOSITION.md](FOUNDATION_001_REVIEW_DISPOSITION.md);
   - D-031 (accepted by the owner) and D-032 (provisionally accepted pending hosted validation), and status notes on D-029 and D-030, which stay provisional.
 - Reflection: Each fix came with evidence that the test can fail: tests failing on the original, and a mutation for the lock order. This records activity, not measured productivity.
+
+### J-016 — FOUNDATION-001 revalidation and acceptance (2026-12-14)
+- Tool / model: Codex (independent reviewer); acceptance by the project owner.
+- Source: reported by the owner in the [FOUNDATION-002 handoff](handoffs/FOUNDATION_002_PROMPT.md). Claude Code did not see Codex's revalidation report or the CI runs. It confirmed only that local `main` holds merge commit `c83dbcf` (PR #1).
+- Result, as reported:
+  - Both updated CI runs passed on `080275d`.
+  - Codex's targeted revalidation passed: 33 unit, 69 integration and adversarial, 4 E2E tests, 100 provisioning checks.
+  - The owner accepted D-029, D-030 and D-031 and merged PR #1. D-032 stays provisional until actual hosted validation, which is still outstanding.
+- Reflection: The review → fix → independent revalidation loop (J-014, J-015, this entry) closed before the next slice began, as AGENTS §9 intends.
+
+### J-017 — FOUNDATION-002 transactional command kernel (2026-12-14)
+- Tool / model: Claude Code (Claude Opus 5.5), the implementer, in worktree `../wms-foundation-002` on `claude/foundation-002` from `c83dbcf`.
+- Goal: Implement the command kernel from [handoffs/FOUNDATION_002_PROMPT.md](handoffs/FOUNDATION_002_PROMPT.md) (D-023–D-026, ARCHITECTURE §4, AT-14, AT-16) without inventory or workflow logic.
+- Approach:
+  1. Read the accepted contracts and both architecture reviews' kernel notes (R-12, the D-023 notes, AR-06).
+  2. Ran the baseline integration suite in the new worktree: 62 passed.
+  3. Built the kernel, a migration and the operation lookup.
+  4. Tested through test-only probe commands in a disposable schema, so no production endpoint is fake.
+  5. Injected four kernel defects one at a time to confirm the tests can fail.
+- Learned / corrected:
+  - **Append-only vs insert-last.** The operation row cannot be inserted first and updated later, because history is append-only. Making the audit → operation FK deferred lets history written during execution reference an operation row inserted last, in the same commit. The FK is still enforced at COMMIT (tested: 23503).
+  - **READ COMMITTED recheck.** The session check after `FOR SHARE` on the user runs as a separate statement, so it sees revocations committed while the command waited for the lock. Tested by revoking during a lock wait.
+  - **Deadlock victim.** The test makes the kernel the transaction that waits first, so its own deadlock check (after `deadlock_timeout`) finds the cycle and aborts it.
+  - **Migration safety.** Leftover hand-inserted operations in a reused test database would block the NOT NULL `outcome` column. The integration setup now rebuilds the test schema rather than the migration inventing outcomes.
+- Validation (actual results in [TEST_PLAN.md](TEST_PLAN.md) §8):
+  - frozen install, lint, typecheck and build pass;
+  - 71 unit, 100 integration and 4 E2E tests pass;
+  - 100 simulated provisioning checks pass;
+  - migration down/up works;
+  - each of the four mutations failed the intended tests (8, 2, 2 and 7 failures).
+- Not done:
+  - independent review;
+  - CI (nothing committed);
+  - hosted validation (blocked);
+  - business-level AT-14/AT-16 for real commands (INV-CORE onward).
+- Resulting artefacts:
+  - `apps/api/src/modules/operations/`, `apps/api/src/time.ts`, `packages/contracts/src/operations.ts`;
+  - migration `1797206400000-CommandKernel`;
+  - IT-K01–K05 and UT-K01–K03;
+  - D-033, proposed here and later accepted by the owner, subject to the replay and authorization contracts.
+- Reflection: Mutation checks showed which assertions carry each guarantee. For example, the clock-after-lock rule is tested only through a lock-wait barrier. This entry records activity, not measured productivity.
