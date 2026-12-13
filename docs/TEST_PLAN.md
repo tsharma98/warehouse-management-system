@@ -1,11 +1,11 @@
 # Test Plan
 
-> **Status: planned, not executed.** Acceptance tests are defined for the approved Milestone 03 scope; no application code exists and **no results exist**. Record only real results in §8.
+> **Status:** FOUNDATION-001 tests implemented and executed locally on 2026-12-13 (results in §8). Business acceptance tests AT-01–AT-24 are planned and **not yet executed**. Record only real results in §8.
 
 Tests trace to requirement IDs in [REQUIREMENTS.md](REQUIREMENTS.md). Tooling is chosen after architecture is accepted. Acceptance tests AT-01–AT-27 and the demo scenario are defined once, in REQUIREMENTS.md §4–5 (not duplicated here); AT-## also names EC-##.
 
 ## 1. Strategy
-_Tooling TBD (architecture pending). Planned levels: unit, integration (API+DB, rollback, constraints), end-to-end demo, concurrency/idempotency, security/authorization. P0 AT-01–AT-24 gate submission; AT-25–27 and P1-T## are conditional on validated P0 and are not submission gates._
+_Tooling (D-018, pins D-029): Vitest unit tests per package; Vitest + Supertest integration tests against an isolated real PostgreSQL 17 database (`wms_test`, serial files, truncate/reseed per test); Playwright end-to-end against the production build and `wms_e2e`; GitHub Actions with a PostgreSQL service. Levels: unit, integration (API+DB, rollback, constraints), end-to-end demo, concurrency/idempotency, security/authorization. P0 AT-01–AT-24 gate submission; AT-25–27 and P1-T## are conditional on validated P0 and are not submission gates._
 
 ## 2. Acceptance criteria traceability
 | Requirement | Acceptance criterion | Test ID(s) | Status |
@@ -33,18 +33,21 @@ Additional architecture-derived adversarial checks (refine approved guarantees, 
 ## 3. Unit tests
 | ID | Target | Scenario | Expected | Status |
 |---|---|---|---|---|
-| UT-001 | | | | Not started |
+| UT-F01 | `packages/contracts/tests/contracts.test.ts` | ISO dates, login normalization/strictness, error envelope, role enum | Valid/invalid inputs classified correctly | Passed 2026-12-13 |
+| UT-F02 | `apps/api/tests/unit/config.test.ts` | Env parsing: production requires origins + explicit TLS, `sslmode` rejected, exact origins, `TRUST_PROXY` opt-in (no `true`) | ConfigError on unsafe settings | Passed 2026-12-13 |
+| UT-F03 | `apps/api/tests/unit/auth-primitives.test.ts` | Token entropy/format, SHA-256 hashing, Argon2id parameters and verify | `$argon2id$v=19$m=19456,t=2,p=1$`, random salt, malformed hash → false | Passed 2026-12-13 |
+| UT-F04 | `apps/web/src/**/*.test.ts` | API client envelope/network handling; role → workspace routing | Typed ApiError; no cross-role redirect | Passed 2026-12-13 |
 
 ## 4. Integration tests
 (API + database, transaction rollback, constraint enforcement.)
 | ID | Scope | Scenario | Expected | Status |
 |---|---|---|---|---|
-| IT-001 | | | | Not started |
+| IT-F01–F08 | FOUNDATION-001 | See FOUNDATION-001 inventory below | | Passed 2026-12-13 |
 
 ## 5. End-to-end workflows
 | ID | Workflow | Steps | Expected | Status |
 |---|---|---|---|---|
-| E2E-001 | | | | Not started |
+| E2E-F01 | Sign-in shells (`tests/e2e/auth.spec.ts`) | Manager desktop and worker phone-size sign-in, cross-role redirect, sign-out, wrong password, cookie flags | Role-specific shells; worker gets 403 from manager API; HttpOnly/Lax/Secure cookie | Passed 2026-12-13 |
 
 ## 6. Concurrency & idempotency tests
 | ID | Scenario (e.g. simultaneous actors on same stock; retried request) | Expected invariant | Status |
@@ -55,12 +58,36 @@ Additional architecture-derived adversarial checks (refine approved guarantees, 
 (Authentication, role-based authorization, input validation, audit trail.)
 | ID | Scenario | Expected | Status |
 |---|---|---|---|
-| ST-001 | | | Not started |
+| ST-F01 | Auth, CSRF, rate limit, cookie, roles, append-only grants: IT-F03–F06 | See inventory | Passed 2026-12-13 |
+
+## FOUNDATION-001 inventory (acceptance tests from the task prompt)
+| ID | File (apps/api/tests/integration) | Acceptance checks covered |
+|---|---|---|
+| IT-F01 | `migrations.int.test.ts` | Drop schema → migrations apply from empty → rerun returns no migrations; all tables in `wms`, none in `public`; runtime privileges exactly SELECT/INSERT(/UPDATE), no DELETE/TRUNCATE; schema owned by migrator, no PUBLIC grants, runtime has no CREATE |
+| IT-F02 | `health.int.test.ts` | Real DB round trip 200; closed pool and unreachable DB → generic 503 envelope with no host/credential/driver detail; outage on `/auth/me` → 503 not 500 |
+| IT-F03 | `auth.int.test.ts` | Unauthenticated `/me` 401; valid login and `/me`; token stored only as SHA-256 (no raw token in any row); logout revokes server-side and clears cookie; wrong password / unknown user / inactive user identical generic 401, no session; expired session 401; deactivated user 401; re-login revokes prior browser session; 400 validation and malformed JSON envelopes |
+| IT-F04 | `security.int.test.ts` | Failed-login limit → 429 even with correct password; successes not counted; spoofed `X-Forwarded-For` ignored without trusted proxy; forwarded address used only with configured proxy; foreign-origin, missing-origin and `null`-origin mutations 403 without session; cross-origin logout refused; no CORS headers; cookie HttpOnly/SameSite=Lax/Path/Expires, Secure + HSTS only in production config; baseline security headers |
+| IT-F05 | `authorization.int.test.ts` | Manager reads own warehouse 200; worker 403; manager of another warehouse 403; unauthenticated 401; invalid id 400; role change and membership deactivation take effect on the existing session |
+| IT-F06 | `append-only.int.test.ts` | Runtime can INSERT/SELECT history; runtime UPDATE/DELETE/TRUNCATE on `operations`/`audit_events` → 42501; triggers reject owner UPDATE/DELETE (23001); runtime cannot DELETE identity rows, CREATE TABLE, disable triggers or DROP |
+| IT-F07 | `dates.int.test.ts` | DATE round trip `YYYY-MM-DD` with Node process and DB session time zone UTC and Asia/Kolkata; leap-day arithmetic; instant → local date differs correctly between zones; timestamptz instant preserved. Mutation check: removing the DATE parser makes both cases fail |
+| IT-F08 | `spa.int.test.ts` | Client routes return `index.html` (no-cache); hashed assets immutable; unknown `/api/*` GET/POST → JSON 404 envelope; missing files → JSON 404, never the SPA; no web build → JSON 404 |
+
+Not covered by FOUNDATION-001 (later slices): AT-01–AT-24 business behaviour, idempotent command replay, lock-order concurrency (FOUNDATION-002 onward).
 
 ## 8. Validation results (actual runs only)
 | Date | Commit | Suite | Command | Passed/Failed/Skipped | Notes / known failures |
 |---|---|---|---|---|---|
-| — | — | — | — | No runs yet | |
+| 2026-12-13 | 40538b3 + uncommitted FOUNDATION-001 tree (`claude/foundation-001`) | Clean install | `pnpm install --frozen-lockfile` (all `node_modules` deleted first; pnpm store reused) | Pass | Node 24.24.0, pnpm 10.34.10, 344 packages |
+| 2026-12-13 | same | Migrations on empty DB, rerun | `docker compose down -v && docker compose up -d db`, then `pnpm db:migrate` twice | Pass | 1st: `FoundationSchema1797120000000` applied; 2nd: no pending migrations. Fresh volume provisioned `wms`, `wms_test`, `wms_e2e` |
+| 2026-12-13 | same | Seed | `pnpm db:seed` | Pass | Synthetic DEMO warehouse, manager + worker; passwords from local `.env` (random, uncommitted) |
+| 2026-12-13 | same | Lint / typecheck / build | `pnpm lint`, `pnpm typecheck`, `pnpm build` | Pass | 0 lint problems; SPA bundle 419 kB (130 kB gzip) |
+| 2026-12-13 | same | Unit | `pnpm test` | 33 passed, 0 failed | contracts 11, api 15, web 7 |
+| 2026-12-13 | same | Integration (real PostgreSQL 17.12, `wms_test`) | `pnpm test:integration` | 56 passed, 0 failed | 8 files. Earlier runs found and fixed: ICU alias in a date assertion; TypeORM 1.x "Driver not Connected" mapped to 500 instead of 503 |
+| 2026-12-13 | same | E2E (Playwright Chromium, production build, `wms_e2e`) | `pnpm build && pnpm test:e2e` | 4 passed, 0 failed | Same-origin SPA, CSP, Secure cookie on localhost |
+| 2026-12-13 | same | Manual: real DB outage | Compiled server; `docker compose stop db`, request, `docker compose start db` | Pass | `/health` and `/auth/me` → 503 generic envelope (<10 ms); both 200 after restart with the same session |
+| 2026-12-13 | same | Dependency audit | `pnpm audit` | Pass | No known vulnerabilities reported |
+| — | — | GitHub Actions CI | `.github/workflows/ci.yml` | **Pending** | First run triggered by the owner-authorized push of `claude/foundation-001`; record the actual result here. Workflow runs on every branch push and pull request. YAML parsed locally only so far |
+| — | — | Hosted smoke (Railway + Supabase) | — | **Not run (blocked)** | No hosting access/credentials provided; nothing deployed or created |
 
 ## Milestone 04 — planned adversarial validation (not executed)
 All AT-01–24 remain P0; retain existing test plan. Use isolated real PG, serial test groups, truncate/reseed; separate connections and barriers for concurrency, both execution orders.

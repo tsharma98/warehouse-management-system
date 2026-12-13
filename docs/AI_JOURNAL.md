@@ -112,3 +112,25 @@ Copy for each entry; omit fields that don't apply.
 ### J-012 — Milestone 04 independent architecture review (2026-12-13)
 ChatGPT proposed architecture, owner revised Fastify/Drizzle to familiar Express/TypeORM and selected Railway/Supabase, approved D-013–018 and BP-01–32. Shared review draft independently inspected by Claude Code and Codex; both reported READY WITH REQUIRED FIXES at local dcea84d, no code/tests or remote verification. Claude identified 19 findings and simpler schema; Codex identified 8 findings including overlapping source claims after loss, physical cancellation race and unidentified custody conservation. Consolidation adopted receipt layers, commitment-linked custody, task-derived claims, coarse lifecycle, explicit repacking, physical reconciliation, history coverage and private DB schema. Rejected blanket refusal to record actual loss, unsafe aggregate int casts and any downgrade of AT-18–24 to P1. Owner accepted groups A–G and D-019–027. Original reports and disposition retained. This is design validation, not measured productivity or application verification.
 - Integration check (Claude Code, DOC-004): the package was integrated into docs/ on branch claude/doc-004 from dcea84d, which `git ls-remote` confirmed as remote main. D-001–012 were verified byte-identical, REQUIREMENTS §1–7 unchanged (§8 appended only), and BP-01–32, the role matrix and BP-32 rules identical to the owner-approved policy file. No superseded draft structures appear in the accepted architecture. The original reviews are stored unchanged in [reviews/](reviews/), renamed so agent tooling does not load `CLAUDE.md` as instructions; the task prompts are in [handoffs/](handoffs/). Documentation only; no application code or tests.
+
+### J-013 — FOUNDATION-001 implementation (2026-12-13)
+- Tool / model: Claude Code (Claude Opus 5.5), the primary implementation agent.
+- Goal: Implement the FOUNDATION-001 skeleton from [handoffs/FOUNDATION_001_PROMPT.md](handoffs/FOUNDATION_001_PROMPT.md) on branch `claude/foundation-001` (own worktree) from baseline 40538b3.
+- Prompt approach: Owner-authorised task prompt. The agent first read the governing docs (D-013–D-027, BP-01–32, ARCHITECTURE, TEST_PLAN). The scope excluded inventory logic and FOUNDATION-002.
+- Source verification:
+  - `git ls-remote` confirmed 40538b3 is remote `main`; PROGRESS was corrected to match.
+  - Dependency versions were taken from the npm registry at implementation time, not from model memory. TypeScript 7 was rejected because typescript-eslint 8.75 requires `<6.1` (D-029).
+  - The PostgreSQL 17 pin is based on Supabase's published platform docs and changelog.
+  - TypeORM 1.x migration behaviour was checked against its 1.0 upgrade notes.
+- Learned / corrected:
+  - Tests found two defects, both fixed. (1) A date assertion depended on ICU's zone name, which is `Asia/Calcutta` rather than `Asia/Kolkata`, so it now asserts offsets. (2) TypeORM 1.x reports a closed pool as `Driver not Connected`, which returned 500; the error mapping now returns 503.
+  - Type-aware lint found unsafe `any` flows in tests and in the pg type parser.
+- Validation (actual results, details in [TEST_PLAN.md](TEST_PLAN.md) §8):
+  - Clean frozen install; lint, typecheck and build pass.
+  - Migrations apply to an empty database, and a rerun is a no-op.
+  - 33 unit, 56 real-PostgreSQL integration and 4 Playwright tests passed.
+  - Mutation check: removing the DATE parser made both date tests fail.
+  - Manual outage check: stopping the database container produced generic 503s, and service recovered with the session intact.
+- Not done: CI result pending (first run triggered by the owner-authorised branch push). Hosted smoke test not run (no credentials). Independent review pending.
+- Resulting artefact: application code under `apps/`, `packages/` and `infra/`; [DECISIONS.md](DECISIONS.md) D-029/D-030 (provisionally accepted by the owner, pending independent validation); [PROGRESS.md](PROGRESS.md); README local setup.
+- Reflection: Running against a real database caught the outage mapping defect, and the mutation check confirmed the date tests can fail. This records implementation activity, not measured productivity.

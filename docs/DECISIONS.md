@@ -2,7 +2,7 @@
 
 Append-only. IDs `D-###` are unique and never reused. Do not edit an Accepted decision; add a new one that supersedes it.
 
-**Status:** `Proposed` · `Accepted` (binding) · `Superseded by D-###` · `Rejected`.
+**Status:** `Proposed` · `Provisionally accepted` (owner-accepted, pending independent validation) · `Accepted` (binding) · `Superseded by D-###` · `Rejected`.
 Agents may propose; the project owner accepts.
 
 ## Template
@@ -261,3 +261,27 @@ The amendments D-010–D-012 supersede conflicting earlier scope exclusions only
 - **Decision:** Adopt REQUIREMENTS.md §8 policy amendments and ARCHITECTURE.md detailed contracts; later clarifications govern earlier ambiguous wording.
 - **Rationale:** Close implementation-critical gaps found by Claude and Codex without changing P0 priorities.
 - **Consequences:** No new P1 obligations; unapproved edge policies remain gated. See review disposition.
+
+### D-029 — FOUNDATION-001 toolchain and dependency pins
+- **Status:** Provisionally accepted (owner, 2026-12-13); pending independent validation (Codex review, CI, hosted smoke test). Proposed by Claude Code in FOUNDATION-001.
+- **Date:** 2026-12-13
+- **Context:** Architecture requires verified, pinned LTS tooling (R-19). Registry checks on 2026-12-13 found newer majors than the architecture anticipated.
+- **Decision:** Node 24.24.0 (`.nvmrc`, `engines` `>=24.11 <25`, `engine-strict`); pnpm 10.34.10 via `packageManager`; TypeScript 6.0.3; Express 5.3.0; TypeORM 1.1.4 with pg 8.23.1; Zod 4.6.7; React 19.3.1, React Router 8.5.4, TanStack Query 5.108.7, Vite 8.4.2, Tailwind 4.3.5 with shadcn/ui-style components kept in-repo; Vitest 5.1.2, Supertest 7.3.2, Playwright 1.66.0; ESLint 10 + typescript-eslint 8.75; PostgreSQL `17.12-alpine` locally and in CI. Exact versions in a frozen lockfile. Added small libraries: `@node-rs/argon2` (Argon2id, prebuilt binaries, no install scripts), `cookie-parser`, `express-rate-limit`, `helmet` (security headers), `tsx` (dev runner). No dependency lifecycle scripts run (`ignoredBuiltDependencies: esbuild`). GitHub Actions pinned by commit SHA.
+- **Rationale:** Node 26 is also LTS, but the accepted target is 24 (supported to 2028). pnpm 12 is a new natively distributed CLI and pnpm 11 a recent major; 10.x is actively patched and widely supported by CI/hosting tooling. TypeScript 7 is excluded because typescript-eslint 8.75 supports `<6.1`. TypeORM 1.x is the maintained line (0.3 superseded). Supabase documentation indicates PostgreSQL 17 as the hosted default; the exact project version is unverified until the hosted smoke test.
+- **Consequences:** Upgrades are explicit lockfile changes. Re-check the PG major and Railway Node support during the hosted smoke test.
+
+### D-030 — FOUNDATION-001 implementation conventions
+- **Status:** Provisionally accepted (owner, 2026-12-13); pending independent validation (Codex review, CI, hosted smoke test). Proposed by Claude Code in FOUNDATION-001.
+- **Date:** 2026-12-13
+- **Context:** ARCHITECTURE §1–4 and D-017/D-025 leave mechanism details to implementation; these choices refine, and do not change, the accepted contracts.
+- **Decision:**
+  - Roles: fixed names `wms_migrator` (owns database objects, runs migrations) and `wms_runtime` (API and seed). Runtime gets SELECT/INSERT/UPDATE on identity tables, SELECT/INSERT only on `operations`/`audit_events`, and no DELETE, TRUNCATE or DDL anywhere. Row triggers reject UPDATE/DELETE on history for every role. Migrations revoke `anon`/`authenticated`/`service_role` access to `wms` where those roles exist. TypeORM's migrations table lives in `wms`.
+  - Schema refinements: `warehouses` starts minimal (id, code, name, timezone, currency INR); planning/finance columns arrive with their slices through new migrations. Added `warehouses.name` and `users.display_name` for UI labels. Usernames are lower-case; `password_hash` must be `$argon2id$`.
+  - Sessions: 32-byte random token in cookie `wms_session`, SHA-256 hex at rest; absolute expiry from the database clock (default 12 h, `SESSION_TTL_HOURS`); revoked on logout, on a new login from the same browser and when the seed resets a user. User and membership state are re-read on every request.
+  - CSRF: every POST/PUT/PATCH/DELETE under `/api` must carry an `Origin` exactly matching `APP_ORIGINS`; a missing or `null` Origin is rejected, so non-browser clients send the app origin explicitly. No CORS headers.
+  - Rate limit: failed logins per client IP (default 10 per 15 min), in-memory store, valid for the single deployed instance. `TRUST_PROXY` accepts only a hop count or explicit addresses; `true` is refused.
+  - TLS: `DATABASE_SSL=disable|verify-full` (explicit in production); `sslmode` in URLs is rejected so certificate verification cannot be silently weakened.
+  - Role-protected endpoint: `GET /api/v1/warehouses/:id` is manager-only (warehouse settings are manager information per the role matrix).
+  - Entities use TypeORM `EntitySchema` (no decorators/reflect metadata) and explicit SQL where database time or joins are clearer.
+- **Rationale:** Least privilege and fail-closed defaults with the smallest mechanism that satisfies D-017/D-025 and the FOUNDATION-001 acceptance tests.
+- **Consequences:** Hosted provisioning must create the same role names (no `CREATE DATABASE` on Supabase; see README). A multi-instance deployment would need a shared rate-limit store.

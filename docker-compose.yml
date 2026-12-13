@@ -1,0 +1,30 @@
+# Local PostgreSQL for development and tests. Major version pinned to the hosted
+# (Supabase) default major, 17; re-check during the hosted smoke test.
+name: wms
+
+services:
+  db:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (copy .env.example)}
+      WMS_MIGRATOR_PASSWORD: ${WMS_MIGRATOR_PASSWORD:?set WMS_MIGRATOR_PASSWORD in .env}
+      WMS_RUNTIME_PASSWORD: ${WMS_RUNTIME_PASSWORD:?set WMS_RUNTIME_PASSWORD in .env}
+      WMS_DATABASES: wms wms_test wms_e2e
+      WMS_PROVISION_SQL: /wms-db/provision.sql
+    ports:
+      # Bound to loopback only: the local database is never reachable from the network.
+      - "127.0.0.1:${WMS_DB_PORT:-5432}:5432"
+    volumes:
+      - wms_db_data:/var/lib/postgresql/data
+      - ./infra/db:/wms-db:ro
+      - ./infra/db/provision.sh:/docker-entrypoint-initdb.d/10-wms-provision.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  wms_db_data:
