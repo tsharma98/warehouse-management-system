@@ -27,6 +27,32 @@ The project owner is a backend engineer with commerce and logistics experience b
 
 Which of these become product features, and at what priority, is decided in [REQUIREMENTS.md](REQUIREMENTS.md) after domain research. **Proposed product features do not exist yet.**
 
+## Owner interview keywords and scope interpretation (added 2026-12-13)
+
+Owner's handwritten interview keywords, reproduced verbatim (incomplete notes, not a transcript or proof of mandatory requirements):
+
+```text
+cold, bomb, automated, manual
+setup -> implementation
+pick -> pack
+scan
+financial
+safety
+heavy weight
+hazardous
+forecasting
+basics -> a few
+intelligent system on top of it
+garthners
+fully working system
+multiple interfaces
+3D
+```
+
+Interpretation: financial may refer to several different cost functions; Gartner is the likely referent of “garthners”; “bomb” is an ambiguous example of specialized storage, not authorization to model explosives handling or claim compliance. The approved response is a correct core WMS with operational intelligence, estimated financial visibility, configurable weight constraints and spatial metadata; 3D, simulated automation and natural-language assistance are optional extensions. Benchmarking is parallel research, not proof of Gartner alignment. No full Gartner report review is evidenced in this artifact.
+
+Approved scope: [REQUIREMENTS.md](REQUIREMENTS.md), [DECISIONS.md](DECISIONS.md) D-003–D-012.
+
 ## AI collaboration strategy
 | Tool | Role |
 |---|---|

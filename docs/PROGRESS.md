@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-12-13 · Phase: **Foundational discovery complete; product definition next**_ · Deadline 2026-12-16 (target 2026-12-15)
+_Last updated: 2026-12-13 · Phase: **Product definition approved; architecture next**_ · Deadline 2026-12-16 (target 2026-12-15)
 
 ## Current status
 | Area | State |
@@ -8,8 +8,9 @@ _Last updated: 2026-12-13 · Phase: **Foundational discovery complete; product d
 | ChatGPT project / GitHub / shared docs | Configured; INIT-001 committed as abe3d0b |
 | Milestone 01 | Committed/pushed 4e8f3d3 (owner output, previously verified) |
 | Domain research | Modules 01–05 complete, five exercises, 42 candidate rules; 06–10 pending |
-| Milestone 02 | Documentation prepared; owner review/commit/push pending |
-| Requirements | Candidate discovery handoff prepared; no approvals |
+| Milestone 02 | Committed/pushed ffacf68 (owner-verified) |
+| Requirements | Approved Milestone 03 scope and amendments, integrated in REQUIREMENTS/DECISIONS |
+| Milestone 03 | Approved; docs integrated by Claude Code (DOC-003), awaiting owner review and push |
 | Architecture | Pending |
 | Implementation / testing | Not started; no executed application tests |
 
@@ -19,11 +20,11 @@ _Last updated: 2026-12-13 · Phase: **Foundational discovery complete; product d
 - Owner-approved strategy revision: incremental development after Module 05; remaining learning overlaps implementation.
 
 ## In progress
-- Milestone 02 review and handoff into product requirements. See [MILESTONE_02_HANDOFF.md](MILESTONE_02_HANDOFF.md).
+- Milestone 03 documentation integrated (DOC-003); owner review/push pending. See [MILESTONE_03_HANDOFF.md](MILESTONE_03_HANDOFF.md). Original interview context and amendments approved; financial, intelligence, weight and spatial metadata P0; viewer, simulated executor and assistant P1. Benchmarking pending.
 
 ## Next actions
-1. Owner reviews and pushes milestone docs; share commit with Assessment Context and Product Requirements chats.
-2. Product Requirements: timebox P0/P1/P2 and answer blocking policy questions; approve acceptance criteria and explicit exclusions.
+1. Owner reviews and pushes the DOC-003 integration commit.
+2. Product definition complete; preserve approved scope and explicitly resolve remaining policy questions during architecture.
 3. Architecture: settle inventory invariants, state transitions, transactional boundaries, authorization and shared contracts; record decisions.
 4. Claude Code implements small end-to-end vertical slices with tests; Codex independently reviews/tests. Parallel work only after contracts stabilize; use worktrees.
 5. Modules 06–10 continue in parallel, driven by implementation gaps; protect integration, demo and validation time.
@@ -33,7 +34,7 @@ _Last updated: 2026-12-13 · Phase: **Foundational discovery complete; product d
 - Implementation depends on approved core workflows/contracts; later research must not silently change approved requirements.
 
 ## Blockers
-- No technical implementation blocker established; foundational scope and architecture decisions are outstanding gating work.
+- No technical implementation blocker established; architecture contracts and remaining policy details are outstanding gating work.
 - Specialized safety/compliance, Fynd-specific comparison and actual scanner integration not validated.
 
 ## Risks

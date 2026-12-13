@@ -102,3 +102,9 @@ Copy for each entry; omit fields that don't apply.
 - Tool: ChatGPT. Goal: Consolidate foundational discovery and enable requirements/architecture without waiting for remaining modules.
 - Output: Updated DOMAIN, AI_JOURNAL, PROGRESS; separate candidate requirements and handoff in MILESTONE_02_HANDOFF.md. Baseline 4e8f3d3; prior milestone artifacts reused, PROGRESS baseline inspected on GitHub. Direct Git network access unavailable in container; no remote modification.
 - Validation: Documentation review and package checks only. Owner to review/commit; no product implementation, field research or acceptance tests performed. No claim of specialized compliance or full vendor comparison.
+
+### J-011 — Milestone 03 scope amendment from owner interview notes (2026-12-13)
+- Tool: ChatGPT (analysis); Claude Code (documentation integration, DOC-003).
+- Summary: Owner supplied original handwritten interview keywords after initial scope approval. ChatGPT mapped keywords against the approved baseline and identified gaps in financial visibility, intelligence, heavyweight constraints and 3D; proposed four P0 additions, three P1 extensions and parallel benchmarking. Owner explicitly approved all eight amendments. This is an example of revised requirements based on new primary context, not field research or implemented features. No application tests executed; external benchmarking remains outstanding.
+- Integration check (Claude Code): prepared files merged into docs/; FR/NFR/D/AT identifiers verified unique and cross-linked; DR references in MILESTONE_02_HANDOFF.md verified present in DOMAIN.md. Documentation only; no tests run.
+- Resulting artefact: [REQUIREMENTS.md](REQUIREMENTS.md), [DECISIONS.md](DECISIONS.md) D-003–D-012, [MILESTONE_03_HANDOFF.md](MILESTONE_03_HANDOFF.md).
