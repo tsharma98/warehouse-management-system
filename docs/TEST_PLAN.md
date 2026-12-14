@@ -364,3 +364,28 @@ Claude Code, branch `claude/final-acceptance`. Node 24.24.0, pnpm 10.34.10, Post
 - **Demo reset guards:** refused for `fa_test`, for a remote host, for a second setup and for a second walkthrough.
 - **Screens:** ten manager pages at 1280 px, manager at 390 px, and worker home, receipt, pick and recovery at 390 px. No horizontal overflow; readability reviewed from screenshots.
 - **Not run:** CI on this branch, hosted checks, scanner hardware, other browsers, load.
+
+### FINAL-REVIEW — Codex independent remediation check (2026-12-14)
+
+Candidate `45daa6e`, review branch `codex/final-review`. **FAIL** for the complete candidate: new demo target-validation defect plus a demonstrated earlier Codex order-list completeness gap; the exercised cancellation/hold/task remediations passed. No production implementation changes or new decisions. Earlier Codex implementations are regression-tested/self-assessed, not independently approved by this review. [Report](reviews/FINAL_ACCEPTANCE_REVALIDATION_CODEX.md), [engineering plan](reviews/FINAL_ENGINEERING_QUALITY_CODEX.md), [commands, probe inventory and actual failures](reviews/evidence/FINAL_REVIEW_EXECUTION.md).
+
+Isolated PostgreSQL 17.12 on **55493**, new review databases only; browser **3311**, demo probe **3312**, disposable image rehearsal **3313**. Owner's 3200/55492 resources and other worktrees untouched. Node 24.24.0, pnpm 10.34.10.
+
+| Actually executed | Actual result |
+|---|---|
+| Frozen install; lint; typecheck; build | Pass; bundle warning 597.97 kB JS / 171.97 kB gzip |
+| Unit suites | **158 passed** (59 contracts, 63 API, 36 web) |
+| Requested final-acceptance + outbound-recovery integration suites | **38/38 passed** |
+| Broad integration run with initial reviewer probes | **270/270 candidate cases passed**. Reviewer cases 9/11; 2 incorrect PACK fixtures omitted a required nullable field. Total 279 passed/2 failed; not a green full run |
+| Review probes after fixture correction | **11/11 passed**. An additional pagination fixture first failed for omitted timestamps; corrected expanded file then **12/12 passed** |
+| First complete browser run | **20 passed/1 failed**, new recovery-withdrawal test submitted stale version after unsynchronized refresh. Backend refusal correct |
+| Unmodified failed browser case repeated | **3/3 passed** |
+| Additional lost-HELD-response/reload browser probes | **2/2 passed**, status lookup and exact retry; truthful feedback and reporting preserved |
+| Final complete browser run | **23/23 passed**, original tests unchanged, reviewer probes included; initial failure remains recorded |
+| Final lint and typecheck including reviewer probes | Pass |
+| Demo reset ordinary non-demo/nonlocal guards | Both refuse before connecting |
+| Mismatched runtime/reset demo targets in disposable DBs | Defect reproduced: non-demo sentinel populated with 2 users, 3 SKUs, 10 movements, 2 orders |
+| Production image rehearsal | Pass: unknown CA refused, eight migrations then no-op, seed, 17 smoke checks, setup/walkthrough, graceful SIGTERM |
+| Read-only provisioning verifier on review E2E schema; frozen-path comparison; diff whitespace check | Pass |
+
+New integration probes include downstream-finalization rollback/exact retry, loss replay/concurrency, remaining/uncertain custody, D-036 bypass refusals, STAGE unit/weight claim release, DISPATCH withdrawal/replacement and both start/cancel lock orders. Existing conservation oracles run after each. The 205-order probe intentionally asserts the observed list defect; its pass is evidence of the gap. No hosted, new CI, hardware, load or non-Chromium validation. Unchanged managed-provisioning simulation not rerun; earlier append-only setup flake not reproduced or diagnosed.
