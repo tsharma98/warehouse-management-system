@@ -441,3 +441,15 @@ _Numbered J-029 on `codex/ux-review`; renumbered here because J-029 and J-030 we
   - Full-page screenshots hid a real problem. Only the visible part of the phone screen showed that the worker does not see why a scan was refused.
 - Validation: Both mockups opened in Chromium without script errors or sideways scrolling. No application code was written.
 - Reflection: The browser tests checked that the message exists, not that a person can see it.
+
+### J-039 — Visual interface (2026-12-15)
+- Tool / model: Claude Code (Claude Opus 5.5), owner-assigned, separate branch.
+- Goal: Build the specified control tower, floor plan and visual workflows without touching the server or the safety of commands.
+- Approach: Data rules first as small tested functions, then the screens. Every screen was looked at in a browser on desktop and phone before the next one.
+- Result: [handoff](VISUAL_HANDOFF.md) with screenshots, limits and a review checklist.
+- What was learned / corrected:
+  - Looking at the screens found faults that no test reported: steps of an order printed over each other on a phone, bars reduced to stubs, a cut-off option.
+  - An existing test found a real defect: after the inventory tab moved into the address, the focus was ahead of the selection.
+  - The API names a refused location but not whether it was the source or the destination. The screen marks a field only when it can be sure.
+- Validation: [TEST_PLAN.md](TEST_PLAN.md) §8.
+- Reflection: Author and tester are the same agent. The demo has nine locations; a real warehouse may show other problems.

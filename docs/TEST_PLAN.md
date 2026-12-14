@@ -528,3 +528,29 @@ Claude Code, code `c4f338b`. Separate clone, dedicated disposable PostgreSQL 17.
 
 **Not run again:** provisioning simulation (SQL and scripts are unchanged). **Not tested:** hosting, scanner hardware, screen readers, other browsers, load.
 **CI:** GitHub Actions passed on `c4f338b`, for the push ([run](https://github.com/tsharma98/warehouse-management-system/actions/runs/49379230414)) and for pull request #8 ([run](https://github.com/tsharma98/warehouse-management-system/actions/runs/49379241752)). The walkthrough of the demo also passed on it later the same day.
+
+### VISUAL-WMS — visual interface (2026-12-15)
+
+Claude Code, branch `claude/visual-wms`. Own worktree, dedicated disposable PostgreSQL 17.12 container, Node 24.24.0. The author ran these checks; they are not independent acceptance.
+
+| Executed | Actual result |
+|---|---|
+| `pnpm lint`, `typecheck`, `build` | Pass |
+| `pnpm test` | **241 passed** (61 contracts, 82 API, 98 web) |
+| `pnpm test:integration` | **335 passed**, 22 files. Run on `0ddbd27`; API, contracts and database are the same as in `c4f338b` |
+| `pnpm test:e2e`, new database | **59 passed**, 1.4 min |
+| Text contrast, measured in Chromium | 11 manager screens at 1440 and 390 px, and the worker queue and task: all text at least 4.5:1 (large text 3:1) |
+| Sideways scrolling at 390, 768, 1024 and 1440 px | None. Wide tables scroll inside their panel |
+
+**New browser tests** (`visual.spec.ts`): the floor plan with the keyboard only; figures on the plan and in inventory against the API; loading, a failed read and an empty warehouse; one entry per problem; one warehouse only, and no access for a worker; the account of a cancelled order; the position of every result of *Confirm* at 390 × 844 and 360 × 640.
+
+**Earlier runs and failures**
+
+| Run | Result | Cause |
+|---|---|---|
+| Order and delivery screens | 50 passed, 1 failed | A defect in this change, found by an existing test: the inventory tab got the focus before it was selected. A first correction did not help; the second one did, 15 of 15 repeats |
+| First run with the new tests | 57 passed, 2 failed | The same defect, and a wrong field name in a new test |
+| Next run | 58 passed, 1 failed | A new test read the position of a message while it moved after a reload. The test now waits |
+| First contrast measurement | 1 colour too pale (2.63:1) | Zeros in tables, also in the release candidate. Corrected here |
+
+**Not tested:** screen readers, other browsers, scanner hardware, a warehouse with hundreds of locations, load, hosting. **Not run again:** provisioning simulation and image rehearsal.

@@ -4,7 +4,7 @@ Claude Code, 2026-12-15. A proposal for the owner and for the implementer. The p
 
 - **See it:** [control tower and floor plan](design/control-tower-mockup.html), and [orders, cancellation, delivery, planning and the worker task](design/workflows-mockup.html). Both open in a browser, use demo figures, and are not application code.
 - **Build it:** [VISUAL_IMPLEMENTATION_PLAN.md](VISUAL_IMPLEMENTATION_PLAN.md).
-- **Status:** on 2026-12-15 the owner authorized implementation on the separate branch `claude/visual-wms`. The release candidate on `claude/release-integration` does not change.
+- **Status:** on 2026-12-15 the owner authorized implementation on the separate branch `claude/visual-wms`. The release candidate on `claude/release-integration` does not change. Built there on the same day: [VISUAL_HANDOFF.md](VISUAL_HANDOFF.md).
 
 ## 1. Summary
 
