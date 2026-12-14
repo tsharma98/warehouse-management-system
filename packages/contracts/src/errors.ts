@@ -29,6 +29,9 @@ export const errorCodeSchema = z.enum([
   'TRACKING_CONFLICT',
   'IDENTITY_MISMATCH',
   'INVALID_TRANSITION',
+  // INBOUND (409): a confirmation larger than the task's remaining quantity (receipt excess is
+  // reported as unexpected goods instead, FR-002).
+  'QUANTITY_EXCEEDS_REMAINING',
 ]);
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
 

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { seededAccount } from './env.js';
+import { e2eOrigin, seededAccount } from './env.js';
 
 /**
  * INV-CORE manager interface: master data setup (FR-001, FR-023, FR-024 / AT-24), optimistic
@@ -10,7 +10,7 @@ import { seededAccount } from './env.js';
 
 // The E2E database persists between runs: codes and zone names (unique per warehouse) carry RUN.
 const RUN = Date.now().toString(36).toUpperCase();
-const ORIGIN = 'http://localhost:3100';
+const ORIGIN = e2eOrigin();
 
 async function signIn(page: Page, role: 'manager' | 'worker') {
   const account = seededAccount(role);

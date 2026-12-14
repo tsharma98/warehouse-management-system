@@ -1,6 +1,6 @@
 # Test Plan
 
-> **Status:** FOUNDATION-001 tests were implemented and executed locally on 2026-12-13. Codex's independent review of `522dbca` returned FAIL (F-01 to F-04, see [disposition](FOUNDATION_001_REVIEW_DISPOSITION.md)). The FIX-001 regression tests (IT-F09) and the simulated managed-host provisioning check (PV-F01) were added and executed on 2026-12-14. FOUNDATION-001 was then accepted and merged (`c83dbcf`). The FOUNDATION-002 command-kernel tests (UT-K01–K02, IT-K01–K05) were added and executed on 2026-12-14. They cover AT-14 and AT-16 at kernel level, through test-only commands. Results are in §8. Business acceptance tests AT-01–AT-24 are **not yet executed** against business commands. Record only real results in §8.
+> **Status:** FOUNDATION-001 tests were implemented and executed locally on 2026-12-13. Codex's independent review of `522dbca` returned FAIL (F-01 to F-04, see [disposition](FOUNDATION_001_REVIEW_DISPOSITION.md)). The FIX-001 regression tests (IT-F09) and the simulated managed-host provisioning check (PV-F01) were added and executed on 2026-12-14. FOUNDATION-001 was then accepted and merged (`c83dbcf`). The FOUNDATION-002 command-kernel tests (UT-K01–K02, IT-K01–K05) were added and executed on 2026-12-14. They cover AT-14 and AT-16 at kernel level, through test-only commands. Results are in §8. INV-CORE and INBOUND now execute their scoped business acceptance scenarios; full cross-slice AT-01–AT-24 acceptance remains pending. Record only real results in §8.
 
 Tests trace to requirement IDs in [REQUIREMENTS.md](REQUIREMENTS.md). Tooling is chosen after architecture is accepted. Acceptance tests AT-01–AT-27 and the demo scenario are defined once, in REQUIREMENTS.md §4–5 (not duplicated here); AT-## also names EC-##.
 
@@ -190,6 +190,34 @@ Real PostgreSQL, a fixed clock at 2026-12-15T06:00Z, and the invariant oracle (`
 | 2026-12-14 | same, with fix | E2E, repeated | `CI=true pnpm test:e2e` five times | 8 passed each time (40/40) | |
 | 2026-12-14 | `2ec4ae4` + follow-up tree | Diff and secret checks, redone | `git diff --check`; over every added line since `525bf67` (61 files, committed and uncommitted): credential patterns, personal data, and each local `.env` value (8+ characters) reported by variable name only. The pattern was first checked against a synthetic positive | Pass | No credential pattern or personal data. `.env` values found only for non-secret settings (`NODE_ENV`, `SEED_WAREHOUSE_TIMEZONE`, `COMPOSE_PROJECT_NAME`); no password or database-URL value. So the pushed `2ec4ae4` contains none either |
 | — | — | Hosted smoke (Railway + Supabase) | — | **Not run (blocked)** | No hosting access/credentials provided; nothing deployed or created |
+
+Publication verification (2026-12-14): owner accepted the INBOUND handoff and authorized commit/push/PR only. Staged scope and migration ownership checked; frozen inventory contracts/primitives unchanged. Two extra EOF blank lines found by the staged diff check were removed (whitespace only). No successful suite was rerun for publication.
+
+### INBOUND completion takeover — 2026-12-14
+
+Candidate: uncommitted `claude/inbound` on `669eac3b7b2cf8e3614eb5e88179dd2cf8d02d48`. Claude Code's existing implementation preserved; Codex completed the confirmed gaps. Node 24.24.0 / pnpm 10.34.10. Existing isolated Compose project `wms-inbound`, PostgreSQL **17.12** at local port **55441**; integration `wms_test`, browser `wms_e2e`, HTTP port **3141**. Configuration/container identity checked before execution. Only this integration schema was rebuilt; no other worktree/database reset.
+
+| Check executed | Actual result |
+|---|---|
+| Initial `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test` | Pass; 136 unit tests (contracts 42, API 59, web 35) |
+| Initial `pnpm test:integration` | 14 files / 173 tests passed |
+| Initial `pnpm test:e2e` | 9 passed; Claude's extended shortage/close-short browser scenario passed |
+| After source validation fixes: `pnpm --filter @wms/api test:integration -- inbound-safety.int.test.ts` | Vitest ran the **full** 14-file suite despite the trailing selector: **179 passed, 0 failed**, including 6 added regressions |
+| Final `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test` | Pass; **136 unit tests**, 0 failed. Lint/typecheck rerun after the final browser-test edit, also pass |
+| Final `pnpm test:e2e` | **9 passed, 0 failed**, production build; expanded unexpected-intake lost-response/reload/retry assertion included |
+| Read-only `infra/db/verify-provisioning.sql` via psql on this container's `wms_test` | Pass: roles, database grants and migrated schema verified; not a managed-provider simulation/hosted check |
+| `git diff --check`; changed/untracked-file whitespace and local `.env` password-value scan | Pass; 48 files examined before this evidence entry, 0 trailing-whitespace files, 0 local-password matches. Frozen inventory/catalog files have no diff |
+
+Scoped acceptance evidence (32 inbound integration tests plus migration coverage):
+- FR-002 / AT-02/03/14: partial receipts, separate immutable receipt layers, metadata conflicts, excess refusal, concurrent duplicate replay, incompatible key reuse, explicit close-short after worker report.
+- FR-003 / AT-03: accepted/hold/rejected splits, hold re-inspection and manager actual removal; rejected goods remain physical until removal. Unidentified intake 5 → identify 3/remove 2 conserves custody and original arrival age.
+- FR-004 / AT-04/05/17/23: raw identity scans rejected without effects; source and destination claims, concurrent capacity/weight/source races; partial/full confirmation converts claims, cancellation releases them. Blocked, incompatible and unknown-weight placement refused.
+- AT-15/16: role/warehouse/assignee checks, membership deactivation, attributable operations/audits; injected receipt and putaway failures roll back ledger and progress together.
+- RESERVE-ADJUST shared-contract regressions: frozen QC/putaway refused at creation/start/confirm, sources blocked after start refused, adjustment-cancelled OPEN tasks cannot start; started loss retains destination claims until reported verified no-movement/close-short. Task reconciliation leaves the adjustment-owned freeze open. Subsequent verified 6-unit putaway consumes its new claim exactly. A source discrepancy freezes other work until manager resolution.
+- FR-012 / AT-20 scoped browser: manager expectation → mobile scanned 50+40 receipt → lost-response recovery across reload → QC → directed putaway → unexpected intake with lost response/reload/replay → worker shortage report → manager close-short. Both pending commands block conflicting submissions and apply once.
+- Migration tests cover inbound down/reapply, scoped objects and runtime grants. No frozen primitive or RESERVE-ADJUST branch changes.
+
+Limitations: this is implementation validation, not independent review; no combined INBOUND+RESERVE-ADJUST application run or full cross-slice AT-01 claim. No CI/publication/hosted/scanner-hardware/throughput run performed. Existing manager `useCommand` forms keep keys in memory; persisted reload recovery covers worker task actions. Build passes with a >500 kB bundle warning. See [handoff](INBOUND_CONTRACTS.md) for integration ownership and remaining slices.
 
 ## Milestone 04 — planned adversarial validation (not executed)
 All AT-01–24 remain P0; retain existing test plan. Use isolated real PG, serial test groups, truncate/reseed; separate connections and barriers for concurrency, both execution orders.

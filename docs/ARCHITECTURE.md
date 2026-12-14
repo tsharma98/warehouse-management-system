@@ -105,3 +105,5 @@ Commands target pnpm install --frozen-lockfile, docker compose up -d db, pnpm db
 
 ## 7. Implemented contracts
 Records how slices implement this design; it does not change §1–§6. INV-CORE (D-034, provisionally accepted 2026-12-14; owner policies D-035): schema, database guarantees, inventory primitives, commitment/claim/eligibility semantics, shared DTOs, invariant oracle, extension points and parallel-work ownership are in [INV_CORE_CONTRACTS.md](INV_CORE_CONTRACTS.md).
+
+INBOUND implements the approved receipt/QC/putaway and generic task paths without changing frozen inventory primitives. API, claim/freeze reconciliation, interface recovery and validation limits: [INBOUND_CONTRACTS.md](INBOUND_CONTRACTS.md). No new architecture decision.

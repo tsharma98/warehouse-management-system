@@ -1,10 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
-import { isolatedE2eUrl, loadRootEnv } from './env.js';
+import { e2eOrigin, isolatedE2eUrl, loadRootEnv } from './env.js';
 
 loadRootEnv();
 
-const PORT = 3100;
-const BASE_URL = `http://localhost:${PORT}`;
+const BASE_URL = e2eOrigin();
+const PORT = new URL(BASE_URL).port;
 
 /**
  * Runs against the production build: Express serves the compiled SPA on the same origin.
@@ -28,7 +28,7 @@ export default defineConfig({
     timeout: 60_000,
     env: {
       NODE_ENV: 'production',
-      PORT: String(PORT),
+      PORT,
       DATABASE_URL: isolatedE2eUrl('E2E_DATABASE_URL'),
       DATABASE_SSL: 'disable',
       APP_ORIGINS: BASE_URL,

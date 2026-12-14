@@ -35,7 +35,8 @@ test('worker signs in on a phone-sized screen and sees only their task queue', a
   await signIn(page, seededAccount('worker'));
   await expect(page).toHaveURL(/\/worker$/);
   await expect(page.getByRole('heading', { name: 'My tasks' })).toBeVisible();
-  await expect(page.getByText('No tasks assigned')).toBeVisible();
+  // The E2E database persists between runs, so the queue may hold tasks from other specs.
+  await expect(page.getByText('No tasks assigned').or(page.getByRole('list', { name: 'My tasks' }))).toBeVisible();
 
   await page.goto('/manager');
   await expect(page).toHaveURL(/\/worker$/);
