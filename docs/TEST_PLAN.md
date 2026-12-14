@@ -1,6 +1,6 @@
 # Test Plan
 
-> **Status:** FOUNDATION-001 tests were implemented and executed locally on 2026-12-13. Codex's independent review of `522dbca` returned FAIL (F-01 to F-04, see [disposition](FOUNDATION_001_REVIEW_DISPOSITION.md)). The FIX-001 regression tests (IT-F09) and the simulated managed-host provisioning check (PV-F01) were added and executed on 2026-12-14. FOUNDATION-001 was then accepted and merged (`c83dbcf`). The FOUNDATION-002 command-kernel tests (UT-K01–K02, IT-K01–K05) were added and executed on 2026-12-14. They cover AT-14 and AT-16 at kernel level, through test-only commands. Results are in §8. INV-CORE and INBOUND now execute their scoped business acceptance scenarios; full cross-slice AT-01–AT-24 acceptance remains pending. Record only real results in §8.
+> **Status (2026-12-14):** AT-01–AT-24 pass locally on `bb2dd36`; see the [P0 acceptance matrix](P0_ACCEPTANCE_MATRIX.md) and FINAL-ACCEPTANCE in §8. Independent revalidation, hosted validation and CI on that commit are pending. Record only real results in §8.
 
 Tests trace to requirement IDs in [REQUIREMENTS.md](REQUIREMENTS.md). Tooling is chosen after architecture is accepted. Acceptance tests AT-01–AT-27 and the demo scenario are defined once, in REQUIREMENTS.md §4–5 (not duplicated here); AT-## also names EC-##.
 
@@ -10,9 +10,9 @@ _Tooling (D-018, pins D-029): Vitest unit tests per package; Vitest + Supertest 
 ## 2. Acceptance criteria traceability
 | Requirement | Acceptance criterion | Test ID(s) | Status |
 |---|---|---|---|
-| FR-001–006, 008–013 (P0 core) | See REQUIREMENTS.md §1 and §4 | per REQUIREMENTS.md Tests column | Planned |
+| FR-001–006, 008–013 (P0 core) | See REQUIREMENTS.md §1 and §4 | per REQUIREMENTS.md Tests column | Passed locally 2026-12-14 ([matrix](P0_ACCEPTANCE_MATRIX.md)) |
 | FR-019–024 (P0 amendments) | AT-18–AT-24 | AT-18, 19, 21, 22, 23, 24 | Local implementation validation passed 2026-12-14; PLAN-INTEL and inherited capacity/spatial evidence in §8. Independent acceptance pending |
-| NFR-001–006 (P0) | Atomicity, concurrency, idempotency, authz/audit, uncertainty, reproducibility | AT-16; AT-05/06/23; AT-02/13/14; AT-15; AT-09/11; AT-20 | Planned |
+| NFR-001–006 (P0) | Atomicity, concurrency, idempotency, authz/audit, uncertainty, reproducibility | AT-16; AT-05/06/23; AT-02/13/14; AT-15; AT-09/11; AT-20 | Passed locally 2026-12-14 ([matrix](P0_ACCEPTANCE_MATRIX.md)) |
 | NFR-001, NFR-003, NFR-004 (kernel level) | AT-14 (same key, different command/target/payload → 409) and AT-16 (failure midway → rollback) for any command run through the kernel; historical replay; actor revalidation | IT-K01–IT-K05 | Passed 2026-12-14 with test-only commands. Each business slice must still show AT-14/AT-16 for its own commands |
 | FR-025–027 (P1 optional) | AT-25–AT-27 | AT-25, AT-26, AT-27 | Conditional |
 | FR-007, 015, 016, 028, 029; NFR-007, 008 (P1) | Refinements below | P1-T01–P1-T07 | Conditional |
@@ -341,3 +341,26 @@ Coverage added:
 - **Manager browser:** configures assumptions, views labelled synthetic forecast/workforce/finance and linked recommendations; preserves stale form inputs and rejects overwrite; missing history; worker denial; aborted committed settings response → reload → exact retry, one version increment.
 
 Development failures were corrected and rerun: uppercase audit actions violated the existing lowercase dotted audit contract; inbound/SKU fixtures omitted required fields; a money fixture attempted mixed-SKU storage and was separated; a test-only UNION ordering expression needed an outer SELECT; the browser retry test removed its route handler before abort completion and now waits for the network-error state; the new cancellation-history fixture needed to reload its order version after starting work. One temporary local formatting script was linted by ESLint's project service and was removed. Actual regressions and final results are distinguished above; nothing waived.
+
+### FINAL-ACCEPTANCE — review, remediation and final regression (2026-12-14)
+
+Claude Code, branch `claude/final-acceptance`. Node 24.24.0, pnpm 10.34.10, PostgreSQL 17.12 in the dedicated container `wms-final-acceptance-pg` (loopback 55492; databases `fa_test`, `fa_e2e`, `fa_demo`), browser port 33492. The author of the fixes ran these checks; they are not independent acceptance.
+
+| Commit | Executed | Actual result |
+|---|---|---|
+| `2e0b7db` (unmodified) | install, lint, typecheck, build; unit; integration; E2E; provisioning simulation | Pass; 157; 262; 19; 100 checks |
+| `328bd7b` working tree | unit; E2E | 157; 21 |
+| `328bd7b` working tree | integration | **First run: 257 passed, 13 skipped, one suite-level setup failure** in `append-only.int.test.ts`. Next six runs: 270 passed |
+| `351ceaa` working tree | web unit; E2E | 36; first run 20 passed and 1 failed (the real race FA-11), then 21 passed in three runs after the fix |
+| `bb2dd36` (final code) | `pnpm install --frozen-lockfile`, `lint`, `typecheck`, `build` | Pass |
+| `bb2dd36` | `pnpm test` | **158 passed** (59 contracts, 63 API, 36 web) |
+| `bb2dd36` | `pnpm test:integration` | **270 passed**, 19 files |
+| `bb2dd36` | `pnpm test:e2e` | **21 passed** |
+| `bb2dd36` | `pnpm test:provisioning` | **100 checks passed**; simulation only |
+| `bb2dd36` | `pnpm demo`, then `pnpm demo:walkthrough` | Every check passed |
+| `bb2dd36` working tree | `pnpm test:image` | Pass: untrusted certificate refused, eight migrations then no-op, seed, 17 smoke checks, demo setup, walkthrough, clean SIGTERM exit. Two earlier runs failed on file permissions in the new script itself |
+
+- **Unexplained:** the setup failure above was not diagnosed. Its error text was not captured and the database log showed nothing. Seven later full runs passed. Treat it as a possible flake if CI shows it.
+- **Demo reset guards:** refused for `fa_test`, for a remote host, for a second setup and for a second walkthrough.
+- **Screens:** ten manager pages at 1280 px, manager at 390 px, and worker home, receipt, pick and recovery at 390 px. No horizontal overflow; readability reviewed from screenshots.
+- **Not run:** CI on this branch, hosted checks, scanner hardware, other browsers, load.

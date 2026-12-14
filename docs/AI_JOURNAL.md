@@ -313,3 +313,18 @@ ChatGPT proposed architecture, owner revised Fastify/Drizzle to familiar Express
 - Implemented manager planning settings and Centre, real/synthetic covered demand, backlog-aware shortage, distinct-order workforce, exact rational cost/labor calculations, immutable synthetic history batches and deterministic read-only recommendations. Reused the kernel, role checks, snapshot transactions, frozen stock/load SQL, design components and persistent exact-request recovery; no dependency added.
 - Final validation passed 157 unit, 262 PostgreSQL integration, 19 browser and 100 provisioning simulation checks, frozen install, clean eight-migration apply/no-op rerun, lint/typecheck/build, schema verifier and frozen-path/diff checks. Added a historical CANCELLING-vs-CANCELLED regression and explicit covered-date evidence. TEST_PLAN records actual failures and reruns. A screenshot of the working manager Centre was inspected; no external research or productivity metrics claimed.
 - Independent review and owner acceptance remain required; no self-approval. Hosted/provider/scanner/performance evidence is not inferred from local simulation.
+
+### J-027 — Final acceptance review, remediation and submission preparation (2026-12-14)
+- Tool / model: Claude Code (Claude Opus 5.5), authorized by the owner to work through seven packages without intermediate approval.
+- Goal: Review the complete candidate `2e0b7db`, mostly written by Codex, then fix material defects and prepare the demo, deployment and submission.
+- Approach: Ran every suite on the untouched candidate (all 438 tests passed), read the operational slices against the requirements, then wrote temporary API and browser probes for suspected gaps. Committed the report before changing any code.
+- Result: **CHANGES REQUIRED**, nine findings, three High. Eight are fixed; FA-09 is a recorded limitation. Two more defects were found later and fixed (FA-10, FA-11).
+- What was learned / corrected:
+  - All inventory invariants held in every High finding. The defects were an order that could never finish and screens that misreported a hold, which the invariant oracle cannot see.
+  - A failing browser test was first suspected to be a timing problem in the test. It was a real race in the app: an older list response overwrote a newer one (FA-11).
+  - The new overview page shared a query cache with the settings form and broke it. The existing browser test caught that regression before commit.
+  - A `railway.json` was written and then deleted, because Railway's documentation says new services no longer accept it.
+- Source verification: Railway and Supabase documentation for health checks, Dockerfile detection, pooler modes and TLS. Points that need a real host are marked in [DEPLOYMENT.md](DEPLOYMENT.md).
+- Validation: [TEST_PLAN.md](TEST_PLAN.md) §8, including one unexplained setup failure. No hosted or CI result is claimed.
+- Artefacts: [review](reviews/FINAL_ACCEPTANCE_REVIEW_CLAUDE.md), [remediation](FINAL_ACCEPTANCE_REMEDIATION.md), [matrix](P0_ACCEPTANCE_MATRIX.md), [case study](AI_CASE_STUDY.md), [handoff](FINAL_HANDOFF.md).
+- Reflection: Reviewing another agent's code worked well, but the same agent then fixed the findings, so a second reviewer is still needed. This entry records activity, not measured productivity.

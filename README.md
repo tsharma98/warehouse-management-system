@@ -2,7 +2,18 @@
 
 An end-to-end Warehouse Management System (WMS), built as an engineering assessment.
 
-> **Status: FOUNDATION-001 implemented; independent review FAILED, remediation (FIX-001) awaiting re-validation.** The application skeleton covers sign-in, roles, health checks, database roles and migrations, and append-only history tables. It contains **no inventory features yet**. Codex's review of candidate `522dbca` found four defects. They are fixed on the branch, but the fixes are not yet independently re-validated (see the [disposition](docs/FOUNDATION_001_REVIEW_DISPOSITION.md)). Hosted validation is pending, and nothing has been deployed. See [docs/PROGRESS.md](docs/PROGRESS.md).
+> **Status (2026-12-14):** all P0 features are built, and all 24 P0 acceptance tests pass locally ([matrix](docs/P0_ACCEPTANCE_MATRIX.md)). The latest fixes still need independent review, and nothing is deployed yet. See the [final handoff](docs/FINAL_HANDOFF.md).
+
+## What it does
+**Managers** (desktop) set up zones, locations and products, plan deliveries and orders, assign work, resolve exceptions and see forecasts, staffing, cost estimates and advice. **Workers** (phone) follow a task queue and confirm each step by scanning or typing.
+
+- **Inbound:** expected deliveries, partial receipts, inspection (accept, hold, reject) and directed storage by temperature, hazard, capacity and weight rules.
+- **Outbound:** complete-order reservation by earliest expiry, then pick, pack, stage and dispatch. Cancelled goods must be scanned back before they are available again.
+- **Stock you can explain:** quantities change only through recorded movements, each with a person, time and reason.
+- **Safe under pressure:** simultaneous requests cannot oversell stock or space, and a repeated request is applied once.
+- **Planning:** demand forecast, shortages, workforce gap, stock and loss values, and advice linked to the screen that fixes the problem.
+
+See it in ten minutes: [docs/DEMO.md](docs/DEMO.md).
 
 ## What this repository is
 Both the product and the evidence of how AI was used to learn an unfamiliar domain and build a solution. Several AI tools contribute and do not share chat history, so **the docs in this repo are the shared source of truth.**
@@ -12,7 +23,12 @@ Both the product and the evidence of how AI was used to learn an unfamiliar doma
 |---|---|
 | [AGENTS.md](AGENTS.md) / [CLAUDE.md](CLAUDE.md) | Instructions for AI agents |
 | [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md) | Objectives, deadline, deliverables |
-| [docs/PROGRESS.md](docs/PROGRESS.md) | Current state and next actions |
+| [docs/FINAL_HANDOFF.md](docs/FINAL_HANDOFF.md) | Current state, open points and owner actions |
+| [docs/DEMO.md](docs/DEMO.md) | Demo walkthrough |
+| [docs/P0_ACCEPTANCE_MATRIX.md](docs/P0_ACCEPTANCE_MATRIX.md) | P0 acceptance status, with evidence |
+| [docs/reviews/FINAL_ACCEPTANCE_REVIEW_CLAUDE.md](docs/reviews/FINAL_ACCEPTANCE_REVIEW_CLAUDE.md) / [remediation](docs/FINAL_ACCEPTANCE_REMEDIATION.md) | Final review and fixes |
+| [docs/AI_CASE_STUDY.md](docs/AI_CASE_STUDY.md) | How AI was used |
+| [docs/PROGRESS.md](docs/PROGRESS.md) | Detailed history by slice |
 | [docs/DOMAIN.md](docs/DOMAIN.md) | Warehouse domain knowledge |
 | [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | Requirements |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture |
@@ -31,13 +47,13 @@ Both the product and the evidence of how AI was used to learn an unfamiliar doma
 ### First run
 ```sh
 cp .env.example .env            # then replace every change-me-* value (see below)
-docker compose up -d db         # creates roles wms_migrator / wms_runtime and DBs wms, wms_test, wms_e2e
+docker compose up -d db         # creates roles wms_migrator / wms_runtime and DBs wms, wms_test, wms_e2e, wms_demo
 pnpm install --frozen-lockfile
 pnpm db:migrate                 # as wms_migrator; rerunning is a no-op
 pnpm db:seed                    # synthetic DEMO warehouse + manager/worker from SEED_* (no inventory)
 pnpm dev                        # API http://localhost:3000, web http://localhost:5173
 ```
-Sign in at http://localhost:5173 with `SEED_MANAGER_USERNAME` / `SEED_MANAGER_PASSWORD`, which opens the manager workspace, or with the worker account, which opens the worker workspace.
+Sign in at http://localhost:5173 with `SEED_MANAGER_USERNAME` / `SEED_MANAGER_PASSWORD`, which opens the manager workspace, or with the worker account, which opens the worker workspace. This warehouse is empty; for a filled one, use `pnpm demo`.
 
 **Passwords.** `.env` is git-ignored. The values must agree in two places:
 - `WMS_MIGRATOR_PASSWORD` and `WMS_RUNTIME_PASSWORD` must match the passwords inside every `*DATABASE_URL`.
@@ -58,6 +74,9 @@ The Compose project and volume are named `wms`, so all checkouts of this repo sh
 | `pnpm test:integration` | API + real PostgreSQL tests against `TEST_*` URLs (`wms_test`) |
 | `pnpm test:e2e` | Playwright against the production build and `E2E_*` URLs (`wms_e2e`). Run `pnpm build` first; first time: `pnpm exec playwright install chromium` |
 | `pnpm db:migrate` / `pnpm db:seed` | Apply migrations (owner role) / upsert the synthetic demo data (runtime role) |
+| `pnpm demo` / `pnpm demo:walkthrough` | Reset, fill and serve the disposable `wms_demo` database (run `pnpm build` first) / run and check the demo scenario ([guide](docs/DEMO.md)) |
+| `pnpm smoke` | Read-only check of a running deployment: `SMOKE_URL=https://… pnpm smoke` |
+| `pnpm test:image` | Builds the production image and tests it against a disposable TLS database. Needs Docker and port 3300 (`REHEARSAL_PORT`) |
 | `pnpm test:provisioning` | Simulated managed-host provisioning check in disposable Docker containers (`infra/db/managed-sim.sh`; needs Docker, not `.env` databases) |
 
 The test helpers refuse to run unless the database name ends in `_test` / `_e2e` and the host is local. Each integration run drops and re-migrates the `wms` schema of its database, and tests truncate it between cases.
@@ -67,8 +86,10 @@ The test helpers refuse to run unless the database name ends in `_test` / `_e2e`
 apps/api           Express 5 API, TypeORM data source, migrations/, CLIs (src/db/cli), tests/
 apps/web           React SPA (Vite, Tailwind, TanStack Query): login, manager and worker shells
 packages/contracts Zod request/response schemas shared by API and web
+apps/api/scripts   Demo and smoke-test commands
 infra/db           Role/database provisioning: provision.sql (superuser: Docker, CI), provision-managed.sql
                    (managed host), verify-provisioning.sql (read-only check), managed-sim.sh (simulation)
+Dockerfile         Production image; infra/image-rehearsal.sh tests it locally
 tests/e2e          Playwright end-to-end tests
 ```
 
@@ -79,12 +100,13 @@ tests/e2e          Playwright end-to-end tests
 - Business commands require a UUID `Idempotency-Key` header. Repeating a request with the same key and payload returns the stored result without executing it again; a different request under a used key gets 409. `GET /api/v1/warehouses/:warehouseId/operations/:key` returns the caller's own stored result. A 503 means retry the same request with the same key.
 - At runtime, the API connects as `wms_runtime`. That role cannot update or delete `operations` or `audit_events`, and database triggers block those changes for every role.
 
-### Hosted deployment (not yet verified)
-Railway (app) and Supabase (PostgreSQL) are the accepted targets (D-016). **Nothing has been deployed or tested there.** The steps below are the intended setup, to be confirmed by the hosted smoke test:
-- Build `pnpm install --frozen-lockfile && pnpm build`, then start `pnpm start`. Before each release, run migrations with `pnpm --filter @wms/api db:migrate:dist` using `MIGRATION_DATABASE_URL`.
-- Set `NODE_ENV=production`, `DATABASE_SSL=verify-full` (plus `DATABASE_SSL_CA` if the provider's CA is not publicly trusted), `APP_ORIGINS=https://<app-host>` and `TRUST_PROXY=1`. Provide every secret through the host's secret settings, never the repository.
-- On Supabase, connect to the project database as its administrator and run `psql "$ADMIN_URL" -X -f infra/db/provision-managed.sql` with `WMS_MIGRATOR_PASSWORD` and `WMS_RUNTIME_PASSWORD` set in the environment. Do not use `provision.sql` there: it needs a superuser. The managed recipe creates both roles with restrictive attributes, grants `CONNECT` and `CREATE` on that database to `wms_migrator` and `CONNECT` to `wms_runtime`, and ends with `infra/db/verify-provisioning.sql`, which fails on any excess attribute, membership or privilege. It has been validated only against a **simulated** non-superuser administrator (`pnpm test:provisioning`), not against Supabase.
-- `db:migrate` creates the private `wms` schema, and the migration revokes access to it from Supabase's `anon`, `authenticated` and `service_role` roles. Run `verify-provisioning.sql` again after migrating, and review its advisories (PUBLIC privileges on the shared database, other tables `wms_runtime` can reach).
+### Hosted deployment
+Railway and Supabase are the approved targets. Nothing has been deployed. Follow [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
-
-Operational outbound/recovery: managers open **Orders**, select an allocated order, choose packing/assignee and release it. Assigned workers explicitly start and scan pick, pack, stage and dispatch tasks; managers create the next tasks from the selected order. Use **Refresh order** after another actor's work. Cancellation requires verified stop acknowledgement and physical recovery before stock is returned. Lost responses offer **Retry same request** or status lookup; repeat the confirmation only. API, evidence and unresolved abnormal-departure policy: [OUTBOUND + RECOVERY handoff](docs/OUTBOUND_RECOVERY_HANDOFF.md).
+## Known limitations
+- An order whose goods left incompletely, or could not be identified, stays blocked. The final treatment needs an owner decision ([D-036](docs/DECISIONS.md)).
+- Damaged stock can leave only as a recorded loss, and restricted stock cannot be inspected back to available.
+- Only the assigned worker can acknowledge a cancellation stop.
+- Users and roles come from the seed. There is no user-management screen.
+- Selection lists show at most 200 entries, and the order list makes several queries per order. Reservation slows as order history grows. There are no performance targets in P0.
+- Not tested: hosted environments, scanner hardware, browsers other than Chromium, and load.

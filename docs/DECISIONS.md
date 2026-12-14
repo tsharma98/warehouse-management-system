@@ -446,3 +446,11 @@ The amendments D-010–D-012 supersede conflicting earlier scope exclusions only
 - **Context:** OUTBOUND + RECOVERY implements D-022/ARCHITECTURE §3. The approved design explicitly leaves terminal treatment of incomplete or identity-uncertain actual departure to the owner.
 - **Current approved behavior:** Record a physical exception and block normal execution. Implementation retains last verified custody, records the observation, holds the order and refuses recovery/departure resolution while this exception is open. Verified complete departure uses the existing shared shipment/deduction guard.
 - **Owner question:** What verified reconciliation and terminal order/shipment treatment should represent goods that actually departed incompletely or whose identity cannot be established? No partial-shipment or automatic reversal policy is invented here. This does not block unrelated normal operations.
+
+### D-037 — Production image built from a root Dockerfile
+- **Status:** Proposed by Claude Code; owner approval required. Not a change to D-016.
+- **Date:** 2026-12-14
+- **Context:** D-016 chose Railway but not how the app is built there. The repository had no tested way to run the production build outside a developer machine.
+- **Decision:** One multi-stage `Dockerfile` (Node 24.24.0, frozen lockfile, production dependencies only, non-root user) that serves the API and web app. Migrations and the seed stay outside the app service. Service settings are entered in Railway's dashboard.
+- **Alternatives:** Railway's automatic builder, which cannot be rehearsed locally in the same form. `railway.json`, which [Railway no longer accepts for new services](https://docs.railway.com/config-as-code).
+- **Consequences:** The same image runs locally (`pnpm test:image`) and on any container host. The base image needs occasional updates. Its behaviour on Railway is unverified.

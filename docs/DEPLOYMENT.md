@@ -1,0 +1,75 @@
+# Deployment: Railway (app) and Supabase (PostgreSQL)
+
+> **Nothing has been deployed.** The image and the database steps were rehearsed only in local Docker (`pnpm test:image`, `pnpm test:provisioning`). Items marked ⚠ can be confirmed only on the real hosts. Targets: D-016. Provisioning recipe: D-032 (provisional). Dockerfile: D-037 (proposed).
+
+The app is one container that serves the API and the web app on one HTTPS origin. Migrations run from your machine, so the database-owner password never reaches the app host.
+
+## 1. Before you start
+- Accounts on Railway and Supabase, the repository pushed to GitHub, `psql` 17, and this repo installed locally (`pnpm install --frozen-lockfile`).
+- Create the Supabase project (PostgreSQL 17) and the Railway service in nearby regions. `GET /orders` makes several queries per order, so distance is noticeable.
+- Generate five secrets with `openssl rand -hex 24`: migrator, runtime, manager and worker passwords, plus the Supabase database password if you have not set one. Keep them in a password manager.
+
+## 2. Database
+1. In Supabase, open **Connect** and copy the **Session pooler** host (port 5432). It works over IPv4. Its usernames have the form `<role>.<project-ref>`. Do not use transaction mode (port 6543): it was never tested with this app.
+2. In the database settings, download the CA certificate, for example to `~/supabase-ca.crt`.
+3. Set these in a shell on your machine:
+
+   ```sh
+   export REF=<project-ref> HOST=<session-pooler-host> CA=~/supabase-ca.crt
+   export WMS_MIGRATOR_PASSWORD=<...> WMS_RUNTIME_PASSWORD=<...>
+   export PGSSLMODE=verify-full PGSSLROOTCERT=$CA
+   ```
+4. Create the two roles. `psql` asks for the Supabase database password:
+
+   ```sh
+   psql "postgres://postgres.$REF@$HOST:5432/postgres" -X -f infra/db/provision-managed.sql
+   ```
+   ⚠ This script has run only against a simulated Supabase administrator. It ends with a verifier that fails on any excess privilege. If it fails, stop and read the message; do not use `provision.sql`, which needs a superuser.
+5. Apply the migrations, then check the privileges again. ⚠ Custom roles through the pooler are documented but untested here.
+
+   ```sh
+   export NODE_ENV=production DATABASE_SSL=verify-full DATABASE_SSL_CA="$(cat $CA)"
+   MIGRATION_DATABASE_URL="postgres://wms_migrator.$REF:$WMS_MIGRATOR_PASSWORD@$HOST:5432/postgres" pnpm db:migrate
+   psql "postgres://postgres.$REF@$HOST:5432/postgres" -X -f infra/db/verify-provisioning.sql
+   ```
+   The first run applies eight migrations. A second run must report `no pending migrations`.
+6. Create the warehouse and its two users:
+
+   ```sh
+   export SEED_MANAGER_PASSWORD=<...> SEED_WORKER_PASSWORD=<...>
+   DATABASE_URL="postgres://wms_runtime.$REF:$WMS_RUNTIME_PASSWORD@$HOST:5432/postgres" pnpm db:seed
+   ```
+   Set `SEED_MANAGER_USERNAME`, `SEED_WORKER_USERNAME`, `SEED_WAREHOUSE_CODE`, `SEED_WAREHOUSE_NAME` or `SEED_WAREHOUSE_TIMEZONE` here if your `.env` values are not what you want. Running the seed again resets these two passwords.
+
+## 3. Application
+1. In Railway, create a service from the GitHub repository and the release branch. Railway detects the root `Dockerfile`. A `railway.json` is not used, because Railway no longer accepts config-as-code for new services.
+2. In the service settings, set the health check path to `/api/v1/health` with a 120 s timeout, restart on failure, and one replica. Generate a public domain.
+3. Set the variables. Railway supplies `PORT`.
+
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | `postgres://wms_runtime.<ref>:<runtime password>@<host>:5432/postgres` |
+| `DATABASE_SSL` | `verify-full` |
+| `DATABASE_SSL_CA` | contents of the CA file (real line breaks or `\n`) |
+| `APP_ORIGINS` | `https://<app domain>`, exact, no trailing slash |
+| `TRUST_PROXY` | `1` ⚠ see the check below |
+
+The image already sets `NODE_ENV=production`. Never set `MIGRATION_DATABASE_URL` or `SEED_*` here.
+
+## 4. Hosted smoke test
+Run from your machine. Every line must pass before D-032 can be closed.
+
+- [ ] `SMOKE_URL=https://<app domain> pnpm smoke`, with the `SEED_*` values from step 2.6. It checks health, web app, headers, sign-in, cookie flags, roles and sign-out, and changes no warehouse data.
+- [ ] `DEMO_URL=https://<app domain> pnpm demo:setup`, then `pnpm demo:walkthrough` with the same `DEMO_URL`. Run these **only on a new demo database**: they create synthetic records that are never deleted. Both refuse a warehouse that already has data.
+- [ ] Sign in as manager on a desktop and as worker on a phone, and open one task.
+- [ ] **Data API closed.** In the Supabase API settings, `wms` must not be an exposed schema. `curl "https://$REF.supabase.co/rest/v1/skus" -H "apikey: <publishable key>" -H "Accept-Profile: wms"` must return an error.
+- [ ] **Proxy setting.** Enter a wrong password ten times from one network until you get "too many attempts". Signing in from another network, such as mobile data, must still work. If it does not, the hop count is wrong.
+- [ ] **Restart.** Redeploy once; the session and data must survive.
+- [ ] Record the date, commit and results in [TEST_PLAN.md](TEST_PLAN.md) §8.
+
+## 5. Later releases and rollback
+- Run `pnpm db:migrate` first (step 2.5), then deploy. The current final-acceptance changes add no migration.
+- To roll back the app, redeploy the previous Railway deployment. Do not revert migrations on a database with data; stock history is append-only. Take a database backup before any release that has a migration.
+
+## 6. What the local rehearsal proves
+`pnpm test:image` builds the image and runs it in production mode against a disposable PostgreSQL that accepts only TLS, with a private certificate authority. It checks that an untrusted certificate is refused, migrates twice, seeds, runs the smoke test, the demo setup and the walkthrough, and stops the app with SIGTERM. It does not prove anything about Supabase's roles, its pooler, Railway's proxy or HTTPS.
