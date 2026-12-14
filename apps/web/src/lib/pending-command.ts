@@ -1,4 +1,4 @@
-import { commandResponseSchema, type CommandResponse } from '@wms/contracts';
+import { commandResponseSchema, type CommandResponse, type OperationOutcome } from '@wms/contracts';
 import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import { ApiError, apiRequest, type Parser } from './api';
@@ -104,8 +104,8 @@ export function usePendingCommand<T>(options: {
   const [pending, setPending] = useState<PendingCommand | null>(() => store.get(userId, scope));
   const [state, setState] = useState<RecoveryState>(() => (store.get(userId, scope) ? 'unknown' : 'idle'));
   const [error, setError] = useState<unknown>(null);
-  /** The last command that was recorded, with its result (shown as confirmation feedback). */
-  const [settled, setSettled] = useState<{ label: string; result: T } | null>(null);
+  /** The last settled command. `HELD` means the server committed a hold instead of the requested work. */
+  const [settled, setSettled] = useState<{ label: string; outcome: OperationOutcome; result: T } | null>(null);
 
   const settle = useCallback(
     async (response: CommandResponse, label: string) => {
@@ -114,7 +114,7 @@ export function usePendingCommand<T>(options: {
       setState('idle');
       setError(null);
       const parsed = schema.parse(response.result);
-      setSettled({ label, result: parsed });
+      setSettled({ label, outcome: response.outcome, result: parsed });
       await queryClient.invalidateQueries({ queryKey: invalidate });
       return parsed;
     },

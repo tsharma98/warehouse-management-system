@@ -133,7 +133,7 @@ test('cancellation after partial pick requires worker stop acknowledgement, mana
         await worker.getByRole('button', { name: 'Confirm', exact: true }).click();
         await expect(worker.getByTestId('remaining')).toHaveText('5');
         await refresh(page, f);
-        await expect(page.getByRole('region', { name: 'Outbound operations' })).toContainText('PICK · IN_PROGRESS · 5 remaining');
+        await expect(page.getByRole('region', { name: 'Outbound operations' })).toContainText('Pick · In progress · 5 remaining');
         await page.getByLabel('Operational reason').fill('Verified customer cancellation');
         await page.getByRole('button', { name: 'Request cancellation', exact: true }).click();
         await expect(page.getByRole('region', { name: 'Outbound operations' })).toContainText('CANCELLING');
@@ -165,6 +165,71 @@ test('cancellation after partial pick requires worker stop acknowledgement, mana
         await page.reload();
         await expect(page.getByRole('region', { name: 'Outbound operations' })).toContainText('CANCELLED');
         expect((orderSchema.parse(await (await page.request.get(`${f.base}/orders/${f.orderId}`)).json())).commitments[0]!.r).toBe(8);
+    }
+    finally {
+        await context.close();
+    }
+});
+test('a held pick is never shown as recorded and the worker can still report it; the manager sees and audits it', async ({ page, browser }) => {
+    test.setTimeout(120000);
+    const f = await fixture(page), context = await browser.newContext({ baseURL: e2eOrigin(), viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }), worker = await context.newPage();
+    try {
+        await login(worker, 'worker');
+        const [pick] = await tasks(page, f, 'PICK');
+        await start(worker, pick!.id);
+        const location = await (await page.request.get(`${f.base}/locations/${f.store.id}`)).json() as { version: number; type: string; capabilities: string[]; unitCapacity: number; maxWeightG: number | null; spatial: object };
+        const { version, type, capabilities, unitCapacity, maxWeightG, spatial } = location;
+        const blocked = await page.request.put(`${f.base}/locations/${f.store.id}`, { data: { expectedVersion: version, active: true, blocked: true, type, capabilities, unitCapacity, maxWeightG, spatial }, headers: { Origin: e2eOrigin(), 'Idempotency-Key': randomUUID() } });
+        expect(blocked.ok(), await blocked.text()).toBe(true);
+        await move(worker, f.sku.code, f.store.code, f.pack.code, 3);
+        await worker.getByRole('button', { name: 'Confirm', exact: true }).click();
+        await expect(worker.getByRole('alert')).toContainText(`Not recorded: Pick 3 units to ${f.pack.code}.`);
+        await expect(worker.getByText(/: recorded\./)).toHaveCount(0);
+        await expect(worker.getByTestId('remaining')).toHaveText('8');
+        await worker.getByLabel('What did you find?').fill('Source aisle is blocked; nothing moved');
+        await worker.getByRole('button', { name: 'Report problem', exact: true }).click();
+        await expect(worker.getByText('Stopped pending manager verification.')).toBeVisible();
+
+        await page.goto('/manager');
+        await expect(page.getByRole('link', { name: 'Orders on hold' })).toBeVisible();
+        await page.getByRole('link', { name: 'Open exceptions' }).click();
+        await expect(page.getByText('Source aisle is blocked; nothing moved').first()).toBeVisible();
+        await page.goto(`/manager/orders?order=${f.orderId}`);
+        await page.getByRole('button', { name: 'Create packing task', exact: true }).click();
+        await expect(page.getByRole('alert')).toContainText('Create packing task: not done. The order is on hold');
+        await page.getByRole('link', { name: 'Audit trail' }).click();
+        await expect(page.getByRole('table', { name: 'Audit trail' })).toContainText('Source aisle is blocked; nothing moved');
+        expect((await worker.request.get(`${f.base}/audit`)).status()).toBe(403);
+    }
+    finally {
+        await context.close();
+    }
+});
+test('a manager withdraws a misdirected recovery task from the task list', async ({ page, browser }) => {
+    test.setTimeout(120000);
+    const f = await fixture(page), context = await browser.newContext({ baseURL: e2eOrigin(), viewport: { width: 390, height: 844 } }), worker = await context.newPage();
+    try {
+        await login(worker, 'worker');
+        const [pick] = await tasks(page, f, 'PICK');
+        await start(worker, pick!.id);
+        await move(worker, f.sku.code, f.store.code, f.pack.code, 8);
+        await worker.getByRole('button', { name: 'Confirm', exact: true }).click();
+        await expect(worker.getByTestId('remaining')).toHaveText('0');
+        await refresh(page, f);
+        await page.getByLabel('Operational reason').fill('Customer cancelled');
+        await page.getByRole('button', { name: 'Request cancellation', exact: true }).click();
+        await expect(page.getByRole('region', { name: 'Outbound operations' })).toContainText('CANCELLING');
+        const order = outboundDetailSchema.parse(await (await page.request.get(`${f.base}/orders/${f.orderId}/outbound`)).json());
+        await cmd(page.request, `${f.base}/orders/${f.orderId}/recovery-tasks`, { balanceId: order.custody[0]!.balanceId, quantity: 8, destinationLocationId: f.stage.id, purpose: 'CANCEL', condition: 'RESTRICTED', assigneeUserId: f.workerId, reason: 'Wrong destination' });
+        const [recovery] = await waitTasks(page, f, 'RECOVERY');
+        await page.goto('/manager/tasks');
+        await page.getByLabel('Type', { exact: true }).selectOption('RECOVERY');
+        const row = page.locator(`[data-task="${recovery!.id}"]`);
+        await expect(row.getByRole('link', { name: /^O/ })).toBeVisible();
+        await row.getByRole('button', { name: 'Cancel…' }).click();
+        await row.getByLabel('Reason').fill('Wrong destination');
+        await row.getByRole('button', { name: 'Cancel task' }).click();
+        await expect.poll(async () => (await tasks(page, f, 'RECOVERY')).length).toBe(0);
     }
     finally {
         await context.close();

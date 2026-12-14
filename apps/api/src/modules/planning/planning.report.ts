@@ -56,7 +56,7 @@ export async function report(db: EntityManager, id: string, now: Date, q: Planni
       AND b.location_type IN ('PACKING','STAGING')
       AND cardinality(array_remove(array_remove(b.ineligible_reasons,'NOT_STORAGE'),'COMMITTED_CUSTODY'))=0) fb ON true
     WHERE c.warehouse_id=$1 GROUP BY c.order_line_id)
-    SELECT l.id,l.sku_id,o.id AS order_id, l.requested::text,
+    SELECT l.id,l.sku_id,o.id AS order_id, o.code AS order_code, l.requested::text,
       greatest(0,l.requested-coalesce(b.shipped,0)-coalesce(b.valid_s,0)-coalesce(b.valid_f,0))::text AS unbacked,
       greatest(0,l.requested-coalesce(b.shipped,0)-coalesce(b.valid_f,0))::text AS picking,
       (coalesce(b.s,0)+coalesce(b.f,0)-coalesce(b.valid_s,0)-coalesce(b.valid_f,0))::text AS invalid,
@@ -149,7 +149,7 @@ export async function report(db: EntityManager, id: string, now: Date, q: Planni
     for (const order of orderIds) {
         const deficit = sum(lines.filter(l => l.order_id === order).map(l => bi(l.deficit)));
         if (deficit > 0n)
-            recommend('DEFICIT', order!, 'CRITICAL', `${deficit} commitment deficit units.`, 'Review and reallocate the affected order.', '/manager/orders');
+            recommend('DEFICIT', order!, 'CRITICAL', `Order ${lines.find(l => l.order_id === order)!.order_code}: ${deficit} commitment deficit units.`, 'Review and reallocate the affected order.', `/manager/orders?order=${order}`);
     }
     if (gap !== null && gap > 0n)
         recommend('LABOUR_GAP', id, 'WARNING', `Required ${required}, available ${config.availableWorkers}, gap ${gap} over ${horizon} days.`, 'Review staffing and manual assignments.', '/manager/tasks');
@@ -167,6 +167,6 @@ export async function report(db: EntityManager, id: string, now: Date, q: Planni
         type: string;
     }[]>("SELECT id,type FROM wms.exceptions WHERE warehouse_id=$1 AND status='OPEN' ORDER BY id", [id]);
     for (const e of exceptions)
-        recommend('DISCREPANCY', e.id, 'WARNING', `Open ${e.type} exception ${e.id}.`, 'Investigate and verify custody.', '/manager/exceptions');
+        recommend('DISCREPANCY', e.id, 'WARNING', `Open ${e.type.toLowerCase().replaceAll('_', ' ')} exception.`, 'Investigate and verify custody.', '/manager/exceptions');
     return { calculatedAt: now.toISOString(), businessDate: today, horizonEnd, settings: { ...config, lookbackDays: lookback, horizonDays: horizon, upliftPct: uplift }, history: { source: q.historySource, start, end, coverageStartDate: covered ? coveredStart : null, coverageEndDate: covered ? coveredEnd : null, coveredDays: covered, requestedDays: lookback, confidence: covered === 0 ? 'UNAVAILABLE' : covered < lookback ? 'LOW' : 'AVAILABLE', units: historicalUnits.toString(), distinctOrders: distinct.toString() }, forecast: forecasts, workforce: { planningDays: horizon, forecastOrders: forecastOrders?.toString() ?? null, existingOrders: existingPacking.toString(), operations, knownHours: knownHours.format(4), totalHours: complete ? totalHours.format(4) : null, requiredWorkers: required?.toString() ?? null, availableWorkers: config.availableWorkers?.toString() ?? null, gap: gap?.toString() ?? null, labourCost: labour ? { exact: labour.format(4), display: labour.format(2) } : null, limitations }, financials: { currency: config.currency, physical: money('physical'), available: money('available'), damaged: money('damaged'), nearExpiry: money('near_expiry'), loss: { exact: loss.format(4), display: loss.format(2), unknownUnits: unknownLoss.toString() }, unidentifiedUnits: unknown!.units!, losses: losses.map(l => ({ ...l, occurredAt: l.occurredAt.toISOString() })) }, locations: locationResults, recommendations };
 }

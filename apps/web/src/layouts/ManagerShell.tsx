@@ -1,16 +1,17 @@
-import { PlanningPage } from '@/features/planning/PlanningPage';
-import { OrdersPage } from '@/features/orders/OrdersPage';
-import { AdjustmentsPage } from '@/features/adjustments/AdjustmentsPage';
 import { warehouseResponseSchema } from '@wms/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { Link, NavLink, Route, Routes } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { AdjustmentsPage } from '@/features/adjustments/AdjustmentsPage';
+import { AuditPage } from '@/features/audit/AuditPage';
 import type { ShellContext } from '@/features/auth/RequireRole';
 import { InboundOrderCreatePage } from '@/features/inbound/InboundOrderCreatePage';
 import { InboundOrderPage } from '@/features/inbound/InboundOrderPage';
 import { InboundOrdersPage } from '@/features/inbound/InboundOrdersPage';
 import { InventoryPage } from '@/features/inventory/InventoryPage';
+import { OrdersPage } from '@/features/orders/OrdersPage';
+import { OverviewPage } from '@/features/overview/OverviewPage';
+import { PlanningPage } from '@/features/planning/PlanningPage';
 import { LocationEditorPage } from '@/features/setup/LocationEditorPage';
 import { LocationsPage } from '@/features/setup/LocationsPage';
 import { SkuEditorPage } from '@/features/setup/SkuEditorPage';
@@ -25,15 +26,16 @@ import { cn } from '@/lib/utils';
 import { SignOutButton } from './SignOutButton';
 
 const NAV = [
-  { to: '/manager/planning', label: 'Intelligence & planning', end: false },
-  { to: '/manager/orders', label: 'Orders', end: false },
-  { to: '/manager/adjustments', label: 'Adjustments', end: false },
   { to: '/manager', label: 'Overview', end: true },
   { to: '/manager/inbound', label: 'Inbound', end: false },
+  { to: '/manager/orders', label: 'Orders', end: false },
   { to: '/manager/tasks', label: 'Tasks', end: false },
   { to: '/manager/exceptions', label: 'Exceptions', end: false },
   { to: '/manager/my-tasks', label: 'My tasks', end: false },
   { to: '/manager/inventory', label: 'Inventory', end: false },
+  { to: '/manager/adjustments', label: 'Adjustments', end: false },
+  { to: '/manager/planning', label: 'Intelligence & planning', end: false },
+  { to: '/manager/audit', label: 'Audit trail', end: false },
   { to: '/manager/setup/locations', label: 'Locations', end: false },
   { to: '/manager/setup/skus', label: 'SKUs', end: false },
   { to: '/manager/setup/zones', label: 'Zones', end: false },
@@ -96,7 +98,7 @@ export function ManagerShell({ me, membership }: ShellContext) {
             <Route path="planning" element={<PlanningPage warehouseId={warehouseId} userId={me.user.id} />} />
             <Route path="orders" element={<OrdersPage warehouseId={warehouseId} userId={me.user.id} />} />
             <Route path="adjustments" element={<AdjustmentsPage warehouseId={warehouseId} />} />
-            <Route index element={<Overview warehouse={warehouse} />} />
+            <Route index element={<OverviewPage warehouseId={warehouseId} warehouse={warehouse.data} />} />
             <Route path="inbound" element={<InboundOrdersPage warehouseId={warehouseId} />} />
             <Route path="inbound/new" element={<InboundOrderCreatePage warehouseId={warehouseId} />} />
             <Route path="inbound/:orderId" element={<InboundOrderPage warehouseId={warehouseId} timezone={warehouse.data?.timezone} />} />
@@ -120,6 +122,7 @@ export function ManagerShell({ me, membership }: ShellContext) {
               }
             />
             <Route path="inventory" element={<InventoryPage warehouseId={warehouseId} timezone={warehouse.data?.timezone} />} />
+            <Route path="audit" element={<AuditPage warehouseId={warehouseId} timezone={warehouse.data?.timezone} />} />
             <Route path="setup/zones" element={<ZonesPage warehouseId={warehouseId} />} />
             <Route path="setup/locations" element={<LocationsPage warehouseId={warehouseId} />} />
             <Route path="setup/locations/new" element={<LocationEditorPage warehouseId={warehouseId} />} />
@@ -141,55 +144,6 @@ export function ManagerShell({ me, membership }: ShellContext) {
           </Routes>
         </main>
       </div>
-    </div>
-  );
-}
-
-function Overview({ warehouse }: { warehouse: ReturnType<typeof useWarehouse> }) {
-  return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Manager workspace</h1>
-      <Card className="max-w-xl">
-        <CardHeader>
-          <CardTitle>Warehouse</CardTitle>
-          <CardDescription>Configuration read from the server for your current membership.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {warehouse.isPending ? <p className="text-sm text-muted-foreground">Loading…</p> : null}
-          {warehouse.isError ? (
-            <p role="alert" className="text-sm text-destructive">
-              {warehouse.error.message}
-            </p>
-          ) : null}
-          {warehouse.data ? (
-            <dl className="grid grid-cols-[8rem_1fr] gap-y-2 text-sm">
-              <dt className="text-muted-foreground">Name</dt>
-              <dd>{warehouse.data.name}</dd>
-              <dt className="text-muted-foreground">Code</dt>
-              <dd>{warehouse.data.code}</dd>
-              <dt className="text-muted-foreground">Time zone</dt>
-              <dd>{warehouse.data.timezone}</dd>
-              <dt className="text-muted-foreground">Currency</dt>
-              <dd>{warehouse.data.currency}</dd>
-            </dl>
-          ) : null}
-        </CardContent>
-      </Card>
-      <div className="flex flex-wrap gap-2">
-        <Button asChild variant="outline">
-          <Link to="/manager/inbound">Inbound</Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link to="/manager/inventory">View inventory</Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link to="/manager/setup/locations">Set up locations</Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link to="/manager/setup/skus">Set up SKUs</Link>
-        </Button>
-      </div>
-      <p className="max-w-xl text-sm text-muted-foreground">Use Orders for outbound operations and Intelligence & planning for forecasts, workforce and financial estimates.</p>
     </div>
   );
 }

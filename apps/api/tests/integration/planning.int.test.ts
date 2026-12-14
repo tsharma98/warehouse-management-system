@@ -113,7 +113,7 @@ describe('PLAN-INTEL production handlers', () => {
         }[]>('SELECT version FROM wms.inventory_balances WHERE id=$1', [b]);
         expect((await w.mgr.post('/inventory/adjustments/loss', { balanceId: b, expectedVersion: v!.version, quantity: 3, reason: 'Verified stock loss' })).status).toBe(200);
         const r = await read();
-        expect(r.recommendations.find(x => x.rule === 'DEFICIT')).toMatchObject({ entityId: o.id, evidence: '3 commitment deficit units.', actionHref: '/manager/orders' });
+        expect(r.recommendations.find(x => x.rule === 'DEFICIT')).toMatchObject({ entityId: o.id, evidence: `Order ${o.code}: 3 commitment deficit units.`, actionHref: `/manager/orders?order=${o.id}` });
         expect(r.forecast.find(f => f.skuId === w.rice.id)).toMatchObject({ available: '0', unbackedBacklog: '3', deficit: '3' });
     });
     it('historical demand retains requested cancellation until cancellation is terminal', async () => {

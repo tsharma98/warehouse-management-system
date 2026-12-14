@@ -6,6 +6,7 @@ import { shiftCommitment } from '../inventory/commitments.js';
 import { assertBackingWithinStock } from '../inventory/claims.js';
 import { assertPlacement } from '../inventory/placement.js';
 import { markOrder } from '../orders/orders.service.js';
+import { finalizeCancellation } from '../recovery/recovery.commands.js';
 export const gainAdjustmentCommand: CommandDefinition<GainAdjustment, unknown> = { name: 'adjustment.gain', roles: ['MANAGER'], reason: p => p.reason, async execute(ctx, p) {
         const [sku] = await ctx.manager.query<{
             active: boolean;
@@ -146,6 +147,13 @@ export const lossAdjustmentCommand: CommandDefinition<LossAdjustment, unknown> =
         for (const id of affected) {
             await markOrder(ctx, id, 'Physical loss requires backing reconciliation.');
             await ctx.audit({ entityType: 'order', entityId: id, action: 'adjustment.deficit', after: { movementId: movement.id, reason: p.reason } });
+        }
+        // Writing off the last custody of a cancelling order can be what completes its cancellation.
+        // An order with an open exception is left untouched: unresolved departure stays blocked (D-036).
+        for (const id of affected) {
+            const [open] = await ctx.manager.query<unknown[]>("SELECT id FROM wms.exceptions WHERE order_id=$1 AND status='OPEN' LIMIT 1", [id]);
+            if (!open)
+                await finalizeCancellation(ctx, id);
         }
         await assertBackingWithinStock(ctx, balance.id);
         await ctx.audit({ entityType: 'adjustment', entityId: movement.id, action: 'adjustment.loss', before: { quantity: balance.quantity, version: balance.version }, after: { quantity: balance.quantity - p.quantity, unitCostSnapshot: cost?.unit_cost ?? null, affectedOrders: [...affected], frozen, reason: p.reason } });

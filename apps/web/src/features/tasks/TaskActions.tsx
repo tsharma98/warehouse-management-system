@@ -10,9 +10,9 @@ import { warehouseKey, warehousePath } from '../setup/data';
 import { useAssignees } from './data';
 
 /**
- * Manager controls of one task: assign or reassign before start, cancel an unstarted QC or
- * putaway task (releasing its claims), close short the remainder of a task waiting in EXCEPTION.
- * Receipt tasks end with their expectation (close it instead of cancelling them).
+ * Manager controls of one task: assign or reassign before start, cancel unstarted work (releasing
+ * its claims), close short the remainder of an inbound task waiting in EXCEPTION. Receipt tasks end
+ * with their expectation; picks end by replacing their order's backing or cancelling the order.
  */
 export function TaskActions({ warehouseId, task }: { warehouseId: string; task: Task }) {
   const [mode, setMode] = useState<'cancel' | 'close-short' | null>(null);
@@ -20,7 +20,7 @@ export function TaskActions({ warehouseId, task }: { warehouseId: string; task: 
     return (
       <div className="flex flex-wrap items-center gap-2">
         <AssignControl warehouseId={warehouseId} task={task} />
-        {task.type !== 'RECEIPT' && !task.outbound ? (
+        {task.type !== 'RECEIPT' && task.type !== 'PICK' ? (
           mode === 'cancel' ? (
             <ReasonForm warehouseId={warehouseId} task={task} action="cancel" label="Cancel task" onDone={() => setMode(null)} />
           ) : (

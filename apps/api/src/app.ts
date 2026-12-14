@@ -12,6 +12,7 @@ import type { DataSource } from 'typeorm';
 import type { AppConfig } from './config.js';
 import { logger } from './logger.js';
 import { createAuthService } from './modules/auth/auth.service.js';
+import { auditRouter } from './modules/audit/audit.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { catalogRouter } from './modules/catalog/catalog.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
@@ -70,6 +71,7 @@ export function createApp({ config, dataSource, clock = systemClock }: AppDepend
   api.use('/v1/warehouses/:warehouseId', outboundRouter(dataSource, auth, cookieName, runner));
   api.use('/v1/warehouses/:warehouseId', ordersRouter(dataSource, auth, cookieName, runner, clock));
   api.use('/v1/warehouses/:warehouseId', adjustmentsRouter(dataSource, auth, cookieName, runner));
+  api.use('/v1/warehouses/:warehouseId', auditRouter(dataSource, auth, cookieName));
   api.use('/v1/warehouses/:warehouseId', planningRouter(dataSource, auth, cookieName, runner, clock));
   api.use(notFoundHandler);
   app.use('/api', api);

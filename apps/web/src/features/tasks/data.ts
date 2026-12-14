@@ -98,6 +98,8 @@ export const EXCEPTION_TYPE_LABELS: Record<string, string> = {
   TASK_DISCREPANCY: 'Task discrepancy',
   UNEXPECTED_GOODS: 'Unexpected goods',
   UNIDENTIFIED_GOODS: 'Unidentified goods',
+  ADJUSTMENT_RECONCILIATION: 'Adjustment needs a count',
+  ACTUAL_DEPARTURE_UNRESOLVED: 'Unresolved departure',
 };
 
 /** "RCV-1 → C-1" style route of a task, as far as it is known. */

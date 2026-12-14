@@ -1,9 +1,9 @@
-import { PackageWork } from '../outbound/PackageWork';
 import {
   confirmTaskResultSchema,
   confirmTaskSchema,
   reportTaskExceptionSchema,
   type ConfirmTaskRequest,
+  type OperationOutcome,
   type Task,
 } from '@wms/contracts';
 import { useState, type FormEvent, type ReactNode } from 'react';
@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { advanceOnEnter, QuantityField, ScanField } from '@/components/scan-field';
 import { fieldErrors, wholeNumber } from '@/lib/form-values';
 import { usePendingCommand } from '@/lib/pending-command';
+import { PackageWork } from '../outbound/PackageWork';
 import { UnexpectedGoodsForm } from '../inbound/UnexpectedGoodsForm';
 import { warehouseKey, warehousePath } from '../setup/data';
 import { CONDITION_LABELS, TASK_STATUS_LABELS, TASK_TYPE_LABELS, taskRoute, taskStatusTone, useTask } from './data';
@@ -64,7 +65,15 @@ export function TaskWorkRoute(props: { warehouseId: string; userId: string; back
   return <TaskWork key={taskId} {...props} taskId={taskId} />;
 }
 
-function Recorded({ settled }: { settled: { label: string; result: unknown } }) {
+function Recorded({ settled }: { settled: { label: string; outcome: OperationOutcome; result: unknown } }) {
+  if (settled.outcome === 'HELD') {
+    return (
+      <div role="alert" className="space-y-1 rounded-md border border-amber-400 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+        <p className="font-medium">Not recorded: {settled.label}.</p>
+        <p>The order is on hold, so the system did not move any stock. Stop here. If you already moved goods, report a problem and say where they are.</p>
+      </div>
+    );
+  }
   const confirmed = confirmTaskResultSchema.safeParse(settled.result);
   const completed = confirmed.success && confirmed.data.task.status === 'COMPLETED';
   return (
@@ -112,7 +121,7 @@ function TaskSummary({ task }: { task: Task }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">
-            {TASK_TYPE_LABELS[task.type]} · <span className="font-mono">{task.sku?.code ?? '—'}</span>
+            {TASK_TYPE_LABELS[task.type]} · <span className="font-mono">{task.sku?.code ?? task.outbound?.orderCode ?? '—'}</span>
           </h2>
           <p className="text-sm text-muted-foreground">{task.sku?.name}</p>
         </div>
@@ -136,7 +145,7 @@ function TaskSummary({ task }: { task: Task }) {
             <dd>{CONDITION_LABELS[task.source.condition]}</dd>
           </>
         ) : null}
-        {task.inbound ? (
+        {task.inbound && !task.outbound ? (
           <>
             <dt className="text-muted-foreground">Delivery</dt>
             <dd className="font-mono">{task.inbound.orderCode}</dd>
@@ -160,7 +169,19 @@ function TaskSummary({ task }: { task: Task }) {
 function Actions({ task, base, command, warehouseId }: { task: Task; base: string; command: PendingCommand; warehouseId: string }) {
   // Conflicting actions stay disabled while a command on this task is unresolved.
   const locked = command.pending !== null || command.busy;
-  if (task.outbound?.holdReason && task.type!=='RECOVERY' && task.status!=='EXCEPTION') return <Notice>{task.outbound.holdReason} A manager must reconcile this order before execution.</Notice>;
+  if (task.outbound?.holdReason && task.type !== 'RECOVERY' && ['OPEN', 'IN_PROGRESS'].includes(task.status)) {
+    return (
+      <div className="space-y-4">
+        <Notice>{task.outbound.holdReason} A manager must reconcile this order before execution.</Notice>
+        {task.status === 'IN_PROGRESS' ? (
+          <section className="space-y-3 rounded-lg border bg-card p-4">
+            <h3 className="font-semibold">Report a problem</h3>
+            <ReportProblemForm task={task} base={base} command={command} locked={locked} />
+          </section>
+        ) : null}
+      </div>
+    );
+  }
   if (task.status === 'OPEN') {
     return (
       <Button type="button" size="lg" className="w-full" disabled={locked} onClick={() => void command.run({ method: 'POST', path: `${base}/start`, body: {} }, 'Start task')}>
@@ -209,7 +230,9 @@ function Collapsible({ title, children }: { title: string; children: ReactNode }
   );
 }
 
-const confirmLabel = (body: ConfirmTaskRequest): string => {
+const MOVE_VERB = { PUTAWAY: 'Put away', PICK: 'Pick', STAGE: 'Stage', RECOVERY: 'Return' } as const;
+
+export const confirmLabel = (body: ConfirmTaskRequest): string => {
   switch (body.type) {
     case 'RECEIPT':
       return `Receive ${body.quantity} units`;
@@ -219,7 +242,7 @@ const confirmLabel = (body: ConfirmTaskRequest): string => {
     case 'STAGE':
     case 'RECOVERY':
     case 'PUTAWAY':
-      return `Put away ${body.quantity} units to ${body.destinationLocationScan.trim().toUpperCase()}`;
+      return `${MOVE_VERB[body.type]} ${body.quantity} units to ${body.destinationLocationScan.trim().toUpperCase()}`;
     case 'PACK': return 'Verify and pack complete contents';
     case 'DISPATCH': return 'Confirm actual handover';
   }
@@ -295,7 +318,7 @@ function ConfirmForm({ task, base, command, locked }: { task: Task; base: string
       ) : null}
       {task.type !== 'RECEIPT' && lotHasBatch ? <ScanField id="scan-batch" label="Scan batch" value={text('batch')} onChange={set('batch')} error={errors.batchScan} /> : null}
       {['PUTAWAY','PICK','STAGE','RECOVERY'].includes(task.type) ? (
-        <ScanField id="scan-destination" label="Scan destination location" value={text('destination')} onChange={set('destination')} error={errors.destinationLocationScan} hint={task.destination ? `Put away to ${task.destination.locationCode}` : undefined} />
+        <ScanField id="scan-destination" label="Scan destination location" value={text('destination')} onChange={set('destination')} error={errors.destinationLocationScan} hint={task.destination ? `Take it to ${task.destination.locationCode}` : undefined} />
       ) : null}
       {task.type==='STAGE'&&<ScanField id="scan-package" label="Scan package" value={text('package')} onChange={set('package')} hint={task.outbound?.packageCode??undefined}/>}
       {task.type==='RECOVERY'&&<><label className="block">Verified condition<select aria-label="Verified condition" value={text('condition')||'RESTRICTED'} onChange={e=>set('condition')(e.target.value)}><option>ACCEPTED</option><option>RESTRICTED</option><option>DAMAGED</option><option>REJECTED</option></select></label><Field id="recovery-expiry" label="Verified expiry date (leave empty for untracked goods)"><Input id="recovery-expiry" type="date" value={text('expiry')} onChange={e=>set('expiry')(e.target.value)}/></Field></>}

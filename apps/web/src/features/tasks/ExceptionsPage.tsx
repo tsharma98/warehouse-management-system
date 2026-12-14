@@ -151,6 +151,7 @@ type Action = 'resume' | 'acknowledge' | 'remove-stock' | 'identify' | 'remove-u
 function ExceptionActions({ warehouseId, exception }: { warehouseId: string; exception: WarehouseException }) {
   const [action, setAction] = useState<Action | null>(null);
   if (exception.outboundOrder) return <Link className="underline" to={`/manager/orders?order=${exception.outboundOrder.id}`}>Verify order {exception.outboundOrder.code} and reconcile outbound work</Link>;
+  if (exception.type === 'ADJUSTMENT_RECONCILIATION') return <Link className="underline" to="/manager/adjustments">Count the stock and reconcile it in Adjustments</Link>;
   const available: [Action, string][] = [];
   if (exception.type === 'TASK_DISCREPANCY') available.push(['resume', 'Resume task']);
   if (exception.type === 'UNEXPECTED_GOODS') {

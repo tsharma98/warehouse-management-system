@@ -122,7 +122,8 @@ export const cancelTaskCommand: CommandDefinition<{ reason: string }, Task> = {
     if (task.status !== 'OPEN') {
       throw transition('Only an unstarted task can be cancelled. Started work is reconciled through its exception or closed short.');
     }
-    if (await taskOrder(ctx,task)) throw invalid('Use the order reconciliation workflow to regenerate or stop outbound work.');
+    // A pick belongs to its order's reserved backing; other unstarted outbound work only holds claims.
+    if (task.type === 'PICK') throw invalid('A pick is withdrawn by replacing the backing of its order or cancelling the order.');
     if (task.type === 'RECEIPT') throw transition('A receipt task ends when its inbound expectation is closed (short if needed).');
     await ctx.manager.query(
       `UPDATE wms.tasks SET status = 'CANCELLED', version = version + 1, updated_at = $3 WHERE warehouse_id = $1 AND id = $2`,

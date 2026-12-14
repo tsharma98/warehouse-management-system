@@ -131,8 +131,10 @@ export const revalidateOrderCommand: CommandDefinition<{
         const before = await getOrder(ctx.manager, ctx.warehouse.id, ctx.target);
         checkVersion(before, p.expectedVersion);
         const o = await revalidateOrder(ctx, before.id);
-        const held = o.lines.some(l => l.deficit + l.invalidBacking > 0);
-        await markOrder(ctx, o.id, held ? 'Backing requires reconciliation or reallocation.' : null);
+        const unbacked = o.lines.some(l => l.deficit + l.invalidBacking > 0);
+        const [open] = await ctx.manager.query<unknown[]>("SELECT id FROM wms.exceptions WHERE order_id=$1 AND status='OPEN' LIMIT 1", [o.id]);
+        const held = unbacked || open !== undefined;
+        await markOrder(ctx, o.id, unbacked ? 'Backing requires reconciliation or reallocation.' : open ? 'An open exception requires verified resolution.' : null);
         const result = await orderWithEligibility(ctx, o.id);
         await ctx.audit({ entityType: 'order', entityId: o.id, action: 'order.revalidate', before, after: result });
         return { outcome: held ? 'HELD' : 'APPLIED', result };

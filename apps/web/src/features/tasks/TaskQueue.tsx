@@ -23,10 +23,10 @@ export function TaskQueue({ warehouseId, basePath }: { warehouseId: string; base
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="font-semibold">
-                  {TASK_TYPE_LABELS[task.type]} · <span className="font-mono">{task.sku?.code ?? '—'}</span>
+                  {TASK_TYPE_LABELS[task.type]} · <span className="font-mono">{task.sku?.code ?? task.outbound?.orderCode ?? '—'}</span>
                 </p>
                 <p className="truncate font-mono text-sm text-muted-foreground">{taskRoute(task)}</p>
-                {task.inbound ? <p className="text-xs text-muted-foreground">Delivery {task.inbound.orderCode}</p> : null}
+                {task.outbound ? <p className="text-xs text-muted-foreground">Order {task.outbound.orderCode}</p> : task.inbound ? <p className="text-xs text-muted-foreground">Delivery {task.inbound.orderCode}</p> : null}
               </div>
               <div className="shrink-0 text-right">
                 <Badge tone={taskStatusTone(task.status)}>{TASK_STATUS_LABELS[task.status]}</Badge>

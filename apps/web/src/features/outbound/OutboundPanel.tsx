@@ -1,4 +1,4 @@
-import { outboundDetailSchema, type Order } from '@wms/contracts';
+import { outboundDetailSchema, type OperationOutcome, type Order } from '@wms/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -9,7 +9,9 @@ import { ErrorMessage } from '@/components/page';
 import { apiRequest } from '@/lib/api';
 import { usePendingCommand } from '@/lib/pending-command';
 import { useLocations, warehouseKey, warehousePath } from '../setup/data';
-import { useAssignees } from '../tasks/data';
+import { TASK_STATUS_LABELS, TASK_TYPE_LABELS, useAssignees } from '../tasks/data';
+const taskType = (type: string) => (TASK_TYPE_LABELS as Record<string, string>)[type] ?? type;
+const taskStatus = (status: string) => (TASK_STATUS_LABELS as Record<string, string>)[status] ?? status;
 export function OutboundPanel({ warehouseId, userId, order }: {
     warehouseId: string;
     userId: string;
@@ -39,13 +41,13 @@ export function OutboundPanel({ warehouseId, userId, order }: {
   {data.data?.package?.shipmentRef && <p>Shipment: {data.data.package.shipmentRef}</p>}
   {data.error && <ErrorMessage error={data.error}/>} {command.error != null && <ErrorMessage error={command.error}/>}
   {command.pending && <div role="alert" className="space-x-2 rounded border border-amber-500 p-3"><p>{command.pending.label}: outcome not confirmed. Retry sends the saved request. Do not repeat physical work.</p><Button disabled={command.busy} onClick={() => void command.retry()}>Retry same request</Button><Button variant="outline" disabled={command.busy} onClick={() => void command.check()}>Check status</Button>{command.state === 'not-found' && <Button variant="ghost" onClick={command.discard}>Discard if no work occurred</Button>}</div>}
-  {command.settled && <p role="status">{command.settled.label}: recorded.</p>}
+  {command.settled && <Settled settled={command.settled} holdReason={order.holdReason}/>}
   <label className="block">Execution assignee<Select aria-label="Execution assignee" value={assignee} onChange={e => setAssignee(e.target.value)}><option value="">Unassigned</option>{assignees.data?.items.map(a => <option key={a.userId} value={a.userId}>{a.displayName}</option>)}</Select></label>
   {order.lifecycle === 'RESERVED' && <div className="flex gap-2"><label>Packing location<Select aria-label="Packing location" value={packing} onChange={e => setPacking(e.target.value)}><option value="">Choose packing</option>{locationOptions('PACKING')}</Select></label><Button disabled={locked || !packing} onClick={() => void send('/release', { expectedVersion: order.version, packingLocationId: packing, assigneeUserId: assignee || null }, 'Release order')}>Release order</Button></div>}
   {order.lifecycle === 'RELEASED' && <div className="space-y-2"><Button disabled={locked} onClick={() => void send('/outbound-tasks', { type: 'PACK', destinationLocationId: null, assigneeUserId: assignee || null }, 'Create packing task')}>Create packing task</Button><label className="block">Staging location<Select aria-label="Staging location" value={staging} onChange={e => setStaging(e.target.value)}><option value="">Choose staging</option>{locationOptions('STAGING')}</Select></label><div className="flex flex-wrap gap-2"><Button disabled={locked || !staging} onClick={() => void send('/outbound-tasks', { type: 'STAGE', destinationLocationId: staging, assigneeUserId: assignee || null }, 'Create staging tasks')}>Create staging tasks</Button><Button disabled={locked} onClick={() => void send('/outbound-tasks', { type: 'DISPATCH', destinationLocationId: null, assigneeUserId: assignee || null }, 'Create dispatch task')}>Create dispatch task</Button><Button variant="outline" disabled={locked} onClick={() => void send('/reallocate', { expectedVersion: order.version }, 'Replace backing')}>Replace backing and regenerate picks</Button></div></div>}
   <label className="block">Operational reason<Input aria-label="Operational reason" value={reason} onChange={e => setReason(e.target.value)}/></label>
   {!['CANCELLED', 'CANCELLING', 'DISPATCHED'].includes(order.lifecycle) && <Button variant="outline" disabled={locked || !reason.trim()} onClick={() => void send('/cancel', { expectedVersion: order.version, reason }, 'Request order cancellation')}>Request cancellation</Button>}
-  <div><h3 className="font-semibold">Task progress and assignments</h3>{data.data?.tasks.map(t => <p key={t.id}><Link className="underline" to="/manager/tasks">{t.type} · {t.status} · {t.remaining} remaining</Link>{' · '}<Link className="underline" to={`/manager/my-tasks/tasks/${t.id}`}>Execute if assigned to me</Link></p>)}</div>
+  <div><h3 className="font-semibold">Task progress and assignments</h3>{data.data?.tasks.map(t => <p key={t.id}><Link className="underline" to="/manager/tasks">{taskType(t.type)} · {taskStatus(t.status)} · {t.remaining} remaining</Link>{' · '}<Link className="underline" to={`/manager/my-tasks/tasks/${t.id}`}>Execute if assigned to me</Link></p>)}</div>
   {data.data?.exceptions.map(e => <p key={e.id} role="status">{e.type.replaceAll('_', ' ')}: {typeof e.observed?.note === 'string' ? e.observed.note : typeof e.observed?.reason === 'string' ? e.observed.reason : 'Awaiting verified resolution.'}</p>)}
   {['CANCELLING', 'RELEASED'].includes(order.lifecycle) && <>
    <details className="rounded border p-3"><summary>Direct verified physical recovery</summary><form className="space-y-3 pt-3" onSubmit={e => { e.preventDefault(); void send('/recovery-tasks', { balanceId: balance, quantity: Number(quantity), destinationLocationId: destination, condition, purpose, assigneeUserId: assignee || null, reason }, 'Create recovery task'); }}>
@@ -57,7 +59,7 @@ export function OutboundPanel({ warehouseId, userId, order }: {
     <Button disabled={locked || !reason.trim()}>Create recovery task</Button>
    </form></details>
    <details className="rounded border p-3"><summary>Verify stopped work or a found short-pick remainder</summary><div className="space-y-3 pt-3">
-    <label className="block">Exception task<Select aria-label="Exception task" value={taskId} onChange={e => setTask(e.target.value)}><option value="">Choose exception task</option>{data.data?.tasks.filter(t => t.status === 'EXCEPTION').map(t => <option value={t.id} key={t.id}>{t.type} · {t.id}</option>)}</Select></label>
+    <label className="block">Exception task<Select aria-label="Exception task" value={taskId} onChange={e => setTask(e.target.value)}><option value="">Choose exception task</option>{data.data?.tasks.filter(t => t.status === 'EXCEPTION').map(t => <option value={t.id} key={t.id}>{taskType(t.type)} · {t.remaining} remaining · {t.id.slice(0, 8)}</option>)}</Select></label>
     <label className="block">Scan verified source or package location<Input aria-label="Scan verified source or package location" value={sourceScan} onChange={e => setSource(e.target.value)}/></label>
     <label className="block">Scan verified item<Input aria-label="Scan verified item" value={skuScan} onChange={e => setSku(e.target.value)}/></label>
     <label className="block">Scan verified batch<Input aria-label="Scan verified batch" value={batchScan} onChange={e => setBatch(e.target.value)}/></label>
@@ -74,4 +76,10 @@ export function OutboundPanel({ warehouseId, userId, order }: {
    </div></details>
   </>}
  </section>;
+}
+/** A committed hold is not success: the requested tasks or release were not created. */
+function Settled({ settled, holdReason }: { settled: { label: string; outcome: OperationOutcome; result: unknown }; holdReason: string | null }) {
+    if (settled.outcome === 'APPLIED') return <p role="status" className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{settled.label}: recorded.</p>;
+    const exception = typeof settled.result === 'object' && settled.result !== null && 'exceptionId' in settled.result;
+    return <p role="alert" className="rounded-md border border-amber-400 bg-amber-50 px-3 py-2 text-sm text-amber-950">{exception ? `${settled.label}: recorded as an open exception. The order stays blocked.` : `${settled.label}: not done. The order is on hold${holdReason ? `: ${holdReason}` : '.'}`}</p>;
 }
