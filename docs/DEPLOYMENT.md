@@ -1,6 +1,6 @@
 # Deployment: Railway (app) and Supabase (PostgreSQL)
 
-> **Nothing has been deployed.** The image and the database steps were rehearsed only in local Docker (`pnpm test:image`, `pnpm test:provisioning`). Items marked ⚠ can be confirmed only on the real hosts. Targets: D-018. Provisioning recipe: D-032 (provisional). Dockerfile: D-037 (proposed).
+> **Nothing has been deployed.** The image and the database steps were rehearsed only in local Docker (`pnpm test:image`, `pnpm test:provisioning`). Items marked ⚠ can be confirmed only on the real hosts. Targets: D-018. Provisioning recipe: D-032 (provisional). Dockerfile: D-037 (proposed). Risks and open points: [readiness audit](DEPLOYMENT_READINESS.md).
 
 The app is one container that serves the API and the web app on one HTTPS origin. Migrations run from your machine, so the database-owner password never reaches the app host.
 
@@ -8,6 +8,8 @@ The app is one container that serves the API and the web app on one HTTPS origin
 - Accounts on Railway and Supabase, the repository pushed to GitHub, `psql` 17, and this repo installed locally (`pnpm install --frozen-lockfile`).
 - Create the Supabase project (PostgreSQL 17) and the Railway service in nearby regions. `GET /orders` makes several queries per order, so distance is noticeable.
 - Generate five secrets with `openssl rand -hex 24`: migrator, runtime, manager and worker passwords, plus the Supabase database password if you have not set one. Keep them in a password manager.
+- Do all database steps in **one terminal**. `pnpm db:migrate`, `db:seed` and `smoke` take any variable you did not set from your local `.env`.
+- A free Supabase project pauses after about a week without activity and has no automatic backups. Check your plan.
 
 ## 2. Database
 1. In Supabase, open **Connect** and copy the **Session pooler** host (port 5432). It works over IPv4. Its usernames have the form `<role>.<project-ref>`. Do not use transaction mode (port 6543): it was never tested with this app.
@@ -16,7 +18,8 @@ The app is one container that serves the API and the web app on one HTTPS origin
 
    ```sh
    export REF=<project-ref> HOST=<session-pooler-host> CA=~/supabase-ca.crt
-   export WMS_MIGRATOR_PASSWORD=<...> WMS_RUNTIME_PASSWORD=<...>
+   read -rs WMS_MIGRATOR_PASSWORD && export WMS_MIGRATOR_PASSWORD   # paste, then Enter
+   read -rs WMS_RUNTIME_PASSWORD && export WMS_RUNTIME_PASSWORD
    export PGSSLMODE=verify-full PGSSLROOTCERT=$CA
    ```
 4. Create the two roles. `psql` asks for the Supabase database password:
@@ -36,13 +39,14 @@ The app is one container that serves the API and the web app on one HTTPS origin
 6. Create the warehouse and its two users:
 
    ```sh
-   export SEED_MANAGER_PASSWORD=<...> SEED_WORKER_PASSWORD=<...>
+   read -rs SEED_MANAGER_PASSWORD && export SEED_MANAGER_PASSWORD
+   read -rs SEED_WORKER_PASSWORD && export SEED_WORKER_PASSWORD
    DATABASE_URL="postgres://wms_runtime.$REF:$WMS_RUNTIME_PASSWORD@$HOST:5432/postgres" pnpm db:seed
    ```
-   Set `SEED_MANAGER_USERNAME`, `SEED_WORKER_USERNAME`, `SEED_WAREHOUSE_CODE`, `SEED_WAREHOUSE_NAME` or `SEED_WAREHOUSE_TIMEZONE` here if your `.env` values are not what you want. Running the seed again resets these two passwords.
+   Set `SEED_MANAGER_USERNAME`, `SEED_WORKER_USERNAME`, `SEED_WAREHOUSE_CODE`, `SEED_WAREHOUSE_NAME` or `SEED_WAREHOUSE_TIMEZONE` here if your `.env` values are not what you want. Running the seed again resets these two passwords, ends both users' sessions and overwrites the warehouse name, time zone and currency.
 
 ## 3. Application
-1. In Railway, create a service from the GitHub repository and the release branch. Railway detects the root `Dockerfile`. A `railway.json` is not used, because Railway no longer accepts config-as-code for new services.
+1. In Railway, create a service from the GitHub repository and `main`, after the release is merged. **Turn automatic deployments off**, so that new code never starts before its migration. Railway detects the root `Dockerfile`. A `railway.json` is not used, because Railway no longer accepts config-as-code for new services.
 2. In the service settings, set the health check path to `/api/v1/health` with a 120 s timeout, restart on failure, and one replica. Generate a public domain.
 3. Set the variables. Railway supplies `PORT`.
 
@@ -53,6 +57,7 @@ The app is one container that serves the API and the web app on one HTTPS origin
 | `DATABASE_SSL_CA` | contents of the CA file (real line breaks or `\n`) |
 | `APP_ORIGINS` | `https://<app domain>`, exact, no trailing slash |
 | `TRUST_PROXY` | `1` ⚠ see the check below |
+| `DATABASE_POOL_MAX` | `5`. Two versions run during a deployment, and Supabase's smallest sizes allow about 15 connections per user in session mode |
 
 The image already sets `NODE_ENV=production`. Never set `MIGRATION_DATABASE_URL` or `SEED_*` here.
 
@@ -68,8 +73,16 @@ Run from your machine. Every line must pass before D-032 can be closed.
 - [ ] Record the date, commit and results in [TEST_PLAN.md](TEST_PLAN.md) §8.
 
 ## 5. Later releases and rollback
-- Run `pnpm db:migrate` first (step 2.5), then deploy. The current final-acceptance changes add no migration.
-- To roll back the app, redeploy the previous Railway deployment. Do not revert migrations on a database with data; stock history is append-only. Take a database backup before any release that has a migration.
+- Order: back up, run `pnpm db:migrate` (step 2.5), then deploy by hand. This release has eight migrations in total and is the first one to be deployed.
+- Back up before every migration, in the terminal from section 2. Keep the file private; it contains password hashes:
+
+  ```sh
+  PGPASSWORD="$WMS_MIGRATOR_PASSWORD" pg_dump "postgres://wms_migrator.$REF@$HOST:5432/postgres" --schema=wms --format=custom --file="wms-$(date +%Y%m%d-%H%M).dump"
+  ```
+  Use the owner role as shown: the administrator may not be allowed to read these tables. To restore, run `provision-managed.sql` on the new database, then `pg_restore --exit-on-error --single-transaction` as `wms_migrator`. ⚠ Rehearsed on 2026-12-15 between two local databases only.
+- To roll back the app, redeploy the previous Railway deployment. This is safe only if the older version works with the current schema.
+- Do not revert migrations on a database with data; stock history is append-only. To undo a release completely, restore the dump into a **new** database and point the app to it. Work done after the dump is lost.
+- Railway calls the health address only during a deployment. For continuous checks, point an outside monitor at `/api/v1/health`.
 
 ## 6. What the local rehearsal proves
 `pnpm test:image` builds the image and runs it in production mode against a disposable PostgreSQL that accepts only TLS, with a private certificate authority. It checks that an untrusted certificate is refused, migrates twice, seeds, runs the smoke test, the demo setup and the walkthrough, and stops the app with SIGTERM. It does not prove anything about Supabase's roles, its pooler, Railway's proxy or HTTPS.

@@ -1,65 +1,138 @@
 # Case study: building a WMS with three AI tools
 
-How one backend engineer with no warehouse experience used AI to learn the domain, then design, build and check this system between 12 and 14 December 2026. Every statement links to a record in this repository. No time saving was measured, so none is claimed.
+How one backend engineer with no warehouse experience used AI to learn the domain, then design, build and check this system between 12 and 15 December 2026. Every statement links to a record in this repository. No time saving was measured, so none is claimed.
 
-## Roles
+**In short**
+- Rules and acceptance tests were approved before any application code.
+- Two coding agents built different parts and reviewed each other. Each found serious defects in work whose tests were all passing.
+- The last corrections still wait for their independent check. This document says where that matters.
+
+## Who did what
 
 | Who | Did |
 |---|---|
-| Owner | Reasoned through the exercises, approved scope, policies, architecture and merges |
+| Owner | Reasoned through the exercises. Approved scope, policies and architecture. Authorised the merges to `main` |
 | ChatGPT | Taught the domain, drafted requirements and architecture |
-| Claude Code | Built the foundation, command kernel, inventory core and part of inbound; ran the final review |
-| Codex | Reviewed Claude's work; completed inbound; built reservations, outbound, recovery and planning |
+| Claude Code | Built the foundation, command kernel, inventory core, part of receiving and the redesigned screens. Reviewed Codex's work. Integrated the release |
+| Codex | Reviewed Claude Code's work. Completed receiving. Built reservations, outbound, recovery and planning |
 
-The tools share no chat history, so the repository docs were the shared memory (D-002, [AGENTS.md](../AGENTS.md)).
+The tools share no chat history, so the repository documents were their shared memory (D-002, [AGENTS.md](../AGENTS.md)).
 
-## 1. Learning before building
-The owner answered concrete problems before seeing the theory, and the corrections became rules. Three from [AI_JOURNAL.md](AI_JOURNAL.md):
+## 1. Learning turned into rules
 
-- **Full freezer (J-003).** The owner suggested leaving ice cream in the truck. Correction: truck cooling cannot be assumed, and planned departures are not free space. Result: capacity is claimed only by real pending work.
-- **Damaged and missing goods (J-004).** Rejected goods are still physically present. Result: inspection results are conditions of stock, and only a confirmed removal takes goods out.
-- **A counting difference (J-005).** Sixty extra units in one location may be an unrecorded move, not new stock. Result: a short pick freezes the stock and never assumes a loss.
+The owner answered concrete problems before seeing the theory. The corrections became rules, and the rules became tests. Three from [AI_JOURNAL.md](AI_JOURNAL.md):
 
-This produced 42 candidate rules, then 29 functional requirements, 16 invariants and 24 P0 acceptance tests, approved before any application code.
+| Owner's first answer | Correction | Rule today | Proven by |
+|---|---|---|---|
+| Keep the ice cream in the truck until the freezer has space (J-003) | A truck may not stay cold, and planned departures are not free space | Only real stock and pending work count toward capacity | AT-05, AT-23 |
+| Accept the good units and ask the supplier for the rest (J-004) | Damaged goods are still in the building; missing goods never arrived | Inspection changes the condition of stock. Only a confirmed removal takes it out | AT-03 |
+| Investigate 60 extra units before changing the number (J-005) | Right, and the cause may be an unrecorded move | A short pick freezes the stock and never assumes a loss | AT-10 |
 
-## 2. Independent review found what green tests missed
+The result was 42 candidate rules, then 29 functional requirements, 16 invariants and 24 acceptance tests for the first release.
 
-| Review | Tests were | Found |
+## 2. Judgment that stayed with the owner
+
+- **Scope.** Forecasting, cost estimates and weight limits are in. The 3D viewer, the chat assistant and simulated automation wait until the core is correct (D-010 to D-012).
+- **Policy.** The owner approved 32 business rules before coding (D-028). For example, a loss uses free stock first, then protects the oldest reservations.
+- **Unknown facts stay unknown.** Stock found without a receipt date is never given an invented one (D-035).
+- **An open question stays open.** Nobody had decided what happens when goods leave incompletely. Both agents blocked the case and asked (D-036).
+- **Release strategy.** See section 6.
+
+## 3. What the system guarantees, and why
+
+These guarantees come from the exercises: a person can do the work while the network fails, or while a colleague changes the same stock.
+
+| Guarantee | How |
+|---|---|
+| Stock is never created or lost silently | It changes only through recorded movements. The database refuses direct edits |
+| No half-finished action | Stock, task, audit record and result are saved in one transaction, or not at all |
+| Two people cannot promise the same goods or space | Business actions in one warehouse run one after the other. This is simple and correct, but it limits throughput (D-016) |
+| A repeated request counts once | Each action has a key. The server returns the stored result for a repeat (D-024) |
+| Cancelling an order does not move goods on its own | The order stays *Cancelling* until each picked unit is scanned back or recorded as lost |
+
+## 4. Reviews found what passing tests missed
+
+| Review | Tests at the time | Found |
 |---|---|---|
-| Codex on Claude's foundation (J-014) | 93 of 93 passing | **FAIL**: an old password could still create a session during a reset, plus three more defects |
-| Codex on Claude's command kernel (J-018) | passing | Pass, with obligations for the next slice |
-| Claude on Codex's operational slices ([review](reviews/FINAL_ACCEPTANCE_REVIEW_CLAUDE.md)) | 438 of 438 passing | **CHANGES REQUIRED**: three High defects |
+| Codex on Claude Code's foundation (J-014) | 93 of 93 passing | **FAIL.** An old password could still create a session during a reset, plus three more defects |
+| Claude Code on Codex's operational slices ([review](reviews/FINAL_ACCEPTANCE_REVIEW_CLAUDE.md)) | 438 of 438 passing | **CHANGES REQUIRED.** An order could stay *Cancelling* forever, and a phone could say "recorded" when nothing had moved |
+| Codex on those fixes ([review](reviews/FINAL_ACCEPTANCE_REVALIDATION_CODEX.md)) | 270 integration tests passing | **FAIL.** The demo could fill a database that was not the demo. Orders beyond the newest 200 could not be found, a gap in Codex's own earlier code |
+| Codex on Claude Code's redesign ([review](reviews/PRODUCT_UX_REVIEW_CODEX.md)) | 476 of 476 passing | **FAIL.** UX-01 to UX-03, below |
 
-The last review is the clearest example. All inventory invariants held, but an order could stay "cancelling" forever, and a worker's phone could say "recorded" when nothing had moved. The database was right and the person holding the goods was misinformed. Probing the API and using the screens found this; the test suite did not.
+In the second review every stock rule held. The database was right, and the person holding the goods was misinformed. Only trying the screens showed that.
 
-## 3. Tests were tested too
-- Four faults were injected into the kernel one at a time; the intended tests caught each one (J-017).
-- Most security regression tests were shown to fail on the original code (J-015).
-- A single unexplained CI failure was investigated and exposed a real lost-update bug in the edit forms. Whether it caused that failure was never established, and the journal says so (J-021).
+### UX-01 to UX-03
+
+| Finding | What happened | Correction |
+|---|---|---|
+| **UX-01** (most serious) | A manager reported five unexpected units and lost the connection. After a reload, reporting them again stored ten | The request and its key are saved before sending. Until it is settled, the manager can only retry it or check it, also after a reload or in a second tab |
+| **UX-02** | One part of the order page ignored an unsettled action in another part | All actions on an order share one lock |
+| **UX-03** | A cancelled order said its goods had been returned when they had been recorded as lost | The page now states only what is known |
+
+The redesign had a test for lost answers, and it passed. It repeated the identical form, so it did not cover a reload. The corrections have 12 new browser tests, based on Codex's own reproductions.
+
+**Status: corrected and tested by the author. Codex has not checked the corrections yet.**
+
+## 5. The tests were tested too
+
+- Four faults were put into the command kernel one at a time. The intended tests caught each one (J-017).
+- Five of the six session tests were shown to fail on the original code (J-015).
+- One unexplained CI failure was investigated and led to a real bug that lost a user's edit. Whether it caused that failure was never established, and the journal says so (J-021).
+- A test that failed at random had assumed which of two transactions PostgreSQL would stop. It was rewritten so that the victim is fixed, not retried until green (J-032).
 - A secret scan that had silently checked no files was marked invalid and repeated (J-021).
 
-## 4. Growth of the checks
+## 6. Parallel work, and what it cost
+
+Each agent worked in its own branch and directory, against contracts frozen beforehand. That let receiving and reservations progress at the same time.
+
+**The debt.** Later work was stacked on work that nobody had accepted. By 15 December there were four open pull requests and three more branches. Merging them one by one no longer made sense, because the later ones contained the earlier ones.
+
+**The change.** The owner stopped new branches, put one release branch in place of all of them, and moved the backend clean-up to after the merge.
+
+**What integration showed** ([handoff](RELEASE_INTEGRATION_HANDOFF.md))
+- Git reported conflicts in five files. Two further clashes appeared only when the tests ran.
+- For every pull request, its last commit was checked to be inside the release, and its files and test names were compared.
+- Reviewing Codex's fix, Claude Code found that an environment variable could still redirect the demo reset to another local server (RI-01). It was fixed.
+
+## 7. Growth of the checks
 
 | Milestone | Unit | PostgreSQL integration | Browser |
 |---|---|---|---|
 | Foundation, after fixes | 33 | 62 | 4 |
 | Command kernel | 71 | 100 | 4 |
 | Inventory core | 132 | 146 | 7 |
-| Inbound and reservations merged | 145 | 210 | 13 |
+| Receiving and reservations merged | 145 | 210 | 13 |
 | Outbound and recovery | 150 | 240 | 15 |
 | Planning | 157 | 262 | 19 |
 | Final acceptance | 158 | 270 | 21 |
+| Codex's corrections (one branch) | 178 | 334 | 23 |
+| Redesigned screens (parallel branch) | 179 | 270 | 27 |
+| Release, both merged | 210 | 335 | 43 |
 
-Source: [TEST_PLAN.md](TEST_PLAN.md) §8. These counts show coverage growing. They are not a quality score.
+Source: [TEST_PLAN.md](TEST_PLAN.md) §8. The counts show coverage growing. They are not a quality score: section 4 lists what passing suites missed.
 
-## 5. What did not work well
-- **Review fell behind.** Later slices were stacked before earlier ones were accepted, so three High defects reached the final candidate.
-- **The final reviewer also fixed the findings.** Those fixes still need another reviewer.
-- **The demo and the hosted environment came last.** Hosting is still untested.
-- **One question stays open on purpose.** Nobody had decided what happens when goods leave incompletely, so the agents blocked the case and asked instead of inventing a rule (D-036).
+## 8. Checked by the author, or independently?
+
+| Area | Independent result |
+|---|---|
+| Foundation, command kernel | Codex: passed, and accepted by the owner |
+| Reservations, outbound, recovery, planning | Claude Code: changes required. Fixed, and Codex found that the fixes work |
+| Demo safety, order paging | Claude Code: passed |
+| Inventory core | Merged by the owner. This repository has no separate review report for it |
+| Redesigned screens, UX-01 to UX-04 | **Open.** Only the author has tested the corrections |
+| Hosting, scanners, load, real users | **Not tested by anyone** |
+
+## 9. What did not work well
+
+- **Review fell behind.** Three serious defects reached the candidate that was meant to be final.
+- **Reviewers also fixed what they found.** Those fixes then needed another reviewer.
+- **The demo and hosting came last.** Hosting is still untested.
+- **Readability was not uniform.** Some later backend code is too dense. Codex measured it, including its own, and the [clean-up plan](BACKEND_QUALITY_PLAN.md) follows the merge.
 
 ## What we would repeat
+
 1. Write rules and acceptance tests before code.
-2. Let one AI build and a different one try to break it.
+2. Let one AI build, and a different one try to break it.
 3. Require a failing test before trusting a fix.
-4. Record failures and unknowns next to the results.
+4. Accept and merge each slice before stacking the next one.
+5. Record failures and unknowns next to the results.
