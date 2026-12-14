@@ -1,22 +1,22 @@
-import { exceptionSchema, reportUnexpectedGoodsSchema } from '@wms/contracts';
-import { useState, type FormEvent } from 'react';
+import { reportUnexpectedGoodsSchema } from '@wms/contracts';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { Field } from '@/components/field';
-import { ErrorMessage } from '@/components/page';
+import { QuantityField, ScanField } from '@/components/scan-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { useCommand } from '@/lib/command';
+import type { CommandRequest } from '@/lib/command';
 import { fieldErrors, optionalText, splitList, wholeNumber } from '@/lib/form-values';
-import type { usePendingCommand } from '@/lib/pending-command';
-import { warehouseKey, warehousePath } from '../setup/data';
-import { QuantityField, ScanField } from '@/components/scan-field';
+import { warehousePath } from '../setup/data';
 
-/** Excess or unexpected goods with a delivery (BP-12–BP-14): never received against the line. */
-export function UnexpectedGoodsForm({ warehouseId, orderId, skuBatch, taskCommand }: { warehouseId: string; orderId: string; skuBatch: boolean; taskCommand?: ReturnType<typeof usePendingCommand<unknown>> }) {
+/**
+ * Excess or unexpected goods with a delivery (BP-12–BP-14): never received against the line.
+ * `send` resolves to true once the report is recorded; the caller owns the command and its recovery.
+ */
+export function UnexpectedGoodsForm({ warehouseId, orderId, skuBatch, disabled, send, children }: { warehouseId: string; orderId: string; skuBatch: boolean; disabled: boolean; send: (request: CommandRequest, label: string) => Promise<boolean>; children?: ReactNode }) {
   const [disposition, setDisposition] = useState<'ACCEPTED' | 'NOT_ACCEPTED' | 'UNIDENTIFIED'>('ACCEPTED');
   const [values, setValues] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const report = useCommand(exceptionSchema, warehouseKey(warehouseId));
   const set = (name: string) => (value: string) => setValues((current) => ({ ...current, [name]: value }));
   const text = (name: string) => values[name] ?? '';
 
@@ -32,20 +32,15 @@ export function UnexpectedGoodsForm({ warehouseId, orderId, skuBatch, taskComman
     const parsed = reportUnexpectedGoodsSchema.safeParse(body);
     if (!parsed.success) return setErrors(fieldErrors(parsed.error.issues));
     setErrors({});
-    const request = { method: 'POST' as const, path: `${warehousePath(warehouseId)}/inbound-orders/${orderId}/unexpected-goods`, body: parsed.data };
-    if (taskCommand) {
-      const result = await taskCommand.run(request, `Report ${parsed.data.quantity} unexpected units`);
-      if (result) setValues({});
-    } else {
-      report.mutate(request, { onSuccess: () => setValues({}) });
-    }
+    const recorded = await send({ method: 'POST', path: `${warehousePath(warehouseId)}/inbound-orders/${orderId}/unexpected-goods`, body: parsed.data }, `Report ${parsed.data.quantity} unexpected units`);
+    if (recorded) setValues({});
   }
 
   return (
-    <form onSubmit={(event) => void submit(event)} className="space-y-3" aria-label="Report unexpected goods">
+    <form onSubmit={(event) => void submit(event)} className="space-y-4" aria-label="Report unexpected goods">
       <p className="text-sm text-muted-foreground">Goods beyond the expected quantity, or not on this delivery. They are kept apart (restricted) until a manager decides.</p>
       <Field id="unexpected-disposition" label="What happened?">
-        <Select id="unexpected-disposition" value={disposition} onChange={(e) => setDisposition(e.target.value as typeof disposition)}>
+        <Select id="unexpected-disposition" value={disposition} onChange={(event) => setDisposition(event.target.value as typeof disposition)}>
           <option value="ACCEPTED">Taken in: a known item (scan it)</option>
           <option value="UNIDENTIFIED">Taken in: cannot identify the item</option>
           <option value="NOT_ACCEPTED">Refused: sent back with the driver</option>
@@ -61,20 +56,15 @@ export function UnexpectedGoodsForm({ warehouseId, orderId, skuBatch, taskComman
         <>
           <ScanField id="unexpected-batch" label={skuBatch ? 'Batch' : 'Batch (if tracked)'} value={text('batch')} onChange={set('batch')} error={errors.batchCode} />
           <Field id="unexpected-expiry" label="Expiry date (if tracked)" error={errors.expiryDate}>
-            <Input id="unexpected-expiry" type="date" value={text('expiry')} onChange={(e) => set('expiry')(e.target.value)} />
+            <Input id="unexpected-expiry" type="date" value={text('expiry')} onChange={(event) => set('expiry')(event.target.value)} />
           </Field>
         </>
       ) : null}
       <Field id="unexpected-note" label={disposition === 'ACCEPTED' ? 'Note (optional)' : 'Description'} error={errors.note ?? errors.description}>
-        <Input id="unexpected-note" value={text('note')} onChange={(e) => set('note')(e.target.value)} />
+        <Input id="unexpected-note" value={text('note')} onChange={(event) => set('note')(event.target.value)} />
       </Field>
-      {report.isError ? <ErrorMessage error={report.error} /> : null}
-      {report.isSuccess ? (
-        <p role="status" className="text-sm text-emerald-800">
-          Reported. A manager will review it.
-        </p>
-      ) : null}
-      <Button type="submit" variant="outline" disabled={report.isPending || Boolean(taskCommand?.pending)}>
+      {children}
+      <Button type="submit" variant="outline" disabled={disabled}>
         Report unexpected goods
       </Button>
     </form>

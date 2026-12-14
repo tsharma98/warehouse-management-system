@@ -328,3 +328,15 @@ ChatGPT proposed architecture, owner revised Fastify/Drizzle to familiar Express
 - Validation: [TEST_PLAN.md](TEST_PLAN.md) §8, including one unexplained setup failure. No hosted or CI result is claimed.
 - Artefacts: [review](reviews/FINAL_ACCEPTANCE_REVIEW_CLAUDE.md), [remediation](FINAL_ACCEPTANCE_REMEDIATION.md), [matrix](P0_ACCEPTANCE_MATRIX.md), [case study](AI_CASE_STUDY.md), [handoff](FINAL_HANDOFF.md).
 - Reflection: Reviewing another agent's code worked well, but the same agent then fixed the findings, so a second reviewer is still needed. This entry records activity, not measured productivity.
+
+### J-028 — Product experience redesign (2026-12-14)
+- Tool / model: Claude Code (Claude Opus 5.5), authorized by the owner to make routine frontend decisions and local commits without intermediate approval.
+- Goal: Make the working application a coherent, professional product without weakening any safety check.
+- Approach: Captured every screen on demo data first, then rebuilt shared components, the manager screens and the worker flow. Compared the API paths used before and after to check that no command was lost.
+- Result: [Handoff](PRODUCT_UX_HANDOFF.md) with before/after screenshots. Only `apps/web`, browser tests and docs changed.
+- What was learned / corrected:
+  - Screenshots found defects that type checks and tests did not: text squeezed to one letter per line, bars that could not be compared, and audit rows with identical old and new values.
+  - A scripted keyboard and phone check found that closing a drawer lost the keyboard focus, and that Orders scrolled sideways on a phone. Both are fixed and covered by browser tests.
+  - One browser test failed intermittently. The trace showed a correct 409: the test cancelled an order before its refresh had finished. The old test had the same gap. "Refresh order" now shows when it is busy, and the test waits for it.
+- Validation: [TEST_PLAN.md](TEST_PLAN.md) §8, including a failing integration test that was diagnosed but not changed.
+- Reflection: The same agent designed, implemented and judged the screens. User feedback and an independent review are still needed.

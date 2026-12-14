@@ -1,38 +1,97 @@
-import { auditListSchema } from '@wms/contracts';
+import { auditListSchema, type AuditEvent } from '@wms/contracts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
-import { Badge, ErrorMessage, Loading, PageHeader, Pager } from '@/components/page';
+import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { Icon } from '@/components/icons';
+import { Badge, ErrorMessage, Loading, PageHeader, Pager, Toolbar } from '@/components/page';
+import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { EmptyRow, Table, TBody, TD, TH, THead, TR } from '@/components/ui/table';
 import { apiRequest } from '@/lib/api';
-import { queryString, warehouseKey, warehousePath } from '../setup/data';
-import { formatDateTime } from '../tasks/data';
+import { humanize } from '@/lib/labels';
+import { useInboundOrders } from '../inbound/data';
+import { useOrders } from '../orders/data';
+import { queryString, useLocations, useSkus, useZones, warehouseKey, warehousePath } from '../setup/data';
+import { formatDateTime, useAssignees } from '../tasks/data';
+import { actionLabel, fieldChanges, recordName, type ChangeContext, type FieldChange } from './changes';
 
 const PAGE = 50;
-const ENTITY_TYPES = ['adjustment', 'commitment', 'exception', 'inbound_order', 'inventory_balance', 'location', 'order', 'package', 'sku', 'task', 'warehouse', 'zone'];
-const readable = (value: string) => value.replaceAll(/[_.-]/g, ' ');
+const SHOWN = 4;
+const ALL = { limit: 200, offset: 0 };
+const ENTITY_LABELS: Record<string, string> = {
+  adjustment: 'Adjustment',
+  commitment: 'Stock commitment',
+  exception: 'Exception',
+  inbound_order: 'Inbound expectation',
+  inventory_balance: 'Stock balance',
+  location: 'Location',
+  order: 'Order',
+  package: 'Package',
+  sku: 'SKU',
+  task: 'Task',
+  warehouse: 'Warehouse settings',
+  zone: 'Zone',
+};
+const entityLabel = (type: string) => ENTITY_LABELS[type] ?? humanize(type);
+
+/** Codes for the ids inside audit records. Ids beyond these lists stay visible as short ids. */
+function useNames(warehouseId: string): ReadonlyMap<string, string> {
+  const skus = useSkus(warehouseId, ALL).data;
+  const locations = useLocations(warehouseId, ALL).data;
+  const zones = useZones(warehouseId).data;
+  const people = useAssignees(warehouseId).data;
+  const orders = useOrders(warehouseId).data;
+  const inbound = useInboundOrders(warehouseId, ALL).data;
+  return useMemo(
+    () =>
+      new Map([
+        ...[skus, locations, zones, orders, inbound].flatMap((list) => (list?.items ?? []).map((item) => [item.id, item.code] as const)),
+        ...(people?.items ?? []).map((person) => [person.userId, person.displayName] as const),
+      ]),
+    [skus, locations, zones, people, orders, inbound],
+  );
+}
 
 /** Who changed what, when, through which command and why (INV-14). Read-only; the history is append-only. */
 export function AuditPage({ warehouseId, timezone }: { warehouseId: string; timezone?: string }) {
-  const [entityType, setEntityType] = useState('');
+  const [search, setSearch] = useSearchParams();
+  const entityType = search.get('entityType') ?? '';
+  const entityId = search.get('entityId') ?? '';
   const [offset, setOffset] = useState(0);
-  const filters = { entityType: entityType || undefined, limit: PAGE, offset };
+  const filters = { entityType: entityType || undefined, entityId: entityId || undefined, limit: PAGE, offset };
   const audit = useQuery({
     queryKey: [...warehouseKey(warehouseId), 'audit', filters],
     queryFn: () => apiRequest(`${warehousePath(warehouseId)}/audit${queryString(filters)}`, { schema: auditListSchema }),
     placeholderData: keepPreviousData,
   });
+  const context: ChangeContext = { names: useNames(warehouseId), timezone };
+  const filter = (next: Record<string, string>) => {
+    setSearch(next, { replace: true });
+    setOffset(0);
+  };
+
   return (
-    <div className="space-y-6">
-      <PageHeader title="Audit trail" description="Every recorded change, newest first. Stock quantities are explained movement by movement under Inventory." />
-      <Select aria-label="Record type" className="w-56" value={entityType} onChange={(e) => { setEntityType(e.target.value); setOffset(0); }}>
-        <option value="">All records</option>
-        {ENTITY_TYPES.map((type) => (
-          <option key={type} value={type}>
-            {readable(type)}
-          </option>
-        ))}
-      </Select>
+    <div className="space-y-4">
+      <PageHeader title="Audit trail" description="Every recorded change, newest first. Records cannot be edited or deleted." />
+      <Toolbar label="Filter audit trail">
+        <Select aria-label="Record type" className="sm:w-56" value={entityType} onChange={(event) => filter(event.target.value ? { entityType: event.target.value } : {})}>
+          <option value="">All records</option>
+          {Object.entries(ENTITY_LABELS).map(([type, label]) => (
+            <option key={type} value={type}>
+              {label}
+            </option>
+          ))}
+        </Select>
+        {entityId ? (
+          <span className="flex items-center gap-2 text-sm">
+            Only <span className="font-mono font-medium">{context.names.get(entityId) ?? `${entityId.slice(0, 8)}…`}</span>
+            <Button type="button" size="sm" variant="ghost" onClick={() => filter(entityType ? { entityType } : {})}>
+              <Icon name="close" />
+              Show all
+            </Button>
+          </span>
+        ) : null}
+      </Toolbar>
       {audit.isPending ? <Loading /> : null}
       {audit.isError ? <ErrorMessage error={audit.error} onRetry={() => void audit.refetch()} /> : null}
       {audit.data ? (
@@ -42,28 +101,29 @@ export function AuditPage({ warehouseId, timezone }: { warehouseId: string; time
               <TR>
                 <TH>Time</TH>
                 <TH>Change</TH>
-                <TH>By</TH>
+                <TH>Record</TH>
+                <TH>What changed</TH>
                 <TH>Reason</TH>
-                <TH>Details</TH>
+                <TH>By</TH>
               </TR>
             </THead>
             <TBody>
-              {audit.data.items.length === 0 ? <EmptyRow colSpan={5}>No changes recorded.</EmptyRow> : null}
+              {audit.data.items.length === 0 ? <EmptyRow colSpan={6}>No changes recorded.</EmptyRow> : null}
               {audit.data.items.map((event) => (
                 <TR key={event.id}>
-                  <TD className="whitespace-nowrap">{formatDateTime(event.createdAt, timezone)}</TD>
-                  <TD>
-                    <span className="font-medium">{readable(event.action)}</span> {event.outcome === 'HELD' ? <Badge tone="warn">Held</Badge> : null}
-                    <span className="block font-mono text-xs text-muted-foreground">{event.command}</span>
+                  <TD className="whitespace-nowrap tabular-nums">{formatDateTime(event.createdAt, timezone)}</TD>
+                  <TD className="min-w-40">
+                    <span className="font-medium">{actionLabel(event.action)}</span> {event.outcome === 'HELD' ? <Badge tone="warn">Held</Badge> : null}
                   </TD>
-                  <TD>{event.actor.displayName}</TD>
-                  <TD className="max-w-64">{event.reason ?? '—'}</TD>
-                  <TD className="max-w-md">
-                    <details>
-                      <summary className="cursor-pointer text-sm">Before and after</summary>
-                      <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all text-xs">{JSON.stringify({ record: event.entityId, before: event.before, after: event.after }, null, 2)}</pre>
-                    </details>
+                  <TD className="whitespace-nowrap">
+                    <span className="block text-xs text-muted-foreground">{entityLabel(event.entityType)}</span>
+                    <span className="font-mono">{recordName(event, context)}</span>
                   </TD>
+                  <TD className="min-w-72 max-w-lg">
+                    <Changes event={event} context={context} />
+                  </TD>
+                  <TD className="min-w-40 max-w-64 break-words">{event.reason ?? '—'}</TD>
+                  <TD className="whitespace-nowrap">{event.actor.displayName}</TD>
                 </TR>
               ))}
             </TBody>
@@ -74,3 +134,48 @@ export function AuditPage({ warehouseId, timezone }: { warehouseId: string; time
     </div>
   );
 }
+
+function Changes({ event, context }: { event: AuditEvent; context: ChangeContext }) {
+  const changes = fieldChanges(event, context);
+  const rest = changes.slice(SHOWN);
+  return (
+    <div className="space-y-1.5">
+      {changes.length === 0 ? <p className="text-muted-foreground">No readable field change</p> : <ChangeList changes={changes.slice(0, SHOWN)} />}
+      {rest.length > 0 ? (
+        <details>
+          <summary className="cursor-pointer rounded-sm text-xs font-medium text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            {rest.length} more {rest.length === 1 ? 'field' : 'fields'}
+          </summary>
+          <div className="pt-1">
+            <ChangeList changes={rest} />
+          </div>
+        </details>
+      ) : null}
+      <details>
+        <summary className="cursor-pointer rounded-sm text-xs text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Technical details</summary>
+        <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted p-2 text-xs">
+          {JSON.stringify({ action: event.action, command: event.command, operation: event.operationId, record: event.entityId, before: event.before, after: event.after }, null, 2)}
+        </pre>
+      </details>
+    </div>
+  );
+}
+
+const ChangeList = ({ changes }: { changes: FieldChange[] }) => (
+  <dl className="space-y-0.5">
+    {changes.map((change) => (
+      <div key={change.label}>
+        <dt className="inline text-muted-foreground">{change.label}: </dt>
+        <dd className="inline break-words">
+          {change.before === undefined ? null : (
+            <>
+              <del className="text-muted-foreground decoration-muted-foreground/60">{change.before}</del>
+              <span className="text-muted-foreground"> → </span>
+            </>
+          )}
+          <ins className="font-medium no-underline">{change.after}</ins>
+        </dd>
+      </div>
+    ))}
+  </dl>
+);

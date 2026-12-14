@@ -1,70 +1,404 @@
-import { useState } from 'react';
-import { Link } from 'react-router';
+import { planningReportSchema, type PlanningReport } from '@wms/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { planningReportSchema, planningSettingsSchema, updatePlanningSettingsSchema, type PlanningReport, type PlanningSettings } from '@wms/contracts';
-import { apiRequest } from '@/lib/api';
-import { Recommendations } from './Recommendations';
-import { usePendingCommand } from '@/lib/pending-command';
+import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import { Icon } from '@/components/icons';
+import { Meter, utilizationTone } from '@/components/meter';
+import { Badge, CodeLink, Disclosure, ErrorMessage, Loading, Notice, PageHeader, Panel, textLink } from '@/components/page';
+import { Stat, StatGrid } from '@/components/stat';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Table, THead, TBody, TR, TH, TD } from '@/components/ui/table';
-const labels: Record<keyof Omit<PlanningSettings, 'version'>, string> = { lookbackDays: 'Lookback days', horizonDays: 'Planning days', upliftPct: 'Seasonal / promotional uplift %', nearExpiryDays: 'Near-expiry days', historyStartDate: 'Real history coverage begins', productiveHoursPerDay: 'Productive hours per worker per day', availableWorkers: 'Available workers every day', receivingRate: 'Receiving units/hour', putawayRate: 'Putaway units/hour', pickingRate: 'Picking units/hour', packingRate: 'Packing orders/hour', hourlyLabourCost: 'Labour cost/hour', currency: 'Reporting currency' };
-function Settings({ initial, warehouseId, userId }: {
-    initial: PlanningSettings;
-    warehouseId: string;
-    userId: string;
-}) {
-    const [draft, setDraft] = useState(initial), [error, setError] = useState('');
-    const save = usePendingCommand({ userId, scope: `planning-settings:${warehouseId}`, operationsPath: `/api/v1/warehouses/${warehouseId}/operations`, schema: planningSettingsSchema, invalidate: ['warehouses', warehouseId] });
-    return <form className="space-y-3" onSubmit={e => { e.preventDefault(); void (async () => { setError(''); const { version, ...values } = draft; const parsed = updatePlanningSettingsSchema.safeParse({ ...values, expectedVersion: version }); if (!parsed.success) {
-        setError(parsed.error.issues.map(i => `${i.path.join('.')}: ${i.message}`).join('; '));
-        return;
-    } try {
-        const next = await save.run({ method: 'POST', path: `/api/v1/warehouses/${warehouseId}/planning/settings`, body: parsed.data }, 'Save planning settings');
-        if (next)
-            setDraft(next);
-    }
-    catch (e) {
-        setError((e as Error).message);
-    } })(); }}>
-    <p className="text-sm text-muted-foreground">Confirm that real history is complete from the coverage date, including zero-demand days. Leave unknown inputs blank. Rates are your assumptions; every worker is assumed available each planning day.</p>
-    <fieldset disabled={!!save.pending} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{(Object.keys(labels) as (keyof typeof labels)[]).map(k => <label key={k} className="space-y-1 text-sm">{labels[k]}<Input aria-label={labels[k]} type={k === 'historyStartDate' ? 'date' : 'text'} value={draft[k] ?? ''} onChange={e => { const value = e.target.value; setDraft({ ...draft, [k]: ['lookbackDays', 'horizonDays', 'nearExpiryDays', 'availableWorkers'].includes(k) ? value === '' ? null : Number(value) : value === '' ? null : value }); }}/></label>)}</fieldset>
-    {initial.version !== draft.version ? <p role="status">Settings changed since this form loaded. Reload before saving.</p> : null}
-    {error ? <p role="alert">{error}</p> : null}
-    {save.error ? <p role="alert">{save.error instanceof Error ? save.error.message : 'Unable to save settings.'}</p> : null}
-    {save.pending ? <div role="status">Pending settings request. Retry sends the same saved request.<Button type="button" disabled={save.busy} onClick={() => { void save.retry().then(result => { if (result)
-        setDraft(result); }); }}>Retry pending settings</Button></div> : null}
-    {save.settled ? <p role="status">Planning settings saved.</p> : null}
-    <Button disabled={save.busy || !!save.pending}>Save planning settings</Button>{' '}<Button type="button" variant="outline" disabled={!!save.pending} onClick={() => { setDraft(initial); setError(''); }}>Reload settings</Button>
-  </form>;
+import { EmptyRow, NumTD, QtyTD, Table, TBody, TD, TH, THead, TR } from '@/components/ui/table';
+import { apiRequest } from '@/lib/api';
+import { formatKg } from '@/lib/form-values';
+import { warehouseKey, warehousePath } from '../setup/data';
+import { countBySeverity, Recommendations } from './Recommendations';
+import { SettingsForm } from './SettingsForm';
+import { byUtilization } from './utilization';
+
+const SECTIONS = [
+  ['recommendations', 'Recommendations'],
+  ['demand', 'Demand'],
+  ['workforce', 'Workforce'],
+  ['financials', 'Financials'],
+  ['storage', 'Storage'],
+  ['assumptions', 'Assumptions'],
+] as const;
+
+/** Calculated advice on demand, people, money and space, each with the evidence it rests on. */
+export function PlanningPage({ warehouseId, userId }: { warehouseId: string; userId: string }) {
+  const [source, setSource] = useState('REAL');
+  const query = useQuery({
+    queryKey: [...warehouseKey(warehouseId), 'planning', source],
+    queryFn: () => apiRequest(`${warehousePath(warehouseId)}/planning/report?historySource=${source}`, { schema: planningReportSchema }),
+  });
+  const data = query.data;
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title="Warehouse Intelligence Centre"
+        description={data ? `Business date ${data.businessDate}, planning through ${data.horizonEnd}. Calculated ${new Date(data.calculatedAt).toLocaleString()}. Nothing here changes stock or work.` : 'Calculated advice for the coming days. Nothing here changes stock or work.'}
+        actions={
+          <>
+            <label htmlFor="demand-evidence" className="text-sm text-muted-foreground">
+              Demand evidence
+            </label>
+            <Select id="demand-evidence" className="w-auto sm:w-72" value={source} onChange={(event) => setSource(event.target.value)}>
+              <option value="REAL">Real order history</option>
+              <option value="SYNTHETIC">Synthetic demo history (separate)</option>
+            </Select>
+            <Button variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>
+              <Icon name="refresh" />
+              Refresh calculations
+            </Button>
+          </>
+        }
+      />
+      {source === 'SYNTHETIC' ? (
+        <Notice tone="warn" title="Synthetic demo history">
+          <p>The forecast, shortages, workforce and labour cost below use invented demand for demonstration, never mixed with real orders. Stock, open orders, storage and financial values are real.</p>
+        </Notice>
+      ) : null}
+      {query.isPending ? <Loading /> : null}
+      {query.isError ? <ErrorMessage error={query.error} onRetry={() => void query.refetch()} /> : null}
+      {data ? (
+        <>
+          <Summary data={data} />
+          <nav aria-label="On this page" className="flex gap-x-5 gap-y-1 overflow-x-auto border-b pb-2 text-sm">
+            {SECTIONS.map(([id, label]) => (
+              <a key={id} href={`#${id}`} className={`${textLink} whitespace-nowrap`}>
+                {label}
+              </a>
+            ))}
+          </nav>
+          <Panel id="recommendations" title="Recommendations" description="Most severe first. Each links to the screen where an authorized person can act." flush>
+            <Recommendations items={data.recommendations} />
+          </Panel>
+          <Demand data={data} />
+          <Workforce workforce={data.workforce} currency={data.financials.currency} />
+          <Financials data={data.financials} skus={new Map(data.forecast.map((row) => [row.skuId, row.skuCode]))} />
+          <Storage locations={data.locations} />
+          <Panel id="assumptions" title="Planning assumptions" description="Leave unknown inputs blank: results that need them stay unavailable instead of guessed. Rates are your assumptions, and every worker is assumed available each planning day.">
+            <SettingsForm initial={data.settings} warehouseId={warehouseId} userId={userId} />
+          </Panel>
+        </>
+      ) : null}
+    </div>
+  );
 }
-function Financials({ data }: {
-    data: PlanningReport['financials'];
-}) { return <Card><CardHeader><CardTitle>Financial estimates · {data.currency}</CardTitle></CardHeader><CardContent className="space-y-3"><p className="text-sm text-muted-foreground">Current configured SKU costs; loss uses immutable event cost snapshots. Known subtotals only. Physical, damaged and near-expiry values overlap and are not additive losses. No accounting valuation or currency conversion.</p><Table aria-label="Financial estimates"><THead><TR><TH>Estimate</TH><TH>Known value</TH><TH>Exact subtotal</TH><TH>Unknown cost units</TH></TR></THead><TBody>{(['physical', 'available', 'damaged', 'nearExpiry', 'loss'] as const).map(k => <TR key={k}><TD>{({physical:'Physical stock',available:'Available stock',damaged:'Damaged stock',nearExpiry:'Near-expiry stock',loss:'Recorded losses'})[k]}</TD><TD>{data[k].display}</TD><TD>{data[k].exact}</TD><TD>{data[k].unknownUnits}</TD></TR>)}</TBody></Table><p>Unidentified physical units without SKU cost: {data.unidentifiedUnits}</p><details><summary>Loss event cost evidence ({data.losses.length})</summary>{data.losses.map(l => <p key={l.movementId} className="break-all text-sm">{l.occurredAt} · {l.skuId} · {l.quantity} × {l.unitCostSnapshot ?? 'unknown'} · movement {l.movementId} · operation {l.operationId}</p>)}</details></CardContent></Card>; }
-export function PlanningPage({ warehouseId, userId }: {
-    warehouseId: string;
-    userId: string;
-}) {
-    const [source, setSource] = useState('REAL');
-    const query = useQuery({ queryKey: ['warehouses', warehouseId, 'planning', source], queryFn: () => apiRequest(`/api/v1/warehouses/${warehouseId}/planning/report?historySource=${source}`, { schema: planningReportSchema }) });
-    const data = query.data;
-    return <div className="space-y-6"><div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-semibold">Warehouse Intelligence Centre</h1><Button variant="outline" onClick={() => void query.refetch()}>Refresh calculations</Button></div>
-    <label className="block max-w-sm text-sm">Demand evidence<Select aria-label="Demand evidence" value={source} onChange={e => setSource(e.target.value)}><option value="REAL">Real order history</option><option value="SYNTHETIC">Synthetic demo history (separate)</option></Select></label>
-    {query.isPending ? <p role="status">Loading planning data…</p> : null}{query.isError ? <p role="alert">{query.error.message}</p> : null}
-    {data ? <><p className="text-sm text-muted-foreground">Calculated {new Date(data.calculatedAt).toLocaleString()} · warehouse business date {data.businessDate} · planning through {data.horizonEnd}. Recommendations require manager review and authorized actions.</p>
-      <Card><CardHeader><CardTitle>Recommendations</CardTitle></CardHeader><CardContent><Recommendations items={data.recommendations}/></CardContent></Card>
-      <Card><CardHeader><CardTitle>Demand forecast</CardTitle></CardHeader><CardContent className="space-y-3"><p>{data.history.source} · {data.history.confidence} · {data.history.coveredDays}/{data.history.requestedDays} covered completed days (requested {data.history.start}–{data.history.end}; covered {data.history.coverageStartDate??'none'}–{data.history.coverageEndDate??'none'}) · {data.history.units} units across {data.history.distinctOrders} distinct orders.</p><p className="text-sm text-muted-foreground">Forecast = ceil(historical units / covered days × planning days × (1 + uplift/100)). Additional future demand excludes current orders. Shortage = max(0, forecast + unbacked backlog − available). Future receipts are excluded.</p>{data.history.confidence !== 'AVAILABLE' ? <p role="status">{data.history.confidence === 'LOW' ? 'Insufficient history: low confidence; uses covered days only.' : 'Forecast unavailable: establish contiguous historical coverage. Missing days are not zero.'}</p> : null}
-      <div className="overflow-x-auto"><Table aria-label="Demand forecast"><THead><TR>{['SKU', 'History', 'Forecast', 'Available', 'Unbacked backlog', 'Invalid backing', 'Shortage', 'Demand comparison'].map(h => <TH key={h}>{h}</TH>)}</TR></THead><TBody>{data.forecast.map(f => <TR key={f.skuId}><TD>{f.skuCode}</TD><TD>{f.historicalUnits}</TD><TD>{f.forecastUnits ?? 'Unavailable'}</TD><TD>{f.available}</TD><TD>{f.unbackedBacklog}</TD><TD>{f.invalidBacking}</TD><TD>{f.shortage ?? 'Unavailable'}</TD><TD><DemandBar available={f.available} demand={f.forecastUnits === null ? null : (BigInt(f.forecastUnits) + BigInt(f.unbackedBacklog)).toString()}/></TD></TR>)}</TBody></Table></div>{data.forecast.length === 0 ? <p>No SKUs configured. <Link to="/manager/setup/skus">Set up SKUs</Link>.</p> : null}</CardContent></Card>
-      <Card><CardHeader><CardTitle>Workforce plan</CardTitle></CardHeader><CardContent className="space-y-3"><p>{data.workforce.planningDays} days · forecast orders {data.workforce.forecastOrders ?? 'Unavailable'} · existing unpacked/repack orders {data.workforce.existingOrders}.</p><p className="text-sm text-muted-foreground">Forecast packing uses historical units per distinct order across SKUs. Staffing = ceil(total hours / (productive hours/day × planning days)). Receiving is due/overdue expected remainder; putaway includes accepted awaiting placement and expected inbound once. Picking excludes valid picked custody. Task counts do not duplicate order workload.</p><Table aria-label="Workforce plan"><THead><TR><TH>Operation</TH><TH>Known workload</TH><TH>Additional forecast</TH><TH>Rate</TH><TH>Hours</TH></TR></THead><TBody>{data.workforce.operations.map(o => <TR key={o.operation}><TD>{o.operation}</TD><TD>{o.knownWorkload}</TD><TD>{o.forecastWorkload ?? 'Unavailable'}</TD><TD>{o.rate ?? 'Unknown'}</TD><TD>{o.hours ?? 'Unavailable'}</TD></TR>)}</TBody></Table><p>Known-workload hours with configured rates: {data.workforce.knownHours}. Total hours: {data.workforce.totalHours ?? 'Unavailable'}. Required workers: {data.workforce.requiredWorkers ?? 'Unavailable'} · available: {data.workforce.availableWorkers ?? 'Unknown'} · gap: {data.workforce.gap ?? 'Unavailable'}.</p><p>Estimated labour cost: {data.workforce.labourCost ? `${data.financials.currency} ${data.workforce.labourCost.display} (exact calculation rounded to four decimals: ${data.workforce.labourCost.exact})` : 'Unavailable'}.</p>{data.workforce.limitations.map(l => <p key={l} className="text-sm text-amber-800">{l}</p>)}</CardContent></Card>
-      <Financials data={data.financials}/>
-      <Card><CardHeader><CardTitle>Storage utilization</CardTitle></CardHeader><CardContent><Table aria-label="Storage utilization"><THead><TR><TH>Location</TH><TH>Physical + unidentified + pending</TH><TH>Effective units / limit</TH><TH>Unit utilization</TH><TH>Effective grams / limit</TH><TH>Weight utilization</TH></TR></THead><TBody>{data.locations.map(l => <TR key={l.locationId}><TD><Link to={`/manager/setup/locations/${l.locationId}`}>{l.code}</Link></TD><TD>{l.physicalUnits} + {l.unidentifiedUnits} + {l.pendingUnits}</TD><TD>{l.effectiveUnits} / {l.unitCapacity ?? 'No limit'}</TD><TD>{l.unitUtilizationPct === null ? 'Unknown / unconfigured' : `${l.unitUtilizationPct}%`}</TD><TD>{l.effectiveGrams ?? 'Unknown'} / {l.maxWeightGrams ?? 'No limit'}</TD><TD>{l.weightUtilizationPct === null ? 'Unknown / unconfigured' : `${l.weightUtilizationPct}%`}</TD></TR>)}</TBody></Table>{data.locations.length===0?<p>No locations configured.</p>:null}</CardContent></Card>
-      <Card><CardHeader><CardTitle>Planning assumptions</CardTitle></CardHeader><CardContent><Settings initial={data.settings} warehouseId={warehouseId} userId={userId}/></CardContent></Card>
-    </> : null}</div>;
+
+const positive = (value: string | null): boolean => value !== null && BigInt(value) > 0n;
+
+function Summary({ data }: { data: PlanningReport }) {
+  const { workforce, financials, recommendations } = data;
+  const critical = countBySeverity(recommendations, 'CRITICAL');
+  const short = data.forecast.filter((row) => positive(row.shortage)).length;
+  const known = data.history.confidence !== 'UNAVAILABLE';
+  const unavailable = <span className="text-base text-muted-foreground">Unavailable</span>;
+  return (
+    <StatGrid>
+      <Stat label="Critical recommendations" value={critical} tone={critical ? 'bad' : 'neutral'} icon={critical ? 'alert' : undefined} note={`of ${recommendations.length}`} />
+      <Stat label="SKUs with a projected shortage" value={known ? short : unavailable} tone={short ? 'warn' : 'neutral'} icon={short ? 'alert' : undefined} note={known ? `of ${data.forecast.length}` : 'needs demand history'} />
+      <Stat
+        label="Workers required"
+        value={workforce.requiredWorkers ?? unavailable}
+        tone={positive(workforce.gap) ? 'warn' : 'neutral'}
+        icon={positive(workforce.gap) ? 'alert' : undefined}
+        note={workforce.requiredWorkers === null ? 'needs rates and history' : `${workforce.availableWorkers ?? 'unknown'} available${positive(workforce.gap) ? `, ${workforce.gap} short` : ''}`}
+      />
+      <Stat label="Estimated labour cost" value={workforce.labourCost ? workforce.labourCost.display : unavailable} note={workforce.labourCost ? `${financials.currency} over ${workforce.planningDays} days` : 'needs hours and cost'} />
+    </StatGrid>
+  );
 }
-function DemandBar({ available, demand }: {
-    available: string;
-    demand: string | null;
-}) { if (demand === null)
-    return <span>Unavailable</span>; const a = BigInt(available), d = BigInt(demand), m = a > d ? a : d; const pct = (n: bigint) => m === 0n ? 0 : Number(n * 100n / m); return <div className="min-w-28 space-y-1" role="img" aria-label={`Available ${available}; demand plus backlog ${demand}`}><div className="h-2 rounded bg-emerald-600" style={{ width: `${pct(a)}%` }}/><div className="h-2 rounded bg-amber-500" style={{ width: `${pct(d)}%` }}/><span className="text-xs">Stock / demand</span></div>; }
+
+const CONFIDENCE = {
+  AVAILABLE: { tone: 'good', label: 'Full coverage' },
+  LOW: { tone: 'warn', label: 'Low confidence' },
+  UNAVAILABLE: { tone: 'bad', label: 'Forecast unavailable' },
+} as const;
+
+function Demand({ data }: { data: PlanningReport }) {
+  const { history } = data;
+  const rows = data.forecast.map((row) => ({ ...row, demand: row.forecastUnits === null ? null : BigInt(row.forecastUnits) + BigInt(row.unbackedBacklog) }));
+  rows.sort((a, b) => Number(BigInt(b.shortage ?? '0') - BigInt(a.shortage ?? '0')) || a.skuCode.localeCompare(b.skuCode));
+  // One scale for every SKU, so bar lengths can be compared between rows.
+  const max = rows.reduce((top, row) => [BigInt(row.available), row.demand ?? 0n].reduce((a, b) => (a > b ? a : b), top), 0n);
+  return (
+    <Panel id="demand" title="Demand forecast" flush>
+      <div className="space-y-2.5 px-4 py-3 text-sm">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <Badge tone={history.source === 'SYNTHETIC' ? 'warn' : 'info'} data-testid="history-source">
+            {history.source === 'SYNTHETIC' ? 'Synthetic demo history' : 'Real order history'}
+          </Badge>
+          <Badge tone={CONFIDENCE[history.confidence].tone} data-testid="history-confidence">
+            {CONFIDENCE[history.confidence].label}
+          </Badge>
+          <span className="text-muted-foreground">
+            {history.units} units in {history.distinctOrders} orders · {history.coveredDays} of {history.requestedDays} days covered ({history.start} to {history.end})
+          </span>
+        </p>
+        {history.confidence !== 'AVAILABLE' ? (
+          <Notice tone="warn" role="status">
+            <p>{history.confidence === 'LOW' ? 'Insufficient history: low confidence; uses covered days only.' : 'Forecast unavailable: establish contiguous historical coverage. Missing days are not zero.'}</p>
+          </Notice>
+        ) : null}
+        <Legend
+          items={[
+            ['bg-chart-available', 'Available stock'],
+            ['bg-chart-demand', 'Forecast demand'],
+            ['bg-chart-backlog', 'Open orders without stock'],
+          ]}
+        />
+      </div>
+      <Table flush aria-label="Demand forecast" className="border-t">
+        <THead>
+          <TR>
+            <TH>SKU</TH>
+            <TH className="text-right">History</TH>
+            <TH className="text-right">Forecast</TH>
+            <TH className="text-right">Available</TH>
+            <TH className="text-right" title="Open order units without reserved stock">
+              Unbacked backlog
+            </TH>
+            <TH className="text-right">Invalid backing</TH>
+            <TH className="text-right">Shortage</TH>
+            <TH>Stock against demand</TH>
+          </TR>
+        </THead>
+        <TBody>
+          {rows.length === 0 ? (
+            <EmptyRow colSpan={8}>
+              No SKUs configured.{' '}
+              <Link className={textLink} to="/manager/setup/skus">
+                Set up SKUs
+              </Link>
+            </EmptyRow>
+          ) : null}
+          {rows.map((row) => (
+            <TR key={row.skuId}>
+              <TD className="font-mono font-medium">{row.skuCode}</TD>
+              <QtyTD value={row.historicalUnits} />
+              <NumTD>{row.forecastUnits ?? <Unavailable />}</NumTD>
+              <QtyTD value={row.available} />
+              <QtyTD value={row.unbackedBacklog} />
+              <QtyTD value={row.invalidBacking} className={positive(row.invalidBacking) ? 'text-amber-800' : undefined} />
+              {row.shortage === null ? (
+                <NumTD>
+                  <Unavailable />
+                </NumTD>
+              ) : (
+                <QtyTD value={row.shortage} className={positive(row.shortage) ? 'font-semibold text-red-700' : undefined} />
+              )}
+              <TD className="w-1/4 min-w-44 align-middle">
+                <DemandBars available={row.available} forecast={row.forecastUnits} backlog={row.unbackedBacklog} demand={row.demand} max={max} />
+              </TD>
+            </TR>
+          ))}
+        </TBody>
+      </Table>
+      <Explanation>
+        Forecast = historical units ÷ covered days × planning days × (1 + uplift), rounded up; it excludes current orders. Shortage = forecast + unbacked backlog − available, never below zero. Expected receipts are not counted.
+      </Explanation>
+    </Panel>
+  );
+}
+
+const Unavailable = () => <span className="text-muted-foreground">Unavailable</span>;
+
+function Legend({ items }: { items: [color: string, label: string][] }) {
+  return (
+    <ul className="flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem] text-muted-foreground">
+      {items.map(([color, label]) => (
+        <li key={label} className="flex items-center gap-1.5">
+          <span aria-hidden="true" className={`size-2.5 rounded-sm ${color}`} />
+          {label}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function DemandBars({ available, forecast, backlog, demand, max }: { available: string; forecast: string | null; backlog: string; demand: bigint | null; max: bigint }) {
+  if (demand === null || forecast === null) return <Unavailable />;
+  const bar = (value: bigint, color: string, title: string) => (value > 0n ? <div className={`h-2 min-w-0.5 rounded-r-sm ${color}`} style={{ width: `${max === 0n ? 0 : Number((value * 1000n) / max) / 10}%` }} title={title} /> : null);
+  return (
+    <div className="space-y-0.5" role="img" aria-label={`Available ${available}; demand plus backlog ${demand}`}>
+      <div className="flex h-2">{bar(BigInt(available), 'bg-chart-available', `Available: ${available}`)}</div>
+      <div className="flex h-2 gap-0.5">
+        {bar(BigInt(forecast), 'bg-chart-demand', `Forecast: ${forecast}`)}
+        {bar(BigInt(backlog), 'bg-chart-backlog', `Open orders without stock: ${backlog}`)}
+      </div>
+    </div>
+  );
+}
+
+const OPERATION_LABELS = { receiving: 'Receiving', putaway: 'Putaway', picking: 'Picking', packing: 'Packing (orders)' } as const;
+
+function Workforce({ workforce, currency }: { workforce: PlanningReport['workforce']; currency: string }) {
+  const most = Math.max(0, ...workforce.operations.map((operation) => Number(operation.hours ?? 0)));
+  const short = positive(workforce.gap);
+  return (
+    <Panel id="workforce" title="Workforce plan" description={`${workforce.planningDays} planning days · ${workforce.forecastOrders ?? 'unavailable'} forecast orders · ${workforce.existingOrders} open orders still to pack`} flush>
+      <dl className="grid gap-4 px-4 py-3 sm:grid-cols-3 lg:grid-cols-5">
+        <Figure label="Total hours" value={workforce.totalHours} />
+        <Figure label="Required workers" value={workforce.requiredWorkers} />
+        <Figure label="Available workers" value={workforce.availableWorkers} missing="Unknown" />
+        <Figure label="Staffing gap" value={workforce.gap} bad={short} />
+        <Figure label="Labour cost" value={workforce.labourCost ? `${currency} ${workforce.labourCost.display}` : null} title={workforce.labourCost ? `Exact: ${workforce.labourCost.exact}` : undefined} />
+      </dl>
+      {workforce.limitations.length > 0 ? (
+        <div className="px-4 pb-3">
+          <Notice tone="warn" title="What this plan leaves out">
+            <ul className="list-disc space-y-0.5 pl-4">
+              {workforce.limitations.map((limitation) => (
+                <li key={limitation}>{limitation}</li>
+              ))}
+            </ul>
+          </Notice>
+        </div>
+      ) : null}
+      <Table flush aria-label="Workforce plan" className="border-t">
+        <THead>
+          <TR>
+            <TH>Operation</TH>
+            <TH className="text-right">Known workload</TH>
+            <TH className="text-right">Additional forecast</TH>
+            <TH className="text-right">Rate per hour</TH>
+            <TH className="text-right">Hours</TH>
+            <TH>Hours compared</TH>
+          </TR>
+        </THead>
+        <TBody>
+          {workforce.operations.map((operation) => (
+            <TR key={operation.operation}>
+              <TD className="font-medium">{OPERATION_LABELS[operation.operation]}</TD>
+              <QtyTD value={operation.knownWorkload} />
+              <NumTD>{operation.forecastWorkload ?? <Unavailable />}</NumTD>
+              <NumTD>{operation.rate ?? <Badge tone="warn">Unknown</Badge>}</NumTD>
+              <NumTD className="font-medium">{operation.hours ?? <Unavailable />}</NumTD>
+              <TD className="w-1/4 min-w-36 align-middle">{operation.hours === null ? null : <Meter className="h-2" value={Number(operation.hours)} total={most} label={`${OPERATION_LABELS[operation.operation]}: ${operation.hours} hours`} />}</TD>
+            </TR>
+          ))}
+        </TBody>
+      </Table>
+      <Explanation>
+        Workers = total hours ÷ (productive hours × planning days), rounded up. Known-workload hours with configured rates: {workforce.knownHours}. Receiving counts what is due or overdue; putaway also counts goods waiting at the dock; picking excludes what is already picked. Forecast packing uses historical units per order.
+      </Explanation>
+    </Panel>
+  );
+}
+
+function Figure({ label, value, missing = 'Unavailable', bad = false, title }: { label: string; value: string | null; missing?: string; bad?: boolean; title?: string }) {
+  return (
+    <div title={title}>
+      <dt className="text-[0.8125rem] text-muted-foreground">{label}</dt>
+      <dd className={value === null ? 'text-sm text-muted-foreground' : `text-lg font-semibold tabular-nums ${bad ? 'text-red-700' : ''}`}>{value ?? missing}</dd>
+    </div>
+  );
+}
+
+const Explanation = ({ children }: { children: ReactNode }) => <p className="border-t px-4 py-2.5 text-xs leading-5 text-muted-foreground">{children}</p>;
+
+const ESTIMATES = {
+  physical: ['Physical stock', 'All identified goods in the building'],
+  available: ['Available stock', 'Can be reserved now'],
+  damaged: ['Damaged stock', 'Still in the building'],
+  nearExpiry: ['Near-expiry stock', 'Expires within the near-expiry days'],
+  loss: ['Recorded losses', 'At the cost when each loss was recorded'],
+} as const;
+
+function Financials({ data, skus }: { data: PlanningReport['financials']; skus: ReadonlyMap<string, string> }) {
+  return (
+    <Panel id="financials" title={`Financial estimates · ${data.currency}`} description="Estimates from configured unit costs, not an accounting valuation. The rows overlap: do not add them up." flush>
+      <Table flush aria-label="Financial estimates">
+        <THead>
+          <TR>
+            <TH>Estimate</TH>
+            <TH className="text-right">Known value</TH>
+            <TH className="text-right">Exact subtotal</TH>
+            <TH>Units without a cost</TH>
+          </TR>
+        </THead>
+        <TBody>
+          {(Object.keys(ESTIMATES) as (keyof typeof ESTIMATES)[]).map((key) => (
+            <TR key={key}>
+              <TD>
+                <span className="font-medium">{ESTIMATES[key][0]}</span>
+                <span className="block text-xs text-muted-foreground">{ESTIMATES[key][1]}</span>
+              </TD>
+              <NumTD className="font-semibold">{data[key].display}</NumTD>
+              <NumTD className="text-muted-foreground">{data[key].exact}</NumTD>
+              <TD>{positive(data[key].unknownUnits) ? <Badge tone="warn">{data[key].unknownUnits} not valued</Badge> : <span className="text-muted-foreground">None</span>}</TD>
+            </TR>
+          ))}
+        </TBody>
+      </Table>
+      <div className="space-y-3 border-t p-4">
+        {positive(data.unidentifiedUnits) ? <p className="text-sm">{data.unidentifiedUnits} unidentified units are in custody and have no value here until they are identified.</p> : null}
+        <Disclosure title={`Cost evidence of recorded losses (${data.losses.length})`}>
+          {data.losses.length === 0 ? <p className="text-sm text-muted-foreground">No losses recorded.</p> : null}
+          <ul className="space-y-1.5 text-sm">
+            {data.losses.map((loss) => (
+              <li key={loss.movementId}>
+                {new Date(loss.occurredAt).toLocaleString()} · <span className="font-mono">{skus.get(loss.skuId) ?? loss.skuId}</span> · {loss.quantity} × {loss.unitCostSnapshot ?? 'unknown cost'}
+                <span className="block break-all font-mono text-xs text-muted-foreground">
+                  movement {loss.movementId} · operation {loss.operationId}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Disclosure>
+      </div>
+    </Panel>
+  );
+}
+
+function Storage({ locations }: { locations: PlanningReport['locations'] }) {
+  return (
+    <Panel id="storage" title="Storage utilization" description="Fullest first. Load = stored + unidentified + already directed there." flush>
+      <Table flush aria-label="Storage utilization">
+        <THead>
+          <TR>
+            <TH>Location</TH>
+            <TH className="text-right">Stored</TH>
+            <TH className="text-right">Unidentified</TH>
+            <TH className="text-right">Incoming</TH>
+            <TH>Units / capacity</TH>
+            <TH>Weight / limit</TH>
+          </TR>
+        </THead>
+        <TBody>
+          {locations.length === 0 ? <EmptyRow colSpan={6}>No locations configured.</EmptyRow> : null}
+          {byUtilization(locations).map((location) => (
+            <TR key={location.locationId}>
+              <TD>
+                <CodeLink to={`/manager/setup/locations/${location.locationId}`}>{location.code}</CodeLink>
+              </TD>
+              <QtyTD value={location.physicalUnits} />
+              <QtyTD value={location.unidentifiedUnits} />
+              <QtyTD value={location.pendingUnits} />
+              <Utilization what="units" pct={location.unitUtilizationPct} text={`${location.effectiveUnits} / ${location.unitCapacity ?? 'no limit'}`} />
+              <Utilization
+                what="weight"
+                pct={location.weightUtilizationPct}
+                text={`${location.effectiveGrams === null ? 'Unknown' : formatKg(Number(location.effectiveGrams))} / ${location.maxWeightGrams === null ? 'no limit' : formatKg(Number(location.maxWeightGrams))}`}
+              />
+            </TR>
+          ))}
+        </TBody>
+      </Table>
+    </Panel>
+  );
+}
+
+function Utilization({ what, pct, text }: { what: string; pct: string | null; text: string }) {
+  return (
+    <TD className="min-w-44">
+      <span className="flex justify-between gap-3 tabular-nums">
+        <span>{text}</span>
+        {pct === null ? null : <span className="font-medium">{pct}%</span>}
+      </span>
+      {pct === null ? null : <Meter className="mt-1" value={Number(pct)} total={100} tone={utilizationTone(Number(pct), 100)} label={`${pct}% of ${what}`} />}
+    </TD>
+  );
+}

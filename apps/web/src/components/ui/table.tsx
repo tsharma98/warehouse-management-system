@@ -1,21 +1,24 @@
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
-/** Plain data table; wrap in a scroll container so wide tables never break the layout. */
-export function Table({ className, ...props }: ComponentProps<'table'>) {
+/**
+ * Compact data table in its own scroll container, so wide tables never break the layout. `flush`
+ * drops the outer frame for a table that already sits inside a `Panel`.
+ */
+export function Table({ className, flush = false, ...props }: ComponentProps<'table'> & { flush?: boolean }) {
   return (
-    <div className="w-full overflow-x-auto rounded-lg border bg-card">
-      <table className={cn('w-full caption-bottom text-sm', className)} {...props} />
+    <div className={cn('w-full relative overflow-x-auto', flush ? 'rounded-b-lg' : 'rounded-lg border bg-card shadow-xs')}>
+      <table className={cn('w-full caption-bottom text-[0.8125rem] leading-5', className)} {...props} />
     </div>
   );
 }
 
 export function THead({ className, ...props }: ComponentProps<'thead'>) {
-  return <thead className={cn('border-b bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground', className)} {...props} />;
+  return <thead className={cn('border-b bg-muted text-left text-xs text-muted-foreground', className)} {...props} />;
 }
 
 export function TBody({ className, ...props }: ComponentProps<'tbody'>) {
-  return <tbody className={cn('[&_tr:last-child]:border-0', className)} {...props} />;
+  return <tbody className={cn('[&_tr:last-child]:border-0 [&>tr:hover]:bg-muted/60', className)} {...props} />;
 }
 
 export function TR({ className, ...props }: ComponentProps<'tr'>) {
@@ -23,11 +26,11 @@ export function TR({ className, ...props }: ComponentProps<'tr'>) {
 }
 
 export function TH({ className, ...props }: ComponentProps<'th'>) {
-  return <th scope="col" className={cn('h-10 whitespace-nowrap px-3 font-medium', className)} {...props} />;
+  return <th scope="col" className={cn('h-9 whitespace-nowrap px-3 font-medium first:pl-4 last:pr-4', className)} {...props} />;
 }
 
 export function TD({ className, ...props }: ComponentProps<'td'>) {
-  return <td className={cn('px-3 py-2 align-top', className)} {...props} />;
+  return <td className={cn('px-3 py-2.5 align-top first:pl-4 last:pr-4', className)} {...props} />;
 }
 
 /** Right-aligned numeric cell. */
@@ -35,10 +38,20 @@ export function NumTD({ className, ...props }: ComponentProps<'td'>) {
   return <TD className={cn('text-right tabular-nums', className)} {...props} />;
 }
 
-export function EmptyRow({ colSpan, children }: { colSpan: number; children: string }) {
+/** Numeric cell where zero recedes, so the quantities that exist stand out when scanning a column. */
+export function QtyTD({ value, className, children }: { value: number | string; className?: string; children?: ReactNode }) {
+  return (
+    <NumTD className={cn(String(value) === '0' ? 'text-muted-foreground/60' : undefined, className)}>
+      {value}
+      {children}
+    </NumTD>
+  );
+}
+
+export function EmptyRow({ colSpan, children }: { colSpan: number; children: ReactNode }) {
   return (
     <TR>
-      <TD colSpan={colSpan} className="py-6 text-center text-muted-foreground">
+      <TD colSpan={colSpan} className="py-10 text-center text-muted-foreground">
         {children}
       </TD>
     </TR>

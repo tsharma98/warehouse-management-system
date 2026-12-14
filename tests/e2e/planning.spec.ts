@@ -32,7 +32,8 @@ test('manager configures assumptions and sees explainable forecast, workforce, f
     await page.getByRole('button', { name: 'Save planning settings' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Planning settings saved.' })).toBeVisible();
     await page.getByLabel('Demand evidence').selectOption('SYNTHETIC');
-    await expect(page.getByText(/SYNTHETIC · AVAILABLE/)).toBeVisible();
+    await expect(page.getByTestId('history-source')).toHaveText('Synthetic demo history');
+    await expect(page.getByTestId('history-confidence')).toHaveText('Full coverage');
     const row = page.getByRole('table', { name: 'Demand forecast' }).getByRole('row').filter({ hasText: 'PLAN' + code });
     await expect(row.getByRole('cell').nth(2)).toHaveText('84');
     await expect(row.getByRole('cell').nth(6)).toHaveText('104');

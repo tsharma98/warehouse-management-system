@@ -1,5 +1,6 @@
-import { inboundOrderDetailSchema, inboundOrderListSchema, putawayDestinationListSchema, type InboundOrderStatus } from '@wms/contracts';
+import { inboundOrderDetailSchema, inboundOrderListSchema, putawayDestinationListSchema, type InboundOrderStatus, type InboundOrderSummary } from '@wms/contracts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import type { Tone } from '@/components/tone';
 import { apiRequest } from '@/lib/api';
 import { queryString, warehouseKey, warehousePath } from '../setup/data';
 
@@ -45,5 +46,8 @@ export const INBOUND_STATUS_LABELS: Record<InboundOrderStatus, string> = {
   CLOSED: 'Closed',
 };
 
-export const inboundStatusTone = (status: InboundOrderStatus): 'neutral' | 'good' | 'warn' | 'bad' =>
-  status === 'RECEIVED' ? 'good' : status === 'RECEIVING' ? 'warn' : 'neutral';
+export const inboundStatusTone = (status: InboundOrderStatus): Tone => (status === 'RECEIVED' ? 'good' : status === 'RECEIVING' ? 'info' : 'neutral');
+
+/** Goods are still outstanding after the expected date, by the warehouse's own business date. */
+export const isOverdue = (order: Pick<InboundOrderSummary, 'expectedDate' | 'remaining' | 'status'>, businessDate: string | undefined): boolean =>
+  businessDate !== undefined && order.status !== 'CLOSED' && order.remaining > 0 && order.expectedDate < businessDate;

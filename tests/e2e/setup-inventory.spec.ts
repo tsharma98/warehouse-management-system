@@ -55,6 +55,7 @@ test('manager configures a zone, a location with limits and spatial metadata, an
   // Zone: create (code normalized to upper case) and rename.
   await nav.getByRole('link', { name: 'Zones' }).click();
   await expect(page.getByRole('heading', { name: 'Zones' })).toBeVisible();
+  await page.getByRole('button', { name: 'New zone' }).click();
   await page.getByLabel('Code', { exact: true }).fill(zoneCode.toLowerCase());
   await page.getByLabel('Name', { exact: true }).fill(`Chilled room ${RUN}`);
   await page.getByRole('button', { name: 'Create zone' }).click();

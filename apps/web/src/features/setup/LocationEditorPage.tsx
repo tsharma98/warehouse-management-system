@@ -11,7 +11,8 @@ import {
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Checkbox, Field } from '@/components/field';
-import { ErrorMessage, isStale, Loading, NewerVersionNotice, PageHeader } from '@/components/page';
+import { Meter, utilizationTone } from '@/components/meter';
+import { ErrorMessage, Facts, isStale, Loading, NewerVersionNotice, PageHeader } from '@/components/page';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -146,19 +147,15 @@ function LocationForm({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-5xl space-y-5">
       <PageHeader
         title={initial ? `Location ${initial.code}` : 'New location'}
         description={initial ? `Zone ${initial.zoneCode}. Code and zone cannot change.` : 'The code and zone cannot be changed after creation.'}
-        actions={
-          <Button asChild variant="outline">
-            <Link to={LIST_PATH}>Back to locations</Link>
-          </Button>
-        }
+        back={{ to: LIST_PATH, label: 'Locations' }}
       />
       {initial && latest && latest.version !== initial.version ? <NewerVersionNotice what="location" onReload={onReload} /> : null}
       {latest ? <LoadCard location={latest} /> : null}
-      <form onSubmit={submit} noValidate className="space-y-6">
+      <form onSubmit={submit} noValidate className="space-y-5">
         <Card>
           <CardHeader>
             <CardTitle>Configuration</CardTitle>
@@ -242,35 +239,44 @@ function LocationForm({
   );
 }
 
+/** How full the location is against both of its limits, and what makes up that load. */
 function LoadCard({ location }: { location: Location }) {
   const { load } = location;
   const weightKnown = load.effectiveWeightG !== null || load.effectiveUnits === 0;
+  const weight = load.effectiveWeightG ?? 0;
   return (
     <Card>
       <CardHeader>
         <CardTitle>Current load</CardTitle>
         <CardDescription>Stored stock, unidentified goods and pending incoming work count toward the limits.</CardDescription>
       </CardHeader>
-      <CardContent>
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
-          <dt className="text-muted-foreground">Stored units</dt>
-          <dd className="tabular-nums">{load.physicalUnits}</dd>
-          <dt className="text-muted-foreground">Incoming units</dt>
-          <dd className="tabular-nums">{load.pendingIncomingUnits}</dd>
-          <dt className="text-muted-foreground">Unidentified units</dt>
-          <dd className="tabular-nums">{load.unidentifiedUnits}</dd>
-          <dt className="text-muted-foreground">Effective units</dt>
-          <dd className="tabular-nums">
-            {load.effectiveUnits} / {location.unitCapacity ?? 'no limit'}
-          </dd>
-          <dt className="text-muted-foreground">Effective weight</dt>
-          <dd className="tabular-nums">
-            {weightKnown ? formatKg(load.effectiveWeightG ?? 0) : 'unknown'} / {location.maxWeightG === null ? 'no limit' : formatKg(location.maxWeightG)}
-          </dd>
-          <dt className="text-muted-foreground">SKUs</dt>
-          <dd className="tabular-nums">{load.skuCount}</dd>
-        </dl>
+      <CardContent className="grid gap-x-8 gap-y-5 sm:grid-cols-3">
+        <Limit label="Units" used={load.effectiveUnits} limit={location.unitCapacity} text={`${load.effectiveUnits} / ${location.unitCapacity ?? 'no limit'}`} />
+        <Limit label="Weight" used={weightKnown ? weight : null} limit={location.maxWeightG} text={`${weightKnown ? formatKg(weight) : 'Unknown'} / ${location.maxWeightG === null ? 'no limit' : formatKg(location.maxWeightG)}`} />
+        <Facts
+          items={[
+            ['Stored', load.physicalUnits],
+            ['Incoming', load.pendingIncomingUnits],
+            ['Unidentified', load.unidentifiedUnits],
+            ['SKUs', load.skuCount],
+          ]}
+        />
       </CardContent>
     </Card>
+  );
+}
+
+function Limit({ label, used, limit, text }: { label: string; used: number | null; limit: number | null; text: string }) {
+  return (
+    <div className="space-y-1.5 text-sm">
+      <p className="text-muted-foreground">{label}</p>
+      <p className="text-lg font-semibold tabular-nums">{text}</p>
+      {used !== null && limit !== null ? (
+        <>
+          <Meter value={used} total={limit} tone={utilizationTone(used, limit)} label={`${label}: ${text}`} />
+          {used > limit ? <p className="text-xs font-medium text-red-700">Over the limit</p> : null}
+        </>
+      ) : null}
+    </div>
   );
 }

@@ -364,3 +364,22 @@ Claude Code, branch `claude/final-acceptance`. Node 24.24.0, pnpm 10.34.10, Post
 - **Demo reset guards:** refused for `fa_test`, for a remote host, for a second setup and for a second walkthrough.
 - **Screens:** ten manager pages at 1280 px, manager at 390 px, and worker home, receipt, pick and recovery at 390 px. No horizontal overflow; readability reviewed from screenshots.
 - **Not run:** CI on this branch, hosted checks, scanner hardware, other browsers, load.
+
+### PRODUCT-UX — interface redesign (2026-12-14)
+
+Claude Code, branch `claude/product-ux`, from `45daa6e`. Node 24.24.0, pnpm 10.34.10, PostgreSQL 17.12 in the dedicated container `wms-product-ux-pg` (loopback 55496), browser port 3496, demo port 3497. `apps/api`, `packages` and `infra` are identical to `45daa6e`. The author ran these checks; they are not independent acceptance.
+
+| Executed | Actual result |
+|---|---|
+| `pnpm install --frozen-lockfile`, `lint`, `typecheck`, `build` | Pass |
+| `pnpm test` | **179 passed** (59 contracts, 63 API, 57 web; 21 new in web) |
+| `pnpm test:e2e`, final code | **27 passed**. Three runs just before the last small edits also passed |
+| `pnpm test:e2e`, first run with the new tests | 25 passed, 2 failed. One was a wrong locator in a new test; the other is explained below |
+| `pnpm test:integration`, eight runs | **Six runs: 270 passed. Two runs: 269 passed, 1 failed**, the same test both times |
+| `pnpm demo`, `pnpm demo:walkthrough` | Every check passed |
+
+- **Integration failure (diagnosed, not changed):** "maps a deadlock to a retryable 503" in `command-kernel.int.test.ts` assumes PostgreSQL aborts the command. In the captured run PostgreSQL aborted the test's own transaction instead, as it can when the command's deadlock check runs before that transaction starts waiting. The test needs a fixed victim, for example through `deadlock_timeout`. It does not show a product defect.
+- **Browser failure (fixed):** the recovery test requested a cancellation before its refresh had finished, and the server correctly refused the old version with 409. "Refresh order" now reports when it is busy, and the test waits for it.
+- **New browser tests** (`tests/e2e/product-ux.spec.ts`): the request key is reused after a drawer is closed on a lost answer; drawer focus and Escape; overview stock figures against the API; overview links to filtered lists; old and new values in the audit trail; phone menu and no sideways scrolling on 14 manager pages at 390 px.
+- **Screens inspected:** manager pages at 1440 px, the overview and menu at 390 px, and worker screens at 390 px, including recorded, held and unanswered confirmations.
+- **Not run:** provisioning simulation, image rehearsal, CI, hosted checks, scanner hardware, screen readers, other browsers.

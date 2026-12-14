@@ -89,18 +89,14 @@ function SkuForm({ warehouseId, initial, latest, onReload }: { warehouseId: stri
   }
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-5xl space-y-5">
       <PageHeader
         title={initial ? `SKU ${initial.code}` : 'New SKU'}
         description="The code cannot change after creation. Tracking cannot change once receipt layers exist."
-        actions={
-          <Button asChild variant="outline">
-            <Link to={LIST_PATH}>Back to SKUs</Link>
-          </Button>
-        }
+        back={{ to: LIST_PATH, label: 'SKUs' }}
       />
       {initial && latest && latest.version !== initial.version ? <NewerVersionNotice what="SKU" onReload={onReload} /> : null}
-      <form onSubmit={submit} noValidate className="space-y-6">
+      <form onSubmit={submit} noValidate className="space-y-5">
         <Card>
           <CardHeader>
             <CardTitle>Details</CardTitle>
