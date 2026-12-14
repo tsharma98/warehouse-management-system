@@ -33,17 +33,25 @@ type Tab = (typeof TABS)[number]['id'];
  */
 export function InventoryPage({ warehouseId, timezone }: { warehouseId: string; timezone?: string }) {
   const [params, setParams] = useSearchParams();
-  const tab: Tab = TABS.find((item) => item.id === params.get('tab'))?.id ?? 'stock';
+  const search = params.toString();
+  // The router changes the address a moment later. The arrow keys move the focus at once, so the
+  // chosen tab is shown at once too, until the address has followed.
+  const [chosen, setChosen] = useState<{ tab: Tab; at: string } | null>(null);
+  if (chosen && chosen.at !== search) setChosen(null);
+  const tab: Tab = chosen?.tab ?? TABS.find((item) => item.id === params.get('tab'))?.id ?? 'stock';
   // Links from the floor plan and the product rows open a list for one place or product.
   const skuId = params.get('sku') ?? '';
   const locationId = params.get('location') ?? undefined;
-  // At once, not as a transition: the arrow keys move the focus immediately, and the selected tab must not lag behind it.
-  const open = (next: Record<string, string>) => setParams(next, { replace: true, flushSync: true });
+  const open = (next: Record<string, string>) => setParams(next, { replace: true });
+  const select = (next: Tab) => {
+    if (next !== tab) setChosen({ tab: next, at: search });
+    open(next === 'stock' ? {} : { tab: next });
+  };
   const place = locationId ? <PlaceFilter warehouseId={warehouseId} locationId={locationId} onClear={() => open({ tab, ...(skuId ? { sku: skuId } : {}) })} /> : null;
   return (
     <div className="space-y-4">
       <PageHeader title="Inventory" description="Every unit, movement and receipt. Read-only: stock changes only through recorded warehouse work and authorized adjustments." />
-      <Tabs label="Inventory views" idPrefix="" items={TABS} value={tab} onChange={(next) => open(next === 'stock' ? {} : { tab: next })} />
+      <Tabs label="Inventory views" idPrefix="" items={TABS} value={tab} onChange={select} />
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
         {tab === 'stock' ? <StockPosition warehouseId={warehouseId} /> : null}
         {tab === 'balances' ? <Balances key={`${skuId}/${locationId}`} warehouseId={warehouseId} timezone={timezone} initialSkuId={skuId} locationId={locationId} place={place} /> : null}
@@ -149,7 +157,7 @@ function StockPosition({ warehouseId }: { warehouseId: string }) {
                     {sku.physical > 0 ? (
                       <>
                         <StockSplit totals={stockTotals({ skus: [sku] })} label={`${sku.skuCode} by state`} />
-                        <Link className={`${textLink} text-xs`} to={`/manager/floor-plan?colour=product&sku=${sku.skuId}`} aria-label={`Where is ${sku.skuCode}?`}>
+                        <Link className={`${textLink} text-xs`} to={`/manager/floor-plan?colour=product&sku=${sku.skuId}`} aria-label={`Where is it? ${sku.skuCode}`}>
                           Where is it?
                         </Link>
                       </>

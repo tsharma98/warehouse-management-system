@@ -127,7 +127,7 @@ test('on a phone the manager menu opens as a drawer and no page scrolls sideways
   await page.getByRole('dialog').getByRole('link', { name: 'Orders', exact: true }).click();
   await expect(page).toHaveURL(/\/manager\/orders$/);
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  for (const path of ['', '/inbound', '/orders', '/orders/new', '/tasks', '/my-tasks', '/exceptions', '/inventory', '/adjustments', '/planning', '/setup/locations', '/setup/zones', '/setup/skus', '/audit']) {
+  for (const path of ['', '/floor-plan', '/floor-plan?view=table', '/inbound', '/orders', '/orders/new', '/tasks', '/my-tasks', '/exceptions', '/inventory', '/adjustments', '/planning', '/setup/locations', '/setup/zones', '/setup/skus', '/audit']) {
     await page.goto(`/manager${path}`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.getByText('Loading…')).toHaveCount(0);
