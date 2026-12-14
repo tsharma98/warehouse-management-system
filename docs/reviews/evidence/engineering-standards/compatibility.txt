@@ -1,0 +1,6 @@
+{"file":"apps/api/src/modules/catalog/catalog.repository.ts","formatterStable":true,"eslintErrors":0,"eslintWarnings":0,"conflictingLayoutRules":[],"diskChanged":false}
+{"file":"apps/api/src/modules/planning/planning.report.ts","formatterStable":true,"eslintErrors":0,"eslintWarnings":0,"conflictingLayoutRules":[],"diskChanged":false}
+{"file":"packages/contracts/src/catalog.ts","formatterStable":true,"eslintErrors":0,"eslintWarnings":0,"conflictingLayoutRules":[],"diskChanged":false}
+{"file":"apps/web/src/features/auth/LoginPage.tsx","formatterStable":true,"eslintErrors":0,"eslintWarnings":0,"conflictingLayoutRules":[],"diskChanged":false}
+{"file":"eslint.config.js","formatterStable":true,"eslintErrors":0,"eslintWarnings":0,"conflictingLayoutRules":[],"diskChanged":false}
+{"prettier":"3.10.3","negativeFormattingRejected":true,"correctedFormattingAccepted":true}

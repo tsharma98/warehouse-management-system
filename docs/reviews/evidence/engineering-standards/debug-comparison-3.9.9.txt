@@ -1,0 +1,11 @@
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Packages: +1
++
+Progress: resolved 1, reused 0, downloaded 1, added 1, done
+[error] apps/api/src/modules/planning/planning.report.ts: TypeError: Do not know how to serialize a BigInt
+[error]     at JSON.stringify (<anonymous>)
+[error]     at stringify5 (file://<user>/Library/Caches/pnpm/dlx/e8b7c06427d3b04754e2906f17c80f11d9e797d61ef141fc3b943548ea572a47/1a275d5ad33-ff1c/node_modules/.pnpm/prettier@3.9.9/node_modules/prettier/internal/legacy-cli.mjs:6478:38)
+[error]     at format3 (file://<user>/Library/Caches/pnpm/dlx/e8b7c06427d3b04754e2906f17c80f11d9e797d61ef141fc3b943548ea572a47/1a275d5ad33-ff1c/node_modules/.pnpm/prettier@3.9.9/node_modules/prettier/internal/legacy-cli.mjs:6479:17)
+[error]     at async formatFiles (file://<user>/Library/Caches/pnpm/dlx/e8b7c06427d3b04754e2906f17c80f11d9e797d61ef141fc3b943548ea572a47/1a275d5ad33-ff1c/node_modules/.pnpm/prettier@3.9.9/node_modules/prettier/internal/legacy-cli.mjs:6661:18)
+[error]     at async main (file://<user>/Library/Caches/pnpm/dlx/e8b7c06427d3b04754e2906f17c80f11d9e797d61ef141fc3b943548ea572a47/1a275d5ad33-ff1c/node_modules/.pnpm/prettier@3.9.9/node_modules/prettier/internal/legacy-cli.mjs:7050:5)
+[error]     at async Module.run (file://<user>/Library/Caches/pnpm/dlx/e8b7c06427d3b04754e2906f17c80f11d9e797d61ef141fc3b943548ea572a47/1a275d5ad33-ff1c/node_modules/.pnpm/prettier@3.9.9/node_modules/prettier/internal/legacy-cli.mjs:6993:5)

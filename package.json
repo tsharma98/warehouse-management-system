@@ -22,7 +22,9 @@
     "demo:setup": "pnpm --filter @wms/api demo:setup",
     "demo:walkthrough": "pnpm --filter @wms/api demo:walkthrough",
     "smoke": "pnpm --filter @wms/api smoke",
-    "test:image": "bash infra/image-rehearsal.sh"
+    "test:image": "bash infra/image-rehearsal.sh",
+    "format": "prettier --write .prettierrc.json package.json docs/ENGINEERING_STANDARDS.md docs/BACKEND_REFACTOR_REVIEW_CHECKLIST.md docs/BACKEND_REGRESSION_GAPS.md",
+    "format:check": "prettier --check .prettierrc.json package.json docs/ENGINEERING_STANDARDS.md docs/BACKEND_REFACTOR_REVIEW_CHECKLIST.md docs/BACKEND_REGRESSION_GAPS.md"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -31,6 +33,7 @@
     "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.15.0",
+    "prettier": "3.10.3",
     "typescript": "6.0.3",
     "typescript-eslint": "8.75.0"
   }

@@ -1,0 +1,16 @@
+
+> wms@ test:integration <worktree>
+> pnpm --filter @wms/api test:integration
+
+
+> @wms/api@0.0.0 test:integration <worktree>/apps/api
+> vitest run -c vitest.integration.config.ts
+
+
+ RUN  v5.1.2 <worktree>/apps/api
+
+
+ Test Files  22 passed (22)
+      Tests  334 passed (334)
+   Start at  00:02:14
+   Duration  172.97s (tests 96%, import 4%)

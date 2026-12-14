@@ -412,3 +412,21 @@ Node 24.24.0, pnpm 10.34.10, PostgreSQL 17.12. New disposable container `wms-frv
 | Frozen inventory/catalog/migration/policy comparison from `d31d281`; preserved original review/evidence comparison; whitespace checks | Pass; original failure history unchanged. First staged whitespace check found one extra blank line at EOF in the extracted seed-input file; removed before final check/commit |
 
 Safety tests cover invalid runtime/migration inputs in initialization/reset/keep, both targets' existing users/sessions/schema marker unchanged, actual connected database mismatch, failure of the second connection, a real existing non-demo target, valid keep and isolated reset/seed. Pagination covers 0/1/200/205 rows and deterministic tied timestamps, filtered totals/held/cancelling/literal code search, invalid/repeated inputs, warehouse/worker/foreign access, older detail access and a read-only consistent snapshot across a concurrent insertion. The former R11 assertion expecting defective truncation is removed. No new hosted, CI, load, scanner or non-Chromium claim. No FA-09 optimization or policy change; D-036's inherited fail-closed tests pass. Manager pagination controls remain a product-UX integration obligation and require validation after integration.
+
+### ENGINEERING-STANDARDS — tooling and coverage review (2026-12-14–15 IST)
+
+`codex/engineering-standards` from `b3b0119`, separate worktree; no application/test/migration changes. Node 24.24.0, pnpm 10.34.10, PostgreSQL 17.12. New disposable container `wms-engineering-standards-codex-pg` (55509); browser 33509; owned `engineering_standards_test` / `engineering_standards_e2e` and fresh isolation/sentinel `*_test_demo` fixtures only.
+
+| Executed | Actual result |
+|---|---|
+| Frozen offline dependency installation; bounded format/check scripts | Pass; sole added dependency Prettier 3.10.3 |
+| Lint; typecheck; production build | Pass; existing bundle-size warning |
+| `pnpm test` | **178 passed** (61 contracts, 81 API, 36 web) |
+| First integration run | **304 passed, 30 skipped, one suite setup failure**: missing demo-safety fixture URLs in the new local environment |
+| Full integration after creating/configuring fresh fixture databases | **334 passed**, 22 files, 172.97 s; no test edits/skips/retry weakening |
+| Production browser suite | **23 passed**, 1.0 min |
+| Five formatted in-memory backend/contract/web/JS copies through ESLint | All stable on second format; zero lint errors/warnings; no production writes |
+| Negative formatter/control and exact BigInt formatting/syntax probes | Pass |
+| Extra optional Prettier debug check | **Failed (exit 2)** on planning BigInt AST serialization; regular formatting/checking works. An isolated 3.9.9 comparison failed identically; retained exact 3.10.3 pin and documented limitation |
+
+[Handoff and raw evidence](ENGINEERING_STANDARDS_HANDOFF.md). Existing test guarantees and conditional refactor gaps are mapped in [BACKEND_REGRESSION_GAPS](BACKEND_REGRESSION_GAPS.md); the standards task adds no business regression implementation. No CI/hosted/image/provisioning-simulation/hardware or independent-refactor acceptance claim. PRODUCT-UX review branch/report preserved separately.

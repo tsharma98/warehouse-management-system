@@ -1,0 +1,11 @@
+# Generated output, local validation, and historical evidence stay untouched.
+**/node_modules/**
+**/dist/**
+**/coverage/**
+.local/**
+test-results/**
+playwright-report/**
+pnpm-lock.yaml
+# Accepted migrations and historical review records are not formatting targets.
+apps/api/migrations/**
+docs/reviews/**

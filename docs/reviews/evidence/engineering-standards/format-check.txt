@@ -1,0 +1,6 @@
+
+> wms@ format:check <worktree>
+> prettier --check .prettierrc.json package.json docs/ENGINEERING_STANDARDS.md docs/BACKEND_REFACTOR_REVIEW_CHECKLIST.md docs/BACKEND_REGRESSION_GAPS.md
+
+Checking formatting...
+All matched files use Prettier code style!
