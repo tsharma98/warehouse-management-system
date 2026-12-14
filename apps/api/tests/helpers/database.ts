@@ -26,6 +26,8 @@ const DATA_TABLES = [
   'wms.inventory_movements',
   'wms.exceptions',
   'wms.tasks',
+  'wms.inbound_lines',
+  'wms.inbound_orders',
   'wms.commitments',
   'wms.inventory_balances',
   'wms.lots',

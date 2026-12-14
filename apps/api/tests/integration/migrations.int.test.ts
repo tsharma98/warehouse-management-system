@@ -30,6 +30,8 @@ describe('migrations', () => {
         'audit_events',
         'commitments',
         'exceptions',
+        'inbound_lines',
+        'inbound_orders',
         'inventory_balances',
         'inventory_movements',
         'locations',
@@ -50,9 +52,30 @@ describe('migrations', () => {
     );
   });
 
+  /**
+   * Undoes migrations, newest first, through the named one, and returns the names undone. Later
+   * slices add migrations after INV-CORE, so revert tests name their target instead of assuming
+   * it is the last migration applied.
+   */
+  async function revertThrough(name: string): Promise<string[]> {
+    const reverted: string[] = [];
+    for (;;) {
+      const [last] = await owner.query<{ name: string }[]>(`SELECT name FROM wms.migrations ORDER BY timestamp DESC, id DESC LIMIT 1`);
+      if (!last) throw new Error(`${name} is not applied`);
+      await owner.undoLastMigration({ transaction: 'all' });
+      reverted.push(last.name);
+      if (last.name === name) return reverted;
+    }
+  }
+  /** The migration names from `name` onwards, in apply order. */
+  const namesFrom = (name: string) => {
+    const names = MIGRATIONS.map((Migration) => new Migration().name);
+    return names.slice(names.indexOf(name));
+  };
+
   it('revert the inventory core cleanly, keep foundation data, and re-apply it', async () => {
     await owner.query(`INSERT INTO wms.warehouses (code, name, timezone) VALUES ('UPGRADE', 'Existing warehouse', 'UTC')`);
-    await owner.undoLastMigration({ transaction: 'all' });
+    expect(await revertThrough('InventoryCore1797292800000')).toEqual(namesFrom('InventoryCore1797292800000').reverse());
     const [tables] = await owner.query<{ n: number }[]>(
       `SELECT count(*)::int AS n FROM pg_tables WHERE schemaname = 'wms' AND tablename = ANY($1)`,
       [['zones', 'locations', 'skus', 'sku_identifiers', 'lots', 'inventory_balances', 'commitments', 'tasks', 'exceptions', 'inventory_movements']],
@@ -64,7 +87,26 @@ describe('migrations', () => {
     );
     expect(functions?.n).toBe(0);
 
-    expect(await runMigrations(owner)).toEqual(['InventoryCore1797292800000']);
+    expect(await runMigrations(owner)).toEqual(namesFrom('InventoryCore1797292800000'));
+    expect(await owner.query(`SELECT code FROM wms.warehouses WHERE code = 'UPGRADE'`)).toEqual([{ code: 'UPGRADE' }]);
+    await owner.query(`DELETE FROM wms.warehouses WHERE code = 'UPGRADE'`);
+  });
+
+  it('revert inbound cleanly (tables, guard, task/exception columns), keep inventory data, and re-apply it', async () => {
+    await owner.query(`INSERT INTO wms.warehouses (code, name, timezone) VALUES ('UPGRADE', 'Existing warehouse', 'UTC')`);
+    expect(await revertThrough('Inbound1797379200000')).toEqual(namesFrom('Inbound1797379200000').reverse());
+    const [left] = await owner.query<{ tables: number; columns: number; functions: number }[]>(
+      `SELECT (SELECT count(*)::int FROM pg_tables WHERE schemaname = 'wms' AND tablename IN ('inbound_orders', 'inbound_lines')) AS tables,
+              (SELECT count(*)::int FROM information_schema.columns
+                WHERE table_schema = 'wms' AND column_name IN ('inbound_line_id', 'inbound_order_id')
+                  AND table_name IN ('tasks', 'exceptions')) AS columns,
+              (SELECT count(*)::int FROM pg_proc WHERE pronamespace = 'wms'::regnamespace AND proname = 'guard_inbound') AS functions`,
+    );
+    expect(left).toEqual({ tables: 0, columns: 0, functions: 0 });
+    // lots.inbound_line_id belongs to INV-CORE and stays (its foreign key is the inbound addition).
+    expect(await owner.query(`SELECT 1 FROM information_schema.columns WHERE table_schema = 'wms' AND table_name = 'lots' AND column_name = 'inbound_line_id'`)).toHaveLength(1);
+
+    expect(await runMigrations(owner)).toEqual(namesFrom('Inbound1797379200000'));
     expect(await owner.query(`SELECT code FROM wms.warehouses WHERE code = 'UPGRADE'`)).toEqual([{ code: 'UPGRADE' }]);
     await owner.query(`DELETE FROM wms.warehouses WHERE code = 'UPGRADE'`);
   });
@@ -87,6 +129,9 @@ describe('migrations', () => {
       audit_events: 'SELECT,INSERT',
       commitments: 'SELECT,INSERT,UPDATE',
       exceptions: 'SELECT,INSERT,UPDATE',
+      // Inbound rows are never deleted; a trigger guards identity and monotonic counters.
+      inbound_lines: 'SELECT,INSERT,UPDATE',
+      inbound_orders: 'SELECT,INSERT,UPDATE',
       // Balances change only through ledger movements (D-034): the runtime cannot UPDATE them.
       inventory_balances: 'SELECT,INSERT',
       inventory_movements: 'SELECT,INSERT',

@@ -2,6 +2,8 @@ export * from './auth.js';
 export * from './catalog.js';
 export * from './common.js';
 export * from './errors.js';
+export * from './inbound.js';
 export * from './inventory.js';
 export * from './operations.js';
 export * from './system.js';
+export * from './tasks.js';

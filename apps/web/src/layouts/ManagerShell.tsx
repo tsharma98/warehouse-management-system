@@ -4,18 +4,29 @@ import { Link, NavLink, Route, Routes } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { ShellContext } from '@/features/auth/RequireRole';
+import { InboundOrderCreatePage } from '@/features/inbound/InboundOrderCreatePage';
+import { InboundOrderPage } from '@/features/inbound/InboundOrderPage';
+import { InboundOrdersPage } from '@/features/inbound/InboundOrdersPage';
 import { InventoryPage } from '@/features/inventory/InventoryPage';
 import { LocationEditorPage } from '@/features/setup/LocationEditorPage';
 import { LocationsPage } from '@/features/setup/LocationsPage';
 import { SkuEditorPage } from '@/features/setup/SkuEditorPage';
 import { SkusPage } from '@/features/setup/SkusPage';
 import { ZonesPage } from '@/features/setup/ZonesPage';
+import { ExceptionsPage } from '@/features/tasks/ExceptionsPage';
+import { TaskQueue } from '@/features/tasks/TaskQueue';
+import { TasksPage } from '@/features/tasks/TasksPage';
+import { TaskWorkRoute } from '@/features/tasks/TaskWork';
 import { apiRequest } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { SignOutButton } from './SignOutButton';
 
 const NAV = [
   { to: '/manager', label: 'Overview', end: true },
+  { to: '/manager/inbound', label: 'Inbound', end: false },
+  { to: '/manager/tasks', label: 'Tasks', end: false },
+  { to: '/manager/exceptions', label: 'Exceptions', end: false },
+  { to: '/manager/my-tasks', label: 'My tasks', end: false },
   { to: '/manager/inventory', label: 'Inventory', end: false },
   { to: '/manager/setup/locations', label: 'Locations', end: false },
   { to: '/manager/setup/skus', label: 'SKUs', end: false },
@@ -77,6 +88,28 @@ export function ManagerShell({ me, membership }: ShellContext) {
         <main className="min-w-0 flex-1 p-6">
           <Routes>
             <Route index element={<Overview warehouse={warehouse} />} />
+            <Route path="inbound" element={<InboundOrdersPage warehouseId={warehouseId} />} />
+            <Route path="inbound/new" element={<InboundOrderCreatePage warehouseId={warehouseId} />} />
+            <Route path="inbound/:orderId" element={<InboundOrderPage warehouseId={warehouseId} timezone={warehouse.data?.timezone} />} />
+            <Route path="tasks" element={<TasksPage warehouseId={warehouseId} />} />
+            <Route path="exceptions" element={<ExceptionsPage warehouseId={warehouseId} timezone={warehouse.data?.timezone} />} />
+            <Route
+              path="my-tasks"
+              element={
+                <div className="max-w-md space-y-4">
+                  <h1 className="text-2xl font-semibold tracking-tight">My tasks</h1>
+                  <TaskQueue warehouseId={warehouseId} basePath="/manager/my-tasks" />
+                </div>
+              }
+            />
+            <Route
+              path="my-tasks/tasks/:taskId"
+              element={
+                <div className="max-w-md">
+                  <TaskWorkRoute warehouseId={warehouseId} userId={me.user.id} backTo="/manager/my-tasks" />
+                </div>
+              }
+            />
             <Route path="inventory" element={<InventoryPage warehouseId={warehouseId} timezone={warehouse.data?.timezone} />} />
             <Route path="setup/zones" element={<ZonesPage warehouseId={warehouseId} />} />
             <Route path="setup/locations" element={<LocationsPage warehouseId={warehouseId} />} />
@@ -135,6 +168,9 @@ function Overview({ warehouse }: { warehouse: ReturnType<typeof useWarehouse> })
       </Card>
       <div className="flex flex-wrap gap-2">
         <Button asChild variant="outline">
+          <Link to="/manager/inbound">Inbound</Link>
+        </Button>
+        <Button asChild variant="outline">
           <Link to="/manager/inventory">View inventory</Link>
         </Button>
         <Button asChild variant="outline">
@@ -144,7 +180,7 @@ function Overview({ warehouse }: { warehouse: ReturnType<typeof useWarehouse> })
           <Link to="/manager/setup/skus">Set up SKUs</Link>
         </Button>
       </div>
-      <p className="max-w-xl text-sm text-muted-foreground">Inbound, outbound, tasks, exceptions, planning and audit are not available yet.</p>
+      <p className="max-w-xl text-sm text-muted-foreground">Outbound, planning and audit are not available yet.</p>
     </div>
   );
 }

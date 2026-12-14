@@ -26,3 +26,8 @@ export function seededAccount(role: 'manager' | 'worker'): { username: string; p
   if (!password) throw new Error(`${prefix}_PASSWORD is required for end-to-end tests.`);
   return { username: process.env[`${prefix}_USERNAME`] || role, password };
 }
+
+/** Origin of the E2E server: port E2E_PORT (default 3100), so separate worktrees can run side by side. */
+export function e2eOrigin(): string {
+  return `http://localhost:${process.env.E2E_PORT || '3100'}`;
+}

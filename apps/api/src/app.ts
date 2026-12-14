@@ -10,9 +10,12 @@ import { createAuthService } from './modules/auth/auth.service.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { catalogRouter } from './modules/catalog/catalog.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { inboundConfirmHandlers } from './modules/inbound/inbound.confirm.js';
+import { inboundRouter } from './modules/inbound/inbound.routes.js';
 import { inventoryRouter } from './modules/inventory/inventory.routes.js';
 import { operationsRouter } from './modules/operations/operations.routes.js';
 import { createCommandRunner } from './modules/operations/run-command.js';
+import { tasksRouter } from './modules/tasks/tasks.routes.js';
 import { warehouseRouter } from './modules/warehouse/warehouse.routes.js';
 import { errorHandler, notFoundHandler } from './plugins/errors.js';
 import { requireSameOrigin } from './plugins/origin-check.js';
@@ -57,6 +60,8 @@ export function createApp({ config, dataSource, clock = systemClock }: AppDepend
   api.use('/v1/warehouses/:warehouseId/operations', operationsRouter(dataSource, auth, cookieName));
   api.use('/v1/warehouses/:warehouseId', catalogRouter(dataSource, auth, cookieName, runner));
   api.use('/v1/warehouses/:warehouseId', inventoryRouter(dataSource, auth, cookieName, clock));
+  api.use('/v1/warehouses/:warehouseId', inboundRouter(dataSource, auth, cookieName, runner, clock));
+  api.use('/v1/warehouses/:warehouseId', tasksRouter(dataSource, auth, cookieName, runner, inboundConfirmHandlers));
   api.use(notFoundHandler);
   app.use('/api', api);
 
