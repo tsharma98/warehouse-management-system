@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-12-14 · Target Dec 15 · Deadline Dec 16_
+_Last updated: 2026-12-15 · Target Dec 15 · Deadline Dec 16_
 
 | Area | State |
 |---|---|
@@ -17,7 +17,7 @@ _Last updated: 2026-12-14 · Target Dec 15 · Deadline Dec 16_
 | FINAL-REVIEW | Codex review of `45daa6e` on isolated `codex/final-review`: **FAIL**, pre-submission corrections required. FA-01/04/08 and exercised remediation paths pass; demo runtime/reset URL mismatch can populate a non-demo DB (Claude change). New 205-order probe confirms pre-existing Codex list truncation. [Verdict](reviews/FINAL_ACCEPTANCE_REVALIDATION_CODEX.md), [engineering assessment/plan](reviews/FINAL_ENGINEERING_QUALITY_CODEX.md), [actual runs](reviews/evidence/FINAL_REVIEW_EXECUTION.md). Candidate 270 integration cases pass, 12 final review probes pass, 158 unit pass; first browser run 20/1, focused repeats 3/3, final complete run 23/23 including 2 new probes. Image rehearsal passes. No production changes; earlier Codex code assessed here is not independently accepted |
 | FRV remediation | Owner authorized targeted production fixes on the same worktree after preserved `d31d281`. Paired/connected demo guards and read-only keep; order pagination/filters/metadata; response/render-synchronized browser refresh with a delayed-reply regression; useful probes promoted to durable tests. **Author validation complete; independent acceptance pending.** Exact frontend contract and remaining pagination UI obligation: [handoff](FINAL_REVIEW_REMEDIATION_HANDOFF.md). No OrdersPage redesign, frozen inventory/policy/FA-09 change, push or merge |
 | PRODUCT-UX | Claude Code candidate `8d80cc0`, from `45daa6e`, local only. Codex independent source review: **FAIL**, UX-01–03 require correction ([report](reviews/PRODUCT_UX_REVIEW_CODEX.md), evidence commit `277ec3f`). 179 unit, 270 integration, 27 browser tests pass; eight focused probes reproduce safety/presentation gaps and verify controls, plus one accessibility probe. D-038 approval recommended to wait for corrections. Claude's concurrent release integration is outside this source verdict. [Review continuation](reviews/PRODUCT_UX_REVIEW_CODEX_HANDOFF.md) · [Author handoff](PRODUCT_UX_HANDOFF.md) |
-| **RELEASE-INTEGRATION** | Claude Code, `claude/release-integration`, local only. Merges `b3b0119` and `8d80cc0`, adds order paging, filters and search to the redesigned screen, reviews Codex's remediation (**PASS**, one Low defect fixed) and makes the deadlock test deterministic. Results and open points: [handoff](RELEASE_INTEGRATION_HANDOFF.md) |
+| **RELEASE-INTEGRATION** | Claude Code, `claude/release-integration`. Contains every open pull request (#4–#7), `b3b0119`, `8d80cc0` and Codex's UX review. Adds order paging to the redesigned screen, corrects UX-01–04, reviews Codex's remediation (**PASS**, one Low defect fixed) and makes the deadlock test deterministic. **Locally validated; Codex's revalidation of the corrections is pending.** Results and open points: [handoff](RELEASE_INTEGRATION_HANDOFF.md) |
 | INBOUND | Pinned `b19e525` (PR #5), locally merged into Milestone B; independent review pending. [Slice handoff](INBOUND_CONTRACTS.md) |
 | RESERVE-ADJUST | Pinned `4cd8c85` (PR #4), locally merged after INBOUND; independent review pending. [Slice handoff](RESERVE_ADJUST_CONTRACTS.md) |
 | Milestone B integration | `codex/milestone-b-integration`: merge commits `1595de3`, `318ccb6`; 145 unit, 210 PostgreSQL integration, 13 browser tests pass. Seven production-handler cross-slice scenarios pass. Owner authorized local final commit and continuation on 2026-12-14; committed tree is the Milestone B acceptance candidate. No push or GitHub merge. [Evidence/handoff](MILESTONE_B_INTEGRATION.md) |
@@ -100,10 +100,11 @@ INV-CORE ([task](handoffs/INV_CORE_PROMPT.md)), Claude Code, committed with owne
 INBOUND takeover (2026-12-14): preserved Claude's migration, API, contracts, manager/worker screens, scan fields and existing tests. Completed source freeze/blocked-source checks, source-linked task discrepancies and persistent worker unexpected-intake recovery. Added six adjustment-compatibility regressions and extended the browser flow. No new policy/architecture decision or frozen-primitive edits; see [handoff](INBOUND_CONTRACTS.md) for API, evidence and limits.
 
 ## Next actions
-1. Independent review of the integrated candidate, above all the order paging screen and the redesigned interface. The FRV remediation itself is reviewed ([report](reviews/RELEASE_INTEGRATION_REVIEW_CLAUDE.md)). Codex's review of PRODUCT-UX was still running, with no recorded findings, when this candidate was made.
-2. Owner: publish the branch, open the pull request and wait for CI. Steps: [RELEASE_INTEGRATION_HANDOFF](RELEASE_INTEGRATION_HANDOFF.md).
+1. Codex: revalidate the corrections of UX-01–04 and the order paging screen on the integrated candidate. Scope: [RELEASE_INTEGRATION_HANDOFF](RELEASE_INTEGRATION_HANDOFF.md).
+2. Owner: review and merge the one consolidated pull request after CI and that revalidation, then close #4–#7 as superseded. No new development branches until then.
 3. Owner: decide D-037 and D-038, and answer D-036 and the other questions in [FINAL_HANDOFF](FINAL_HANDOFF.md).
 4. Hosted deployment and smoke test ([DEPLOYMENT](DEPLOYMENT.md)).
+5. Afterwards: backend clean-up in small, independently validated steps from the merged `main`, based on [the engineering assessment](reviews/FINAL_ENGINEERING_QUALITY_CODEX.md). Postponed by the owner on 2026-12-15; not started.
 
 ## Risks / blockers
 - **Hosted environment blocked**: no Railway/Supabase credentials or authorization; nothing deployed or created; steps are in [DEPLOYMENT](DEPLOYMENT.md). Supabase PG major (docs indicate 17), CA/TLS handling, pooler behaviour, Data API exposure, Railway proxy hops and costs unverified. Local Docker is the fallback.

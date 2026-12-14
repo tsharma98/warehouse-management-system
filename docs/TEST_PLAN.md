@@ -446,3 +446,33 @@ Exact source `8d80cc05962ab1ad80d026e5b2915a18fd47e05f`, baseline `45daa6e`, bra
 | Additional accessibility probe | **1 passed**: keyboard tabs work but Inventory panel label targets are missing |
 
 Probe passes reproduce observed defects; they are not acceptance passes. First sandboxed integration attempt was blocked by EPERM before running tests. Review-probe setup initially had a relative config-path error and an incorrect fixture endpoint, corrected before the recorded final runs. Lint rejected the temporary TypeScript probes outside the project's tsconfig; these were archived as text and lint rerun without them. Full logs, source and screenshots: [independent report](reviews/PRODUCT_UX_REVIEW_CODEX.md). Verdict **FAIL**, UX-01–03 required; D-038 approval deferred recommendation. Integration with `b3b0119`, order pagination, hosted/CI/image/provisioning, hardware and screen-reader validation are not covered.
+
+### RELEASE-INTEGRATION — combined validation (2026-12-15)
+
+Claude Code, branch `claude/release-integration`, code `33ef0d0`. Node 24.24.0, pnpm 10.34.10, PostgreSQL 17.12 in the dedicated container `wms-release-integration-pg` (loopback 55497), ports 33700–33702. The author ran these checks; they are not independent acceptance.
+
+| Executed on `33ef0d0` | Actual result |
+|---|---|
+| `pnpm install --frozen-lockfile`, `lint`, `typecheck`, `build` | Pass |
+| `pnpm test` | **210 passed** (61 contracts, 82 API, 67 web) |
+| `pnpm test:integration` | **335 passed**, 22 files, 140 s |
+| `pnpm test:e2e` | **43 passed**, 1.1 min |
+| `pnpm test:provisioning` | **100 checks passed** (simulation) |
+| `pnpm test:image` | Pass |
+| `pnpm demo`, `pnpm demo:walkthrough` | Every check passed |
+| Login in Chromium with the configured `.env` accounts | Manager and worker reach their workspace, no page errors |
+
+**Earlier runs and failures**
+
+| Code | Result | Cause |
+|---|---|---|
+| `eb1d106` | 335 integration, provisioning and image passed. **Browser: 30 passed, 1 failed** (`reserve-adjust`) | The new order search was labelled "Search order code". The test's "Order code" also matched it and filled the wrong field while the list was still on screen. The search is now labelled "Search orders" |
+| Order paging, before commit | 2 browser tests failed | One real defect: two quick filter changes lost the first. One old assertion about the "On hold" tab. Both corrected |
+| First provisioning attempt | The test database stopped with an I/O error | Probably a full disk; Codex recorded one on this machine at the same time. Passed after the container was recreated |
+
+**New tests**
+- `order-pagination.spec.ts` (2): 205 orders created through the API. Every order is reachable by page, filter and link, including the oldest cancelling and held ones.
+- `pending-recovery.spec.ts` (12): based on Codex's reproducers. The server commits, then the answer is dropped. Five units stay five after staying on the page, navigation and reload. Removal, identification, a second tab, orders in both directions and the order list are covered. Cancellation is checked with lost and with returned goods.
+- `command-kernel.int.test.ts`: the deadlock test is now two tests with a fixed victim. They passed 25 of 25 repeats on an idle machine and 15 of 15 under CPU load. Removing the production mapping makes the test fail, as it should. The old version failed in 2 of 8 full runs on `claude/product-ux`; that record stands.
+
+**Not run:** hosted checks, scanner hardware, screen readers, other browsers, load. CI runs after the branch is pushed; its result is on the pull request.

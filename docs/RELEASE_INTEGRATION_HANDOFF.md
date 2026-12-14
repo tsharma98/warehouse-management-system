@@ -1,0 +1,106 @@
+# Release integration handoff
+
+2026-12-15 · branch `claude/release-integration` · validated code `33ef0d0`; later commits change documentation only.
+
+**State: one complete release candidate, validated locally. It is not independently accepted yet.** Codex still has to check the corrections below. Nothing is merged to `main` or deployed.
+
+## Owner actions, in order
+
+1. **Wait for CI** on the consolidated pull request.
+2. **Let Codex revalidate** (scope below).
+3. **Try the demo:** `pnpm build && pnpm demo` ([guide](DEMO.md)).
+4. **Merge that one pull request.** Then close #4, #5, #6 and #7 as superseded; do not merge them separately.
+5. **Decide** D-037 (Dockerfile), D-038 (screen pattern, after step 2) and D-036. The other policy questions are in [FINAL_HANDOFF](FINAL_HANDOFF.md).
+6. **Deploy** with [DEPLOYMENT](DEPLOYMENT.md), or submit the local demo and say that hosting is untested.
+
+## What it contains
+
+Every open pull request is included in full: its last commit is an ancestor of this branch.
+
+| Source | Last commit |
+|---|---|
+| PR #4 `codex/reserve-adjust` | `4cd8c85` |
+| PR #5 `claude/inbound` | `b19e525` |
+| PR #6 `codex/plan-intel` | `2e0b7db` |
+| PR #7 `claude/final-acceptance` | `45daa6e` |
+| `codex/final-review` (no pull request) | `b3b0119` |
+| `claude/product-ux` (no pull request) | `8d80cc0` |
+| `codex/ux-review` (no pull request, documents only) | `991df71` |
+
+Check: `git merge-base --is-ancestor <commit> claude/release-integration`.
+
+## Commits made here
+
+| Commit | Change |
+|---|---|
+| `162cb86` | Merges the redesign with Codex's remediation |
+| `a50bc8b` | Order list: paging, status, hold and code search through the server |
+| `355305c` | Demo guard: connects to the port it checked, even when `PGPORT` is set (RI-01) |
+| `eb1d106` | Deadlock test: the victim is now fixed, not assumed. Production locking is unchanged |
+| `1d92e65` | Corrections for Codex's UX-01 to UX-04 |
+| `a1aab8e` | Review of Codex's remediation; hosting references corrected from D-016 to D-018 |
+| `33ef0d0` | Merges Codex's UX review and its evidence |
+
+**Changed code:** `apps/web` (orders, inbound, exceptions, outbound, overview, audit, shared command recovery), `apps/api/scripts` (demo guard), API test helpers and browser tests. The API source, contracts, migrations and dependencies are exactly those of `b3b0119`.
+
+**Merge conflicts:** `OverviewPage.tsx`, `outbound-recovery.spec.ts`, PROGRESS (twice), TEST_PLAN and AI_JOURNAL. Both sides were kept. Two journal entries were renumbered because both agents had used the same numbers. Git did not report two further clashes, found by testing: screens that relied on an unpaged order list, and a test that expected an old heading.
+
+## Review findings
+
+| Finding | Severity | State |
+|---|---|---|
+| FRV-01, 02, 03: demo isolation, browser refresh, order paging (Codex) | — | Fixed by Codex. [Reviewed by Claude Code: PASS](reviews/RELEASE_INTEGRATION_REVIEW_CLAUDE.md) |
+| UX-01: a lost answer could record the same goods twice ([report](reviews/PRODUCT_UX_REVIEW_CODEX.md)) | P1 | Corrected. **Codex must revalidate** |
+| UX-02: order header and list ignored an unresolved command | P2 | Corrected. **Codex must revalidate** |
+| UX-03: cancelled orders claimed that lost goods were returned | P2 | Corrected. **Codex must revalidate** |
+| UX-04: inventory tabs not linked to their panels | P3 | Corrected. **Codex must revalidate** |
+| RI-01: `PGPORT` could redirect the demo reset | Low | Fixed, unit test added |
+| RI-02: a NUL character in a list search returns 500 instead of 400 | Low | **Open.** Older code, manager only, changes nothing |
+| FA-09: reservation slows as order history grows | — | **Open.** Accepted limitation |
+
+How the UX corrections work:
+- **UX-01:** commands on inbound goods save their key and exact request before sending. There is one slot per manager and warehouse, because the same goods appear on the delivery and in the exception list. Until the command is settled, the manager can only retry it or check its status. This also holds after navigation, a reload and in a second tab.
+- **UX-02:** header, list and fulfilment actions of an order share one slot. In the list, an unresolved order links to its own page.
+- **UX-03:** the page states only that nothing was dispatched and that the order holds no stock.
+
+## Scope for Codex
+
+Review `git diff 8d80cc0..33ef0d0 -- apps tests`, except the parts written by Codex. In order of risk:
+1. `useCustodyCommand.ts`, `pending-command.ts`, `InboundOrderPage.tsx`, `ExceptionsPage.tsx` (UX-01).
+2. `OrderPage.tsx`, `OrdersPage.tsx`, `useOrderCommand.ts` (UX-02, UX-03 and order paging).
+3. `pending-recovery.spec.ts` and `order-pagination.spec.ts`: do they prove what they claim?
+4. The deadlock tests in `command-kernel.int.test.ts`.
+
+## Validation of `33ef0d0`
+
+| Check | Result |
+|---|---|
+| Frozen install, lint, typecheck, build | Pass |
+| Unit | 210 passed |
+| Integration, real PostgreSQL | 335 passed |
+| Browser | 43 passed |
+| Provisioning simulation | 100 checks passed |
+| Production image rehearsal | Passed |
+| Demo walkthrough | Passed |
+| Browser login with the configured manager and worker accounts | Both reach their workspace |
+
+Earlier failures and their causes are in [TEST_PLAN](TEST_PLAN.md) §8. Acceptance status: [matrix](P0_ACCEPTANCE_MATRIX.md).
+
+## Limits
+
+- **Order search covers order codes only**, and there is no combined "active" view. The redesign did both in the browser, on at most 200 orders. The API has no such filter, and no new API was in scope.
+- **Recovery slots are separate** for inbound goods, orders, adjustments and each worker task. A manager who loses an answer on a delivery could still report the same goods again through a receiving task assigned to them.
+- **Saved commands stay in one browser.** Another device or cleared browser data does not show them. Adjustments keep them only for the browser session.
+- Setup, planning, order editing and task controls rely on versions, unique codes or task states, not on a saved command.
+- The web bundle is about 670 kB (194 kB compressed); the build warns about it.
+- Not tested: hosted environments, scanner hardware, screen readers, browsers other than Chromium, load.
+- D-036 is open and fails closed. D-037 and D-038 are proposals.
+
+## Backend clean-up
+
+Postponed by the owner on 2026-12-15; not started. It begins from the merged `main`, in small steps, based on [the engineering assessment](reviews/FINAL_ENGINEERING_QUALITY_CODEX.md).
+
+## Resuming
+
+- Worktree `wms-release-integration`; its ignored `.env` holds local passwords.
+- Database container `wms-release-integration-pg`, loopback port 55497. Demo port 33701, browser tests 33700, image rehearsal 33702.

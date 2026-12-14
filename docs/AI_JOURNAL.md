@@ -361,3 +361,16 @@ _Numbered J-029 on `codex/ux-review`; renumbered here because J-029 and J-030 we
 - Result: **FAIL**. A changed/reloaded manager retry duplicated five unidentified units into ten; persisted order release did not lock header revalidation; a cancellation completed through physical loss falsely claimed a return. An optional inventory-tab labelling issue was also confirmed.
 - Validation: 179 unit, 270 integration and 27 browser tests passed; eight focused reproducers/control checks and one accessibility probe passed. Setup failures, host ENOSPC and coverage limits are recorded in [the review](reviews/PRODUCT_UX_REVIEW_CODEX.md) and TEST_PLAN. Concurrent release integration was not reviewed.
 - Lesson: an identical-payload drawer retry passing does not establish recovery across changed form state, page navigation or reload. Review evidence and recommendations are local; no policy approval or measured productivity claim.
+
+### J-032 — Release integration (2026-12-15)
+- Tool / model: Claude Code (Claude Opus 5.5), authorized by the owner to work alone for several hours, with local commits and later a push and one pull request.
+- Goal: Turn two parallel branches, one per agent, into one validated release candidate.
+- Approach: Merged the branches, connected the redesigned order list to Codex's paging API, reviewed Codex's remediation, and corrected the findings of Codex's parallel review of the redesign.
+- Result: [Handoff](RELEASE_INTEGRATION_HANDOFF.md). All local checks pass. Codex's revalidation is pending.
+- What was learned / corrected:
+  - Each agent found a real defect in the other's work that its author's tests had missed: Codex found duplicate goods after a lost answer, and Claude Code found a demo reset that `PGPORT` could redirect.
+  - A merge without conflicts was not a correct merge. Two clashes showed up only when the tests ran.
+  - The redesign's own test for lost answers passed because it repeated the identical form. It proved less than its name claimed.
+  - A failing browser test looked random, but the page snapshot showed the cause: a label I had added matched two fields.
+- Validation: [TEST_PLAN.md](TEST_PLAN.md) §8.
+- Reflection: The agent that wrote the corrections also tested them, so an independent check is still needed.

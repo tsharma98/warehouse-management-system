@@ -2,13 +2,13 @@
 
 An end-to-end Warehouse Management System (WMS), built as an engineering assessment.
 
-> **Status (2026-12-14):** local P0 evidence is in the [matrix](docs/P0_ACCEPTANCE_MATRIX.md). The acknowledged final-review findings have a targeted [remediation checkpoint](docs/FINAL_REVIEW_REMEDIATION_HANDOFF.md); independent acceptance and manager pagination UI integration remain pending. Nothing is deployed.
+> **Status (2026-12-15):** one integrated release candidate, validated locally ([handoff](docs/RELEASE_INTEGRATION_HANDOFF.md), [acceptance matrix](docs/P0_ACCEPTANCE_MATRIX.md)). Independent revalidation of the last corrections is pending. Nothing is deployed.
 
 ## What it does
 **Managers** (desktop) set up zones, locations and products, plan deliveries and orders, assign work, resolve exceptions and see forecasts, staffing, cost estimates and advice. **Workers** (phone) follow a task queue and confirm each step by scanning or typing.
 
 - **Inbound:** expected deliveries, partial receipts, inspection (accept, hold, reject) and directed storage by temperature, hazard, capacity and weight rules.
-- **Outbound:** complete-order reservation by earliest expiry, then pick, pack, stage and dispatch. Cancelled goods must be scanned back before they are available again.
+- **Outbound:** complete-order reservation by earliest expiry, then pick, pack, stage and dispatch. Goods picked for a cancelled order must be scanned back before they are available again.
 - **Stock you can explain:** quantities change only through recorded movements, each with a person, time and reason.
 - **Safe under pressure:** simultaneous requests cannot oversell stock or space, and a repeated request is applied once.
 - **Planning:** demand forecast, shortages, workforce gap, stock and loss values, and advice linked to the screen that fixes the problem.
@@ -23,7 +23,8 @@ Both the product and the evidence of how AI was used to learn an unfamiliar doma
 |---|---|
 | [AGENTS.md](AGENTS.md) / [CLAUDE.md](CLAUDE.md) | Instructions for AI agents |
 | [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md) | Objectives, deadline, deliverables |
-| [docs/FINAL_HANDOFF.md](docs/FINAL_HANDOFF.md) | Current state, open points and owner actions |
+| [docs/RELEASE_INTEGRATION_HANDOFF.md](docs/RELEASE_INTEGRATION_HANDOFF.md) | Current state, review findings, limits and owner actions |
+| [docs/FINAL_HANDOFF.md](docs/FINAL_HANDOFF.md) | Open policy questions and the earlier handoff |
 | [docs/DEMO.md](docs/DEMO.md) | Demo walkthrough |
 | [docs/P0_ACCEPTANCE_MATRIX.md](docs/P0_ACCEPTANCE_MATRIX.md) | P0 acceptance status, with evidence |
 | [docs/reviews/FINAL_ACCEPTANCE_REVIEW_CLAUDE.md](docs/reviews/FINAL_ACCEPTANCE_REVIEW_CLAUDE.md) / [remediation](docs/FINAL_ACCEPTANCE_REMEDIATION.md) | Final review and fixes |
@@ -108,5 +109,5 @@ Railway and Supabase are the approved targets. Nothing has been deployed. Follow
 - Damaged stock can leave only as a recorded loss, and restricted stock cannot be inspected back to available.
 - Only the assigned worker can acknowledge a cancellation stop.
 - Users and roles come from the seed. There is no user-management screen.
-- Selection lists show at most 200 entries, and the order list makes several queries per order. Reservation slows as order history grows. There are no performance targets in P0.
+- Selection lists show at most 200 entries (the order list itself is paged), and the order list makes several queries per order. Reservation slows as order history grows. There are no performance targets in P0.
 - Not tested: hosted environments, scanner hardware, browsers other than Chromium, and load.

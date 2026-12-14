@@ -459,6 +459,7 @@ The amendments D-010–D-012 supersede conflicting earlier scope exclusions only
 - **Status:** Proposed by Claude Code; owner approval required. No business rule, contract or dependency changes.
 - **Date:** 2026-12-14
 - **Context:** Forms, tables and recovery tools shared long pages, so the next step was hard to find.
-- **Decision:** Each order has its own page. Short commands open in a drawer, and destructive ones in a confirmation dialog, both on the browser's native `<dialog>`. The hook that holds the Idempotency-Key stays mounted outside the drawer, so closing it after a lost answer cannot create a second command (D-024). Icons are a small local set.
+- **Decision:** Each order has its own page. Short commands open in a drawer, and destructive ones in a confirmation dialog, both on the browser's native `<dialog>`. A command that changes goods or orders saves its Idempotency-Key and exact request before sending. If the answer is lost, the page offers only an exact retry or a status check and blocks other commands on the same goods or order, also after navigation or a reload (D-024). Icons are a small local set.
 - **Alternatives:** A component library and an icon package, which add dependencies for parts the browser already provides.
-- **Consequences:** New command forms should use `CommandDialog` and keep their command hook in the page.
+- **Consequences:** New command forms use `CommandDialog`. Where a repeat could count goods twice, use `usePendingCommand`; the in-memory `useCommand` is only for changes protected by a version, a unique code or a task state.
+- **Amended while still proposed (2026-12-15):** the first version claimed that a hook mounted outside the drawer was enough. Codex disproved that ([UX-01](reviews/PRODUCT_UX_REVIEW_CODEX.md)) and advises approval only after it has checked the corrections.

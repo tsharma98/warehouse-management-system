@@ -1,10 +1,8 @@
 # P0 acceptance matrix
 
-Later checkpoint: [FRV remediation](FINAL_REVIEW_REMEDIATION_HANDOFF.md) addresses the acknowledged review findings, with author-run validation and independent acceptance pending. FRV-03 backend pagination is available; manager pagination controls remain a product-UX integration obligation. The matrix below records the original candidate's historical evidence, not acceptance of the later fixes or future UI.
+Code verified: `33ef0d0` on `claude/release-integration`, 2026-12-15, on one local machine (macOS, Docker PostgreSQL 17.12, Chromium). Commands and results: [TEST_PLAN.md](TEST_PLAN.md) §8, RELEASE-INTEGRATION. The matrix was first filled in for `bb2dd36` (2026-12-14); the same tests ran again on this code.
 
-Code verified: `bb2dd36` on `claude/final-acceptance`, 2026-12-14, on one local machine (macOS, Docker PostgreSQL 17.12, Chromium). Commands and results: [TEST_PLAN.md](TEST_PLAN.md) §8, FINAL-ACCEPTANCE.
-
-**All 24 acceptance tests pass locally. None is independently accepted yet**, because the same agent wrote the last fixes and ran these checks. Hosted behaviour is not tested.
+**All 24 acceptance tests pass locally. The combined candidate is not independently accepted.** Codex's revalidation of `45daa6e` and its review of the redesign `8d80cc0` both ended in FAIL. Their required corrections are in this code, but the reviewer has not checked them. Hosted behaviour is not tested.
 
 Test files: `inventory-core`, `inbound`, `inbound-safety`, `reserve-adjust`, `outbound-recovery`, `milestone-b`, `planning`, `catalog`, `command-kernel` and `final-acceptance` are `apps/api/tests/integration/<name>.int.test.ts`. "E2E" is `tests/e2e/<name>.spec.ts` in Chromium. "Walkthrough" is `pnpm demo:walkthrough`, which checks quantities through the API.
 
@@ -49,14 +47,13 @@ Test files: `inventory-core`, `inbound`, `inbound-safety`, `reserve-adjust`, `ou
 | FR-008, 009 pick, pack, stage, dispatch | `outbound`, `tasks` | Met after fixes FA-02 and FA-03 |
 | FR-010 adjustments | `adjustments` | Met |
 | FR-011 cancellation and recovery | `recovery` | Met after fixes FA-01 and FA-04. Incomplete departure stays blocked (D-036) |
-| FR-012 manager and worker screens | `apps/web` | Met after fix FA-07. There is no screen or command to manage users; accounts come from the seed |
+| FR-012 manager and worker screens | `apps/web` | Met after fixes FA-07, FRV-03 (order paging) and UX-01–03. The redesign and these fixes still need independent revalidation. There is no screen or command to manage users; accounts come from the seed |
 | FR-019–022 forecast, labour, money, advice | `planning` | Met. Estimates, not accounting |
-| NFR-001–004 atomic, concurrent, idempotent, authorized | `operations`, `auth` | Met. Verified against real PostgreSQL with forced races |
+| NFR-001–004 atomic, concurrent, idempotent, authorized | `operations`, `auth`, `apps/web` | Met. Verified against real PostgreSQL with forced races. In the browser, lost answers are settled by exact retry (E2E `pending-recovery`, after fix UX-01) |
 | NFR-005 uncertain work stays accountable | `recovery`, `exceptions` | Met. D-036 fails closed |
 | NFR-006 reproducible setup and demo | `apps/api/scripts`, `infra` | Met locally. Hosted setup not tested |
 
 ## Not validated
 - Railway, Supabase, HTTPS and a real proxy.
-- GitHub Actions on this branch; it has not been pushed.
 - Barcode scanner hardware, browsers other than Chromium, and load.
 - D-036: the terminal outcome of an incomplete or identity-uncertain departure, which needs an owner decision.
