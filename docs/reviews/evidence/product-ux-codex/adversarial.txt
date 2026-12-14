@@ -1,0 +1,29 @@
+[WebServer] (node:56260) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:56272) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+{"level":"info","time":"2026-12-14T18:17:16.250Z","message":"no pending migrations","applied":[]}
+{"level":"info","time":"2026-12-14T18:17:16.935Z","message":"demo data seeded","warehouseCode":"UXREVIEW","users":[{"username":"uxreview-manager","role":"MANAGER"},{"username":"uxreview-worker","role":"WORKER"}]}
+
+Running 8 tests using 1 worker
+
+(node:56333) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"mode":"exact drawer retry","keys":["6a4b6445-e496-4988-9c51-ea1fdb00de21","6a4b6445-e496-4988-9c51-ea1fdb00de21"],"exceptionCount":1,"remaining":5}
+  ✓  1 [chromium] › .local/ux-review-probes.spec.ts:44:3 › manager unexpected intake after lost committed response: exact drawer retry (1.6s)
+{"mode":"changed description","keys":["7ee4ff6b-e8b8-4b4f-8f9e-d8681c34b3ee","26d0a657-59a9-4320-acd2-43214ff3b6d7"],"exceptionCount":2,"remaining":10}
+  ✓  2 [chromium] › .local/ux-review-probes.spec.ts:44:3 › manager unexpected intake after lost committed response: changed description (981ms)
+{"mode":"page navigation","keys":["c4629c9e-cf81-4f83-a697-15bcbf58a5db","b23680a7-db37-4c92-8ab7-1d27af0e88bc"],"exceptionCount":2,"remaining":10}
+  ✓  3 [chromium] › .local/ux-review-probes.spec.ts:44:3 › manager unexpected intake after lost committed response: page navigation (1.1s)
+{"mode":"page reload","keys":["0ec4cd32-41c3-4102-94ac-6e00b379f025","b03eef3d-cdaa-475a-8d2e-762dce68dae4"],"exceptionCount":2,"remaining":10}
+  ✓  4 [chromium] › .local/ux-review-probes.spec.ts:44:3 › manager unexpected intake after lost committed response: page reload (1.0s)
+{"conflictingRevalidationStatus":200,"result":{"operationId":"d0b8507e-bb9e-4b9f-96da-62e89ee815e1","idempotencyKey":"9681d3c4-472c-408c-9e4d-caa4d9a13a9e","command":"order.revalidate","target":"9bcd9bba-73b2-4a3d-b614-f15c8aa8aeed","outcome":"APPLIED","reason":null,"recordedAt":"2026-12-14T18:17:23.318Z","replayed":false,"result":{"id":"9bcd9bba-73b2-4a3d-b614-f15c8aa8aeed","code":"OBE56DD07","lines":[{"id":"d6c4d612-6931-4239-b9ca-8986149290c1","skuId":"b3d998be-0b9a-4c2c-823e-7da79d08892e","custody":0,"deficit":0,"skuCode":"SBE56DD07","storage":8,"quantity":8,"dispatched":0,"invalidBacking":0}],"version":4,"lifecycle":"RELEASED","demandDate":"2026-12-14","holdReason":null,"commitments":[{"d":0,"f":0,"h":0,"q":8,"r":0,"s":8,"id":"e97ea8ab-1fab-4e32-a6c2-5560ab282d97","lotId":"5a422b30-c02c-46c2-a5e7-3fbff928b0c5","orderLineId":"d6c4d612-6931-4239-b9ca-8986149290c1","sourceBalanceId":"1054de91-88cd-4396-8b9d-9e5318620065","replacesCommitmentId":null}]}}}
+  ✓  5 [chromium] › .local/ux-review-probes.spec.ts:93:1 › persisted release recovers across reload but a conflicting order command remains enabled (1.1s)
+{"stockScenario":{"skuId":"5dde234a-fdf8-4367-b835-875b9931e06e","skuCode":"S25779437","skuName":"Review 25779437","expiryTracked":false,"physical":77,"byCondition":{"PENDING_QC":0,"ACCEPTED":70,"QC_HOLD":0,"REJECTED":0,"DAMAGED":0,"RESTRICTED":7},"restricted":7,"eligible":70,"reserved":70,"reservedIneligible":0,"available":0,"fulfilmentCustody":0,"fulfilmentCustodyExpired":0,"deficit":10,"expired":0,"frozen":7},"unidentifiedUnits":76}
+  ✓  6 [chromium] › .local/ux-review-probes.spec.ts:132:1 › physical 100 reserved 80 loss 30 stays 70 reserved with deficit 10, plus restricted and unidentified custody (920ms)
+{"workerRetryKeys":["9252e06b-91d5-4b00-be95-408b156d4cdf","9252e06b-91d5-4b00-be95-408b156d4cdf"],"exactPayloadPreserved":true,"confirmed":4,"scanHeight":52}
+  ✓  7 [chromium] › .local/ux-review-probes.spec.ts:163:1 › worker pending confirmation survives queue navigation and mobile fields remain large (1.3s)
+{"cancelledLossOrder":"c2b61472-ffe1-47a5-a0e8-094319f43fba","lifecycle":"CANCELLED","recoveryMovements":0,"lost":8,"incorrectReturnClaimVisible":true}
+  ✓  8 [chromium] › .local/ux-review-probes.spec.ts:222:1 › cancelled order after verified picked-stock loss falsely claims every picked unit was returned (794ms)
+
+  8 passed (11.8s)

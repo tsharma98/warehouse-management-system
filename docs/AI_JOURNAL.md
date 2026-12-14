@@ -340,3 +340,10 @@ ChatGPT proposed architecture, owner revised Fastify/Drizzle to familiar Express
   - One browser test failed intermittently. The trace showed a correct 409: the test cancelled an order before its refresh had finished. The old test had the same gap. "Refresh order" now shows when it is busy, and the test waits for it.
 - Validation: [TEST_PLAN.md](TEST_PLAN.md) §8, including a failing integration test that was diagnosed but not changed.
 - Reflection: The same agent designed, implemented and judged the screens. User feedback and an independent review are still needed.
+
+### J-029 — Independent PRODUCT-UX release review (2026-12-14)
+- Tool / model: Codex (GPT-6); owner-authorized review-only branch `codex/ux-review`, exact Claude candidate `8d80cc0` against `45daa6e`.
+- Activity: read approved contracts and handoff; compared changed browser assertions; ran isolated unit/integration/production-browser checks and temporary fault-injection probes; inspected actual screenshots. No application implementation or other worktree changed.
+- Result: **FAIL**. A changed/reloaded manager retry duplicated five unidentified units into ten; persisted order release did not lock header revalidation; a cancellation completed through physical loss falsely claimed a return. An optional inventory-tab labelling issue was also confirmed.
+- Validation: 179 unit, 270 integration and 27 browser tests passed; eight focused reproducers/control checks and one accessibility probe passed. Setup failures, host ENOSPC and coverage limits are recorded in [the review](reviews/PRODUCT_UX_REVIEW_CODEX.md) and TEST_PLAN. Concurrent release integration was not reviewed.
+- Lesson: an identical-payload drawer retry passing does not establish recovery across changed form state, page navigation or reload. Review evidence and recommendations are local; no policy approval or measured productivity claim.

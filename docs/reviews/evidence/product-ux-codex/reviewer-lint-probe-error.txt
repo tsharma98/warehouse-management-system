@@ -1,0 +1,14 @@
+
+> wms@ lint /Users/tanishksharma/Documents/Buncha/wms-ux-review
+> eslint .
+
+
+/Users/tanishksharma/Documents/Buncha/wms-ux-review/.local/ux-review-probes.spec.ts
+  0:0  error  Parsing error: /Users/tanishksharma/Documents/Buncha/wms-ux-review/.local/ux-review-probes.spec.ts was not found by the project service. Consider either including it in the tsconfig.json or including it in allowDefaultProject
+
+/Users/tanishksharma/Documents/Buncha/wms-ux-review/.local/ux-review.config.ts
+  0:0  error  Parsing error: /Users/tanishksharma/Documents/Buncha/wms-ux-review/.local/ux-review.config.ts was not found by the project service. Consider either including it in the tsconfig.json or including it in allowDefaultProject
+
+✖ 2 problems (2 errors, 0 warnings)
+
+ ELIFECYCLE  Command failed with exit code 1.
