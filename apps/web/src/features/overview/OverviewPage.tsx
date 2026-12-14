@@ -41,7 +41,7 @@ export function OverviewPage({ warehouseId, warehouse }: { warehouseId: string; 
 
       <StatGrid>
         <Stat label="Open exceptions" to="/manager/exceptions" icon="alert" tone={attention(exceptions.data?.page.total)} value={figure(exceptions, exceptions.data?.page.total)} />
-        <Stat label="Orders on hold" to="/manager/orders?view=hold" icon="orders" tone={attention(orders.data?.held)} value={figure(orders, orders.data?.held)} note={orders.data ? `of ${orders.data.active} active orders` : undefined} />
+        <Stat label="Orders on hold" to="/manager/orders?held=true" icon="orders" tone={attention(orders.data?.held)} value={figure(orders, orders.data?.held)} note={orders.data ? `of ${orders.data.active} active orders` : undefined} />
         <Stat label="Tasks waiting for a manager" to="/manager/tasks?status=EXCEPTION" icon="tasks" tone={attention(waiting.data?.page.total)} value={figure(waiting, waiting.data?.page.total)} note={active.data ? `of ${active.data.page.total} active` : undefined} />
         <Stat label="Reserved units without stock" to="/manager/orders" icon="box" tone={totals?.deficit ? 'bad' : 'neutral'} value={figure(stock, totals?.deficit)} />
       </StatGrid>

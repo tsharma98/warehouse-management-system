@@ -71,8 +71,6 @@ export function useOutbound(warehouseId: string, orderId: string | undefined) {
   });
 }
 
-export const isActive = (order: Order): boolean => order.lifecycle !== 'CANCELLED' && order.lifecycle !== 'DISPATCHED';
-
 export function orderUnits(order: Pick<Order, 'lines'>) {
   const sum = (pick: (line: Order['lines'][number]) => number) => order.lines.reduce((total, line) => total + pick(line), 0);
   return {

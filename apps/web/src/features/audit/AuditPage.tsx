@@ -10,7 +10,7 @@ import { EmptyRow, Table, TBody, TD, TH, THead, TR } from '@/components/ui/table
 import { apiRequest } from '@/lib/api';
 import { humanize } from '@/lib/labels';
 import { useInboundOrders } from '../inbound/data';
-import { useOrders } from '../orders/data';
+import { useOrder, useOrders } from '../orders/data';
 import { queryString, useLocations, useSkus, useZones, warehouseKey, warehousePath } from '../setup/data';
 import { formatDateTime, useAssignees } from '../tasks/data';
 import { actionLabel, fieldChanges, recordName, type ChangeContext, type FieldChange } from './changes';
@@ -35,20 +35,23 @@ const ENTITY_LABELS: Record<string, string> = {
 const entityLabel = (type: string) => ENTITY_LABELS[type] ?? humanize(type);
 
 /** Codes for the ids inside audit records. Ids beyond these lists stay visible as short ids. */
-function useNames(warehouseId: string): ReadonlyMap<string, string> {
+function useNames(warehouseId: string, orderId: string | undefined): ReadonlyMap<string, string> {
   const skus = useSkus(warehouseId, ALL).data;
   const locations = useLocations(warehouseId, ALL).data;
   const zones = useZones(warehouseId).data;
   const people = useAssignees(warehouseId).data;
   const orders = useOrders(warehouseId, ALL).data;
   const inbound = useInboundOrders(warehouseId, ALL).data;
+  // The history of one order is reached from its page, so its code is shown however old it is.
+  const order = useOrder(warehouseId, orderId).data;
   return useMemo(
     () =>
       new Map([
         ...[skus, locations, zones, orders, inbound].flatMap((list) => (list?.items ?? []).map((item) => [item.id, item.code] as const)),
+        ...(order ? [[order.id, order.code] as const] : []),
         ...(people?.items ?? []).map((person) => [person.userId, person.displayName] as const),
       ]),
-    [skus, locations, zones, people, orders, inbound],
+    [skus, locations, zones, people, orders, inbound, order],
   );
 }
 
@@ -64,7 +67,7 @@ export function AuditPage({ warehouseId, timezone }: { warehouseId: string; time
     queryFn: () => apiRequest(`${warehousePath(warehouseId)}/audit${queryString(filters)}`, { schema: auditListSchema }),
     placeholderData: keepPreviousData,
   });
-  const context: ChangeContext = { names: useNames(warehouseId), timezone };
+  const context: ChangeContext = { names: useNames(warehouseId, entityType === 'order' && entityId ? entityId : undefined), timezone };
   const filter = (next: Record<string, string>) => {
     setSearch(next, { replace: true });
     setOffset(0);

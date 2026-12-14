@@ -101,7 +101,9 @@ test('a count on the overview opens the list of exactly those records', async ({
   await expect(page.getByLabel('Status', { exact: true })).toHaveValue('EXCEPTION');
   await page.goto('/manager');
   await page.getByRole('link', { name: 'Orders on hold' }).click();
-  await expect(page.getByRole('tab', { name: /^On hold/ })).toHaveAttribute('aria-selected', 'true');
+  // The exact records and totals are checked in order-pagination.spec.ts.
+  await expect(page).toHaveURL(/\/manager\/orders\?held=true$/);
+  await expect(page.getByLabel('Hold', { exact: true })).toHaveValue('true');
 });
 
 test('the audit trail shows the old and the new value, with the raw record on demand', async ({ page }) => {

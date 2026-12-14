@@ -1,47 +1,43 @@
 import { orderSchema, type Order } from '@wms/contracts';
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import { Icon } from '@/components/icons';
 import { Meter } from '@/components/meter';
-import { Badge, CodeLink, EmptyState, ErrorMessage, Loading, Notice, PageHeader, Toolbar } from '@/components/page';
+import { Badge, CodeLink, EmptyState, ErrorMessage, Loading, Notice, PageHeader, Pager, Toolbar } from '@/components/page';
 import { Tabs } from '@/components/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { NumTD, Table, TBody, TD, TH, THead, TR } from '@/components/ui/table';
 import { useCommand } from '@/lib/command';
 import { ORDER_LABELS, ORDER_TONES } from '@/lib/labels';
 import { warehouseKey, warehousePath } from '../setup/data';
-import { isActive, orderUnits, useOrders } from './data';
+import { orderUnits, useOrders } from './data';
+import { changeOrderFilters, lastPageOffset, MAX_ORDER_SEARCH, orderFilters, type OrderFilterChange } from './filters';
 
-const ORDER_LIST_LIMIT = 200;
-type View = 'active' | 'hold' | 'dispatched' | 'cancelled' | 'all';
+const LIFECYCLES = Object.entries(ORDER_LABELS) as [Order['lifecycle'], string][];
+const STATUS_TABS = [{ id: '', label: 'All' }, ...LIFECYCLES.map(([id, label]) => ({ id, label }))] as const;
 
-const VIEWS: { id: View; label: string; matches: (order: Order) => boolean }[] = [
-  { id: 'active', label: 'Active', matches: isActive },
-  { id: 'hold', label: 'On hold', matches: (order) => isActive(order) && order.holdReason !== null },
-  { id: 'dispatched', label: 'Dispatched', matches: (order) => order.lifecycle === 'DISPATCHED' },
-  { id: 'cancelled', label: 'Cancelled', matches: (order) => order.lifecycle === 'CANCELLED' },
-  { id: 'all', label: 'All', matches: () => true },
-];
-const isView = (value: string | null): value is View => VIEWS.some((view) => view.id === value);
-
-/** Customer orders with their allocation progress. One order opens on its own page. */
+/** Customer orders with their allocation progress, filtered and paged by the server. One order opens on its own page. */
 export function OrdersPage({ warehouseId }: { warehouseId: string }) {
   const [params, setParams] = useSearchParams();
-  const orders = useOrders(warehouseId, { limit: ORDER_LIST_LIMIT, offset: 0 });
+  const filters = orderFilters(params);
+  const orders = useOrders(warehouseId, filters);
   const allocate = useCommand(orderSchema, warehouseKey(warehouseId));
-  const [q, setQ] = useState('');
   const [result, setResult] = useState<Order | null>(null);
 
-  // Advice, tasks and exceptions link to an order as `?order=<id>`.
+  // Advice, tasks and exceptions link to an order as `?order=<id>`, whatever page it is on.
   const linked = params.get('order');
   if (linked) return <Navigate to={`/manager/orders/${linked}`} replace />;
 
-  const requested = params.get('view');
-  const view = isView(requested) ? requested : 'active';
-  const all = orders.data?.items ?? [];
-  const search = q.trim().toUpperCase();
-  const shown = all.filter((order) => VIEWS.find((item) => item.id === view)!.matches(order) && (!search || order.code.includes(search) || order.lines.some((line) => line.skuCode.includes(search))));
+  // The address holds the filters and the page, so coming back from an order returns to the same rows.
+  // Read it directly: the router renders a change slightly later, so `params` would drop the first of two quick changes.
+  const change = (next: OrderFilterChange) => setParams(changeOrderFilters(new URLSearchParams(window.location.search), next), { replace: true });
+  const filtered = Boolean(filters.lifecycle || filters.held !== undefined || filters.q);
+  const items = orders.data?.items ?? [];
+  const total = orders.data?.page.total ?? 0;
+  /** The rows of the previous page or filter stay visible until the new ones arrive. */
+  const loadingPage = orders.isPlaceholderData;
 
   return (
     <div className="space-y-5">
@@ -58,14 +54,14 @@ export function OrdersPage({ warehouseId }: { warehouseId: string }) {
         }
       />
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <Tabs
-          label="Order views"
-          value={view}
-          onChange={(next) => setParams(next === 'active' ? {} : { view: next }, { replace: true })}
-          items={VIEWS.map((item) => ({ id: item.id, label: item.label, count: orders.data ? all.filter(item.matches).length : undefined }))}
-        />
+        <Tabs label="Order status" value={filters.lifecycle ?? ''} onChange={(lifecycle) => change({ lifecycle })} items={STATUS_TABS} />
         <Toolbar label="Filter orders">
-          <Input aria-label="Search orders" placeholder="Search order or SKU code" className="sm:w-60" value={q} onChange={(e) => setQ(e.target.value)} />
+          <Select aria-label="Hold" className="sm:w-40" value={filters.held === undefined ? '' : String(filters.held)} onChange={(event) => change({ held: event.target.value })}>
+            <option value="">Held or not</option>
+            <option value="true">On hold</option>
+            <option value="false">Not on hold</option>
+          </Select>
+          <OrderSearch applied={filters.q ?? ''} onApply={(q) => change({ q })} />
         </Toolbar>
       </div>
       {allocate.error ? <ErrorMessage error={allocate.error} /> : null}
@@ -76,13 +72,27 @@ export function OrdersPage({ warehouseId }: { warehouseId: string }) {
       ) : null}
       {orders.isPending ? <Loading /> : null}
       {orders.isError ? <ErrorMessage error={orders.error} onRetry={() => void orders.refetch()} /> : null}
-      {orders.data && shown.length === 0 ? (
-        <EmptyState icon="orders" title={search ? 'No order matches the search' : view === 'hold' ? 'No order is on hold' : 'No orders here'}>
-          {view === 'active' && !search ? 'Create an order to reserve stock for it.' : undefined}
-        </EmptyState>
+      {orders.data && items.length === 0 ? (
+        total > 0 ? (
+          <EmptyState
+            icon="orders"
+            title="This page no longer has orders"
+            action={
+              <Button type="button" size="sm" variant="outline" onClick={() => change({ offset: lastPageOffset(total, filters.limit) })}>
+                Go to the last page
+              </Button>
+            }
+          >
+            The list is now shorter: {total} {total === 1 ? 'order' : 'orders'}.
+          </EmptyState>
+        ) : (
+          <EmptyState icon="orders" title={filtered ? 'No order matches these filters' : 'No orders yet'}>
+            {filtered ? undefined : 'Create an order to reserve stock for it.'}
+          </EmptyState>
+        )
       ) : null}
-      {shown.length > 0 ? (
-        <Table aria-label="Orders">
+      {items.length > 0 ? (
+        <Table aria-label="Orders" aria-busy={loadingPage} className={loadingPage ? 'opacity-60' : undefined}>
           <THead>
             <TR>
               <TH>Order</TH>
@@ -97,7 +107,7 @@ export function OrdersPage({ warehouseId }: { warehouseId: string }) {
             </TR>
           </THead>
           <TBody>
-            {shown.map((order) => (
+            {items.map((order) => (
               <TR key={order.id}>
                 <TD className="whitespace-nowrap">
                   <CodeLink to={`/manager/orders/${order.id}`}>{order.code}</CodeLink>
@@ -115,7 +125,7 @@ export function OrdersPage({ warehouseId }: { warehouseId: string }) {
                 <TD className="min-w-40">
                   <Allocation order={order} />
                 </TD>
-                <TD className="min-w-48 max-w-80">{order.holdReason && isActive(order) ? <span className="text-amber-800">{order.holdReason}</span> : <span className="text-muted-foreground">—</span>}</TD>
+                <TD className="min-w-48 max-w-80">{order.holdReason ? <span className="text-amber-800">{order.holdReason}</span> : <span className="text-muted-foreground">—</span>}</TD>
                 <TD className="text-right">
                   {order.lifecycle === 'OPEN' ? (
                     <div className="flex justify-end gap-1.5">
@@ -141,9 +151,37 @@ export function OrdersPage({ warehouseId }: { warehouseId: string }) {
           </TBody>
         </Table>
       ) : null}
-      {all.length >= ORDER_LIST_LIMIT ? <p className="text-xs text-muted-foreground">Showing the {ORDER_LIST_LIMIT} most recent orders.</p> : null}
+      {items.length > 0 ? (
+        // One page at a time: the buttons act on the page on screen, so they wait until it is current.
+        <Pager limit={filters.limit} offset={orders.data!.page.offset} total={total} onChange={(offset) => { if (!loadingPage) change({ offset }); }} />
+      ) : null}
     </div>
   );
+}
+
+/** Search box that applies shortly after the last keystroke, and follows the address when it changes elsewhere. */
+function OrderSearch({ applied, onApply }: { applied: string; onApply: (q: string) => void }) {
+  const [text, setText] = useState(applied);
+  const [seen, setSeen] = useState(applied);
+  const [sent, setSent] = useState(applied);
+  if (applied !== seen) {
+    setSeen(applied);
+    if (applied !== sent) {
+      setText(applied);
+      setSent(applied);
+    }
+  }
+  const apply = useEffectEvent((q: string) => {
+    setSent(q);
+    onApply(q);
+  });
+  const wanted = text.trim();
+  useEffect(() => {
+    if (wanted === sent) return;
+    const timer = setTimeout(() => apply(wanted), 250);
+    return () => clearTimeout(timer);
+  }, [wanted, sent]);
+  return <Input type="search" aria-label="Search order code" placeholder="Search order code" className="sm:w-56" maxLength={MAX_ORDER_SEARCH} value={text} onChange={(event) => setText(event.target.value)} />;
 }
 
 /** Units backed by reserved stock, picked or dispatched, against units ordered. */
