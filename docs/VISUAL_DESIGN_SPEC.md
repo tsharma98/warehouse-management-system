@@ -1,10 +1,10 @@
 # Visual design specification
 
-Claude Code, 2026-12-15. **A proposal. Nothing is implemented, and nothing is approved.** Implementation starts only after the release is accepted and merged to `main`.
+Claude Code, 2026-12-15. A proposal for the owner and for the implementer. The product decisions in section 8 are open.
 
-**See it:** open [design/control-tower-mockup.html](design/control-tower-mockup.html) in a browser. It is a working mockup with the demo warehouse's real figures. It proves the layout rules below, and it is not application code.
-
-> **The assignment arrived cut off** in WP5, after "Cancellation, loss and". WP1 to WP4 and the first three points of WP5 are covered as written. Cancellation, loss and recovery are covered as far as the sentence suggests. Anything after that is unknown and needs the owner's full text.
+- **See it:** [control tower and floor plan](design/control-tower-mockup.html), and [orders, cancellation, delivery, planning and the worker task](design/workflows-mockup.html). Both open in a browser, use demo figures, and are not application code.
+- **Build it:** [VISUAL_IMPLEMENTATION_PLAN.md](VISUAL_IMPLEMENTATION_PLAN.md).
+- **Status:** on 2026-12-15 the owner authorized implementation on the separate branch `claude/visual-wms`. The release candidate on `claude/release-integration` does not change.
 
 ## 1. Summary
 
@@ -12,11 +12,12 @@ Claude Code, 2026-12-15. **A proposal. Nothing is implemented, and nothing is ap
 2. **Make the floor plan the centre of the overview**, next to one ranked list of what needs attention. Today the overview has 17 to 19 links and 10 to 11 charts of equal weight.
 3. **Colour a location by its tighter limit, not by units.** In the demo, `DRY-B2` holds 20 of 100 units but is at 100% of its weight limit. Colour by units would show it as almost empty.
 4. **Keep the current design tokens and components.** They are sound. The problem is priority and text, not style.
-5. **Build it in five small pull requests** (section 9). The first two deliver the floor plan.
+5. **Show quantities, not only steps.** An order with 14 of 20 units picked looks like an unpicked one today, and a cancelled order does not say where its goods went.
+6. **Put the answer where the worker is looking.** After *Confirm*, the result appears above the visible part of a phone screen (V-15).
 
 ## 2. What the screens show today
 
-Reviewed in Chromium on `c4f338b` with demo data: 15 manager screens at 1440 px, the worker queue and one worker task at 390 px, and the sign-in page. The codes are used in section 9.
+Reviewed in Chromium on `c4f338b` with demo data: 15 manager screens at 1440 px, the worker queue and one worker task at 390 px, and the sign-in page. The codes are used in the plan. A second run added an order in picking, a cancelled order with returned and lost goods, a half-received delivery, and the synthetic forecast.
 
 | ID | Screen | Finding | Weight |
 |---|---|---|---|
@@ -33,7 +34,21 @@ Reviewed in Chromium on `c4f338b` with demo data: 15 manager screens at 1440 px,
 | V-11 | Exceptions | Clear, and the action is next to the problem. Age is not shown | Low |
 | V-12 | Orders, Inbound | Clear. Zeros compete with the figures that matter | Low |
 | V-13 | Worker task | Good: one task, large number, clear scan order. **Do not redesign it** | — |
+| **V-15** | Worker task | **The result of *Confirm* is out of sight.** Measured at 390 × 844 px: the refusal is 374 px above the visible area, "Not confirmed yet" 584 px, "recorded" 363 px. After a failure the focus is lost. Screen readers announce it, but a person looking at the screen sees no reason. Nothing is recorded wrongly | High |
+| V-16 | Cancelled order | 12 units were ordered and picked, 6 returned, 2 lost. The page shows "Ordered 12, Picked 4" and does not explain the other 8. The package says "Needs packing", although nothing will be packed | High |
 | V-14 | Sign-in | Plain and sufficient | — |
+
+**Evidence** (demo data, `c4f338b`)
+
+| Screen | Shows |
+|---|---|
+| [Overview](design/evidence/before-overview.jpg) | V-01, V-02 |
+| [Inventory](design/evidence/before-inventory.jpg) | V-05 |
+| [Delivery](design/evidence/before-delivery.jpg) | V-06 |
+| [Order in picking](design/evidence/before-order-picking.jpg) | V-07 |
+| [Cancelled order](design/evidence/before-order-cancelling.jpg) | V-16 |
+| [Planning, synthetic history](design/evidence/before-planning-synthetic.jpg) | V-04 |
+| Worker: [task](design/evidence/before-worker-pick.jpg), [after a wrong scan](design/evidence/before-worker-refused.jpg), [after a lost answer](design/evidence/before-worker-pending.jpg) | V-13, V-15. The last two show exactly what the worker sees after *Confirm* |
 
 ## 3. Design system
 
@@ -58,7 +73,19 @@ Based on the tokens in `apps/web/src/index.css`. Linear is the reference for den
 | **Widths** | From 1100 px two columns, below that one. From 760 px the floor plan is drawn side by side, below that its three areas stack |
 | **Accessibility** | Text contrast at least 4.5:1, and 3:1 for tile borders and focus. Check the final colours with a tool, also for colour blindness |
 
-**New components, all local:** `FloorPlan`, `LocationTile`, `LocationDrawer`, `AttentionList`, `QuantityFlow`, `Legend`. No new dependency.
+### Three kinds of figures
+
+| Kind | Example | Look |
+|---|---|---|
+| **Recorded** | Units at a location | Solid bar, no label. This is the normal case |
+| **Calculated** from records and settings | Utilization, hours, shortage | The panel says "Calculated" and names the rule or links to it |
+| **From synthetic demo history** | Forecast in the demo | Hatched bar, and the label "Synthetic demo history" stays visible on every panel that uses it |
+
+A figure calculated from a synthetic forecast carries both labels. Stock, orders and recorded losses stay recorded, also when the synthetic forecast is selected.
+
+**One colour per meaning, on every screen:** blue available or in storage, green reserved, violet picked for an order, amber waiting for inspection, red held, rejected or lost, grey accepted but not reservable. The existing chart tokens were checked with a palette validator on white: every neighbouring pair is distinguishable for colour-blind readers. Amber has a contrast of only 2.5:1, so its number is always printed.
+
+**New components, all local:** `FloorPlan`, `LocationTile`, `LocationDrawer`, `AttentionList`, `QuantityBar`, `Legend`. No new dependency.
 
 ## 4. Control tower
 
@@ -140,12 +167,13 @@ A view by coordinates is left out on purpose: the values are optional, unchecked
 
 ### What a tile shows
 
-Code, one value in words, and at most two marks: open exceptions and the number of active tasks. A switch selects what the colour means.
+Code, one value in words, and at most two marks: open exceptions and the number of active tasks. A blocked place says so and still shows its load. A switch selects what the colour means.
 
 | Colour by | Value | Source |
 |---|---|---|
 | **Utilization** (default) | The higher of units ÷ unit limit and weight ÷ weight limit, with "weight" written if that one decides | `locations`: `load.effectiveUnits`, `effectiveWeightG`, `unitCapacity`, `maxWeightG` |
 | **Held stock** | Units on QC hold, rejected, damaged, restricted, plus unidentified | `inventory/balances`, one request per condition; `load.unidentifiedUnits` |
+| **Product** | Units of one chosen product at each place, all others pale. The total of the tiles equals the physical stock of the product | `inventory/balances?skuId=…` |
 | **Active work** | Open, running and waiting tasks whose source or destination is here | `tasks?status=ACTIVE` |
 
 | Utilization | Look | Word |
@@ -189,21 +217,60 @@ Code, one value in words, and at most two marks: open exceptions and the number 
 
 ## 6. Workflows
 
-One component, `QuantityFlow`: a row of steps with a number each, the current one marked, problems below the step where they happened. Units are always written out.
+**One question per panel: how many units, and where are they now?** `QuantityBar` is one bar split into parts, each with its name and number. A step line is used only where work really moves forward.
 
-| Screen | Steps and source | Problems shown |
-|---|---|---|
-| **Delivery** (V-06) | Expected → Received → Waiting for inspection → Accepted, not yet stored → In storage. From `inbound-orders/:id`: `lines`, and `stock` by `condition` and `locationType` | Held, rejected, unexpected, closed short |
-| **Order** (V-07) | Ordered → Reserved → Picked → Packed → Staged → Dispatched. From `lines` (`storage`, `custody`, `dispatched`) and the package status in `orders/:id/outbound` | Deficit, invalid stock, hold reason |
-| **Stock** (V-05) | The segmented bar, and the same bar small in each product row. A product opens "Where is it": `inventory/balances?skuId=…`, marked on the floor plan | Held, expired, frozen, deficit |
-| **Cancellation** | Units still in the order's custody, and the open recovery tasks. From `custody` and `tasks` in `orders/:id/outbound` | Work not stopped yet, open exception |
+### Order (V-07)
+- While picking: "14 of 20 units picked", split into picked and still to pick. Source: `lines[].custody`, `storage`, `quantity`.
+- Pack, stage and dispatch belong to the whole package and have no unit count. Source: package status in `orders/:id/outbound`.
+- Beside it: what happens now, who does it, and what blocks it.
+- A hold or a deficit interrupts the line with its reason. It is never shown as a step.
 
-**Do not invent numbers**
-- Steps of a delivery do not have to add up to "received". Goods that were picked, dispatched, lost or removed have left its stock list. Show the rest as "No longer here", not as missing.
-- The order list has no package status. A released order can be shown as *picking* or *staged* only on its own page.
-- The system does not record how many units of a delivery were ever inspected. Show what waits now.
-- If a departure is incomplete or unclear, the order stays blocked (D-036). Show "Waiting for a decision", never "Dispatched".
-- No order endpoint says how many units were returned and how many were lost, and movements cannot be filtered by order. Link to the order's change history instead. Figures would need a small addition to the API. Never claim that everything came back (finding UX-03).
+### Cancellation, loss and recovery (V-16)
+- **No step line.** The question is: "12 units were picked. Where are they now?" Returned, recorded as lost, still with the order.
+- "Before this order can close" lists what is missing: work that has not stopped, units to return or write off, a hold.
+- "What happened" lists the order's events with person and reason, from `audit?entityType=order&entityId=…`.
+- The package status is hidden, because nothing will be packed.
+
+**The three numbers need no new API.** Checked on a real order in the demo: 12 = 6 + 2 + 4.
+
+| Part | Source |
+|---|---|
+| Picked | Movements `PICK` whose `taskId` is in `orders/:id/outbound`, `tasks` |
+| Returned | Movements `RECOVERY`, same rule |
+| Lost | Movements `ADJUSTMENT_LOSS` whose `source.commitmentId` is one of the order's `commitments` |
+| Still with the order | `custody` in `orders/:id/outbound` |
+
+Movements can be filtered by product and type only, so all pages must be read. **If the parts do not add up, or not all pages were read, show only "still with the order" and link to the change history.** If a package may have left, nothing is guessed: "Waiting for a decision" (D-036).
+
+### Delivery (V-06)
+- "25 of 64 units received", then: "Where are the 25 units now?" Waiting for inspection, accepted but not put away, in storage, held or rejected. Source: `stock` by `condition` and `locationType`.
+- Units that were picked, dispatched, lost or removed have left this list. The rest is called "No longer in this delivery's stock", not "missing".
+- The system does not record how many units of a delivery were ever inspected. Only what waits now is shown.
+
+### Workforce and tasks (V-10)
+- Per person: tasks running, not started, waiting for a manager. People without tasks are listed too. Source: `tasks?status=ACTIVE`, `tasks/assignees`.
+- Hours per operation: known work solid, forecast hatched. Source: `planning/report`, `workforce`.
+- No ranking of people and no speed per person. The data does not support it, and no requirement asks for it.
+
+### Demand and shortage (V-04)
+- Per product two bars on one scale: what is needed (forecast, plus open orders without stock) and what is available now. Then "54 short" or "Enough".
+- Expected deliveries are not part of the calculation. The panel says so.
+- Without enough history there is no forecast bar and no zero, only one message with the missing days.
+
+### Inventory and capacity (V-05)
+- Each product row has the same split bar as the overview. A product opens "Where is it": the floor plan in product mode, and the list by batch.
+
+## 6b. Worker task
+
+The flow stays as it is: one task, scans in order, one *Confirm*. No dashboards.
+
+| Change | Why |
+|---|---|
+| Result directly above *Confirm*, scrolled into view and focused | V-15 |
+| A refused scan marks its field. The server already names it (`details.field`) | The worker sees what to scan again |
+| Location, quantity and batch fit on one phone screen | Less scrolling before the first scan |
+
+Kept exactly: 52 px controls, Enter moves to the next field, the saved request and its recovery, the texts of "Not recorded", "Not confirmed yet" and "recorded", and the server's check of every scan. **This change touches the display of command results. It must not change when a command is sent, saved, retried or discarded.**
 
 ## 7. Other screens
 
@@ -220,28 +287,35 @@ One component, `QuantityFlow`: a row of steps with a number each, the current on
 
 | # | Owner decision | Recommendation |
 |---|---|---|
-| 1 | Is the 2D floor plan in scope? FR-012 and FR-022 cover a dashboard and utilization. FR-025 is a **3D** viewer, and P1. No approved requirement names a 2D plan | Approve it as a new requirement that presents existing data, and state that it does not fulfil FR-025 |
-| 2 | Approve this specification and the mockup as direction | Yes, after the release is accepted |
-| 3 | D-038, pages and drawers | Needed before work starts. Wait for Codex, as before |
-| 4 | Send the part of the assignment that was cut off | Before Step 2 in section 9 |
+| 1 | Is the 2D floor plan in scope? FR-012 and FR-022 cover a dashboard and utilization. FR-025 is a **3D** viewer, and P1. No approved requirement names a 2D plan | Approve **FR-030 (proposed):** "Interactive 2D schematic of configured zones and locations with load, limits, conditions, work and drill-down. Presents existing data. Does not fulfil FR-025" |
+| 2 | Approve **D-039 (proposed):** the rules of sections 3 to 6 as visual direction: tighter limit decides the colour, no health score, three kinds of figures, no step line for cancellations | Yes |
+| 3 | D-038, pages and drawers | Still proposed. The visual branch keeps the existing split |
+| 4 | V-15: worker messages out of sight | Decide whether it must be fixed in the release candidate. It is not a data error, but it makes a refused scan easy to miss |
 
 **Risk:** this rebuilds the screens that were corrected twice for recording goods twice. The plan and the control tower only read data. Any command started from them must use the existing screens and their recovery, not new buttons.
 
-## 9. Implementation plan
+## 9. Acceptance criteria
 
-Starts from the merged `main`. One pull request each, reviewed by the other agent. Read-only, no API, migration or dependency change.
+**Visual**
+- The first screen at 1440 × 900 shows the plan and the most urgent item.
+- Each colour has one meaning on all screens, and each mark has a word or a number.
+- No text is cut off and nothing scrolls sideways at 390, 768, 1024 and 1440 px. Wide tables may scroll inside their panel.
 
-| Step | Content | Fixes | Done when |
-|---|---|---|---|
-| Step 1 | `FloorPlan` page: layout rules, utilization, legend, drawer, table link, keyboard | V-02, V-08 | Unit tests for rules 1 to 5, for "tighter limit" and for unknown values. Browser tests: keyboard only, 390 px, error, empty. `DRY-B2` shows 100% weight |
-| Step 2 | Control tower: plan, attention list, stock bar. Held stock and active work as colour modes | V-01 | Each figure equals its source screen in a test. One exception appears once |
-| Step 3 | `QuantityFlow` on delivery and order | V-06, V-07 | Tests with a partly picked, a held, a cancelled and a blocked order |
-| Step 4 | Audit and planning | V-03, V-04 | The audit page of the demo is under two screens high. No information is lost |
-| Step 5 | Inventory, tasks, exceptions | V-05, V-10, V-11 | — |
+**Functional**
+- Each figure equals the one on its source screen.
+- `DRY-B2` in the demo shows 100% weight, not 20%.
+- Unknown load, missing limits and incomplete lists are named, never shown as 0.
+- A problem appears once in the attention list, and every entry opens the place where it is solved.
+- A cancelled order shows no step line.
+- A panel that fails does not take the others down.
 
-**After each step:** all existing suites pass, above all `pending-recovery`. Old browser tests may change only where a heading or place changed, never in what they check.
+**Accessibility**
+- All of it works with the keyboard, with visible focus. Escape closes a drawer and returns to its tile.
+- Text contrast at least 4.5:1, tile borders and focus 3:1.
+- Every chart has its numbers as text; the plan has a table with the same content.
+- After *Confirm*, the result is visible on a phone without scrolling and is announced.
 
-If time allows one step only, choose **Step 1**. It is the most visible gain and touches no existing screen except the menu.
+The sequence, files, tests and the scope for December 16 are in [VISUAL_IMPLEMENTATION_PLAN.md](VISUAL_IMPLEMENTATION_PLAN.md).
 
 ## 10. Not proposed
 

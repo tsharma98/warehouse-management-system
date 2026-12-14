@@ -430,3 +430,14 @@ _Numbered J-029 on `codex/ux-review`; renumbered here because J-029 and J-030 we
   - Some requested areas do not exist as places. Dispatch happens at staging, and cold storage is only a tag.
 - Validation: The mockup was opened in Chromium at 1280 and 390 px, without script errors or sideways scrolling. No application code was written.
 - Reflection: Screens were judged by an AI with three demo products. A manager with a full warehouse may set other priorities.
+
+### J-038 — Visual design specification, second part (2026-12-15)
+- Tool / model: Claude Code (Claude Opus 5.5), owner-assigned, design only.
+- Goal: Cover cancellations, planning, tasks and the worker screen, and turn the specification into tasks that can be built.
+- Approach: Scripted the missing situations in a disposable demo (an order in picking, a cancelled order with returned and lost goods, a half-received delivery, a lost answer) and looked at each screen.
+- Result: [specification](VISUAL_DESIGN_SPEC.md), [plan](VISUAL_IMPLEMENTATION_PLAN.md), [second mockup](design/workflows-mockup.html), screenshots.
+- What was learned / corrected:
+  - The first part said that returned and lost units need an API change. They do not: movements carry the task and the commitment. Checked on one cancelled order, 12 = 6 + 2 + 4.
+  - Full-page screenshots hid a real problem. Only the visible part of the phone screen showed that the worker does not see why a scan was refused.
+- Validation: Both mockups opened in Chromium without script errors or sideways scrolling. No application code was written.
+- Reflection: The browser tests checked that the message exists, not that a person can see it.
