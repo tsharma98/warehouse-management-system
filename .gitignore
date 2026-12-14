@@ -159,3 +159,6 @@ vite.config.ts.timestamp-*
 # WMS: Playwright output
 test-results/
 playwright-report/
+
+# Worktree-local validation tools and configuration
+.local/

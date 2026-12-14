@@ -23,6 +23,8 @@ export function createTestDataSource(role: 'runtime' | 'migrator'): DataSource {
 }
 
 const DATA_TABLES = [
+  'wms.orders',
+  'wms.order_lines',
   'wms.inventory_movements',
   'wms.exceptions',
   'wms.tasks',

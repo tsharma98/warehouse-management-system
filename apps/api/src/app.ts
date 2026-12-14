@@ -1,3 +1,5 @@
+import { ordersRouter } from './modules/orders/orders.routes.js';
+import { adjustmentsRouter } from './modules/adjustments/adjustments.routes.js';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import cookieParser from 'cookie-parser';
@@ -62,6 +64,8 @@ export function createApp({ config, dataSource, clock = systemClock }: AppDepend
   api.use('/v1/warehouses/:warehouseId', inventoryRouter(dataSource, auth, cookieName, clock));
   api.use('/v1/warehouses/:warehouseId', inboundRouter(dataSource, auth, cookieName, runner, clock));
   api.use('/v1/warehouses/:warehouseId', tasksRouter(dataSource, auth, cookieName, runner, inboundConfirmHandlers));
+  api.use('/v1/warehouses/:warehouseId', ordersRouter(dataSource, auth, cookieName, runner, clock));
+  api.use('/v1/warehouses/:warehouseId', adjustmentsRouter(dataSource, auth, cookieName, runner));
   api.use(notFoundHandler);
   app.use('/api', api);
 

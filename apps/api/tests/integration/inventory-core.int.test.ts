@@ -137,8 +137,15 @@ describe('inventory engine', () => {
   }
   const place = (skuId: string, locationId: string, quantity: number, extra: Partial<PlaceStockInput> = {}) =>
     placeStock(runner, fixtures.warehouseId, manager, { skuId, locationId, quantity, ...extra });
+  async function fixtureLine(ctx: CommandContext, sourceBalanceId: string, quantity: number) {
+    const [source] = await ctx.manager.query<{sku_id:string}[]>('SELECT l.sku_id FROM wms.inventory_balances b JOIN wms.lots l ON l.id=b.lot_id WHERE b.id=$1',[sourceBalanceId]);
+    const id=randomUUID(),line=randomUUID();
+    await ctx.manager.query("INSERT INTO wms.orders(id,warehouse_id,code,lifecycle,demand_date,created_at,updated_at) VALUES($1,$2,$3,'RESERVED',$4,$5,$5)",[id,ctx.warehouse.id,id.toUpperCase(),ctx.businessDate,ctx.now]);
+    await ctx.manager.query('INSERT INTO wms.order_lines(id,warehouse_id,order_id,sku_id,requested,created_at) VALUES($1,$2,$3,$4,$5,$6)',[line,ctx.warehouse.id,id,source!.sku_id,quantity,ctx.now]);
+    return line;
+  }
   const commit = (sourceBalanceId: string, quantity: number) =>
-    run((ctx) => createCommitment(ctx, { orderLineId: randomUUID(), sourceBalanceId, quantity }));
+    run(async (ctx) => createCommitment(ctx, { orderLineId: await fixtureLine(ctx,sourceBalanceId,quantity), sourceBalanceId, quantity }));
   const count = async (table: string) => (await owner.query<{ n: number }[]>(`SELECT count(*)::int AS n FROM wms.${table}`))[0]!.n;
   const quantityOf = async (balanceId: string) =>
     (await owner.query<{ quantity: number }[]>(`SELECT quantity FROM wms.inventory_balances WHERE id = $1`, [balanceId]))[0]?.quantity;
@@ -558,8 +565,9 @@ describe('inventory engine', () => {
         code: 'INVALID_TRANSITION',
         details: { bucket: 'S', held: 30, requested: 31 },
       });
-      // Cancellation releases S; deficit can later be released too.
+      // Fixture enters cancellation before releasing its order demand.
       await run(async (ctx) => {
+        await ctx.manager.query("UPDATE wms.orders SET lifecycle='CANCELLING' WHERE id IN (SELECT order_id FROM wms.order_lines WHERE id IN (SELECT order_line_id FROM wms.commitments WHERE id=$1))",[commitment.id]);
         await shiftCommitment(ctx, { commitmentId: commitment.id, from: 'S', to: 'D', quantity: 5 });
         await shiftCommitment(ctx, { commitmentId: commitment.id, from: 'S', to: 'R', quantity: 25 });
         await shiftCommitment(ctx, { commitmentId: commitment.id, from: 'D', to: 'R', quantity: 5 });
@@ -671,8 +679,8 @@ describe('inventory engine', () => {
 
       expect(await rejection(commit(today.balanceId, 1))).toMatchObject({ status: 409, code: 'INELIGIBLE_STOCK', details: { reasons: ['EXPIRED'] } });
       await commit(tomorrow.balanceId, 1);
-      await runTestCommand(runner, fixtures.otherWarehouseId, otherManager, (ctx) =>
-        createCommitment(ctx, { orderLineId: randomUUID(), sourceBalanceId: otherToday.balanceId, quantity: 1 }),
+      await runTestCommand(runner, fixtures.otherWarehouseId, otherManager, async (ctx) =>
+        createCommitment(ctx, { orderLineId: await fixtureLine(ctx,otherToday.balanceId,1), sourceBalanceId: otherToday.balanceId, quantity: 1 }),
       );
       const lots = lotListSchema.parse((await api.get(`/lots?skuId=${milk.id}`)).body);
       expect(Object.fromEntries(lots.items.map((lot) => [lot.expiryDate, lot.expired]))).toEqual({ '2026-12-16': true, '2026-12-17': false });
