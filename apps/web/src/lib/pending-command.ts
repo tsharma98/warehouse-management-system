@@ -64,7 +64,7 @@ export class PendingCommandStore {
     const existing = this.get(userId, scope);
     if (existing) {
       if (sameRequest(existing.request, request)) return existing;
-      throw new Error('Another action on this task is still pending. Retry it or check its status first.');
+      throw new Error('Another action is still pending. Retry it or check its status first.');
     }
     const pending: PendingCommand = { key: this.generate(), request, label, createdAt: this.clock().toISOString() };
     this.storage.setItem(this.slot(userId, scope), JSON.stringify(pending));
@@ -156,6 +156,12 @@ export function usePendingCommand<T>(options: {
       try {
         command = store.begin(userId, scope, request, label);
       } catch (failure) {
+        // Another tab or screen left it unresolved: show that one here, so it can be settled first.
+        const stored = store.get(userId, scope);
+        if (stored) {
+          setPending(stored);
+          setState('unknown');
+        }
         setError(failure);
         return Promise.resolve(null);
       }
@@ -193,5 +199,8 @@ export function usePendingCommand<T>(options: {
     setError(null);
   }, [store, userId, scope]);
 
-  return { pending, state, error, settled, run, retry, check, discard, busy: state === 'sending' };
+  /** Forgets a shown error only; an unresolved command stays pending. */
+  const dismissError = useCallback(() => setError(null), []);
+
+  return { pending, state, error, settled, run, retry, check, discard, dismissError, busy: state === 'sending' };
 }

@@ -144,7 +144,7 @@ export function ManagerShell({ me, membership }: ShellContext) {
         <main id="content" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[100rem] flex-1 p-4 outline-none lg:p-6">
           <Routes>
             <Route path="planning" element={<PlanningPage warehouseId={warehouseId} userId={me.user.id} />} />
-            <Route path="orders" element={<OrdersPage warehouseId={warehouseId} />} />
+            <Route path="orders" element={<OrdersPage warehouseId={warehouseId} userId={me.user.id} />} />
             <Route path="orders/new" element={<OrderEditorPage warehouseId={warehouseId} />} />
             <Route path="orders/:orderId" element={<OrderPage warehouseId={warehouseId} userId={me.user.id} timezone={warehouse.data?.timezone} />} />
             <Route path="orders/:orderId/edit" element={<OrderEditorPage warehouseId={warehouseId} />} />
@@ -152,9 +152,9 @@ export function ManagerShell({ me, membership }: ShellContext) {
             <Route index element={<OverviewPage warehouseId={warehouseId} warehouse={warehouse.data} />} />
             <Route path="inbound" element={<InboundOrdersPage warehouseId={warehouseId} />} />
             <Route path="inbound/new" element={<InboundOrderCreatePage warehouseId={warehouseId} />} />
-            <Route path="inbound/:orderId" element={<InboundOrderPage warehouseId={warehouseId} timezone={warehouse.data?.timezone} />} />
+            <Route path="inbound/:orderId" element={<InboundOrderPage warehouseId={warehouseId} userId={me.user.id} timezone={warehouse.data?.timezone} />} />
             <Route path="tasks" element={<TasksPage warehouseId={warehouseId} />} />
-            <Route path="exceptions" element={<ExceptionsPage warehouseId={warehouseId} timezone={warehouse.data?.timezone} />} />
+            <Route path="exceptions" element={<ExceptionsPage warehouseId={warehouseId} userId={me.user.id} timezone={warehouse.data?.timezone} />} />
             <Route
               path="my-tasks"
               element={

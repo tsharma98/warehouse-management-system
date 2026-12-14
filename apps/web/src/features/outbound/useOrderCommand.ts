@@ -2,6 +2,9 @@ import type { Order } from '@wms/contracts';
 import { usePendingCommand } from '@/lib/pending-command';
 import { warehouseKey, warehousePath } from '../setup/data';
 
+/** Its hold is a finding of the check, not a refusal to do it. */
+export const REVALIDATE = 'Revalidate reservation';
+
 const ANY_RESULT = { parse: (value: unknown) => value };
 
 /**

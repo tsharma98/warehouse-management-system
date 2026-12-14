@@ -1,4 +1,4 @@
-import { orderSchema, type Order } from '@wms/contracts';
+import type { Order } from '@wms/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
@@ -6,13 +6,12 @@ import { Icon } from '@/components/icons';
 import { Badge, CodeLink, Disclosure, ErrorMessage, Facts, Loading, Notice, PageHeader, Panel } from '@/components/page';
 import { Button } from '@/components/ui/button';
 import { NumTD, QtyTD, Table, TBody, TD, TH, THead, TR } from '@/components/ui/table';
-import { useCommand } from '@/lib/command';
 import { ORDER_LABELS, ORDER_TONES, PACKAGE_LABELS } from '@/lib/labels';
 import { cn } from '@/lib/utils';
 import { FulfilmentPanel } from '../outbound/FulfilmentPanel';
 import { CancelOrder, RecoveryTools } from '../outbound/RecoveryTools';
-import { useOrderCommand } from '../outbound/useOrderCommand';
-import { useLocations, warehouseKey, warehousePath } from '../setup/data';
+import { REVALIDATE, useOrderCommand } from '../outbound/useOrderCommand';
+import { useLocations, warehouseKey } from '../setup/data';
 import { EXCEPTION_TYPE_LABELS } from '../tasks/data';
 import { FULFILMENT_STEPS, reachedStep, useOrder, useOutbound, type FulfilmentStep } from './data';
 
@@ -28,17 +27,12 @@ export function OrderPage({ warehouseId, userId, timezone }: { warehouseId: stri
 function OrderView({ warehouseId, userId, timezone, order }: { warehouseId: string; userId: string; timezone?: string; order: Order }) {
   const outbound = useOutbound(warehouseId, order.id);
   const locations = useLocations(warehouseId, { active: true, limit: 200, offset: 0 });
-  const change = useCommand(orderSchema, warehouseKey(warehouseId));
   const command = useOrderCommand(warehouseId, userId, order);
-  const [done, setDone] = useState<{ label: string; order: Order } | null>(null);
   const pack = outbound.data?.package;
   const codeOf = (locationId: string | null | undefined) => locations.data?.items.find((location) => location.id === locationId)?.code;
   const cancellable = !['CANCELLED', 'CANCELLING', 'DISPATCHED'].includes(order.lifecycle);
 
-  const act = (action: 'reserve' | 'reallocate' | 'revalidate', label: string) => {
-    setDone(null);
-    change.mutate({ method: 'POST', path: `${warehousePath(warehouseId)}/orders/${order.id}/${action}`, body: { expectedVersion: order.version } }, { onSuccess: (result) => setDone({ label, order: result }) });
-  };
+  const act = (action: 'reserve' | 'reallocate' | 'revalidate', label: string) => void command.send(`/${action}`, { expectedVersion: order.version }, label);
 
   return (
     <div className="space-y-5">
@@ -55,24 +49,31 @@ function OrderView({ warehouseId, userId, timezone, order }: { warehouseId: stri
           <>
             <RefreshButton warehouseId={warehouseId} />
             {['OPEN', 'RESERVED', 'RELEASED'].includes(order.lifecycle) ? (
-              <Button variant="outline" disabled={change.isPending} title="Check again that the reserved stock is still eligible (not expired, frozen or blocked)" onClick={() => act('revalidate', 'Backing checked again')}>
+              <Button variant="outline" disabled={command.locked} title="Check again that the reserved stock is still eligible (not expired, frozen or blocked)" onClick={() => act('revalidate', REVALIDATE)}>
                 Revalidate
               </Button>
             ) : null}
             {order.lifecycle === 'RESERVED' ? (
-              <Button variant="outline" disabled={change.isPending} title="Replace the reservation with stock that is eligible now" onClick={() => act('reallocate', 'Reservation replaced')}>
+              <Button variant="outline" disabled={command.locked} title="Replace the reservation with stock that is eligible now" onClick={() => act('reallocate', 'Reallocate order')}>
                 Reallocate
               </Button>
             ) : null}
             {order.lifecycle === 'OPEN' ? (
               <>
-                <Button asChild variant="outline">
-                  <Link to={`/manager/orders/${order.id}/edit`}>
+                {command.locked ? (
+                  <Button variant="outline" disabled>
                     <Icon name="edit" />
                     Edit
-                  </Link>
-                </Button>
-                <Button disabled={change.isPending} onClick={() => act('reserve', 'All units reserved')}>
+                  </Button>
+                ) : (
+                  <Button asChild variant="outline">
+                    <Link to={`/manager/orders/${order.id}/edit`}>
+                      <Icon name="edit" />
+                      Edit
+                    </Link>
+                  </Button>
+                )}
+                <Button disabled={command.locked} onClick={() => act('reserve', 'Allocate order')}>
                   Allocate
                 </Button>
               </>
@@ -81,13 +82,6 @@ function OrderView({ warehouseId, userId, timezone, order }: { warehouseId: stri
         }
       />
 
-      {change.error ? <ErrorMessage error={change.error} /> : null}
-      {/* A hold is reported by the hold notice below; only a change without one is a success. */}
-      {done && !done.order.holdReason ? (
-        <Notice role="status" tone="good">
-          <p>{done.label}.</p>
-        </Notice>
-      ) : null}
       {order.holdReason && order.lifecycle !== 'CANCELLED' ? (
         <Notice tone="warn" role="status" title="On hold">
           <p data-testid="order-hold">{order.holdReason}</p>
@@ -186,8 +180,8 @@ function Progress({ step, cancelled }: { step: FulfilmentStep | null; cancelled:
       <Notice tone={cancelled ? 'neutral' : 'warn'} title={cancelled ? 'Order cancelled' : 'Cancellation in progress'}>
         <p>
           {cancelled
-            ? 'Nothing was dispatched. Any picked goods were verified back into recorded custody.'
-            : 'The order is cancelled only after stopped work is acknowledged and verified, and every picked unit has been returned by scan. Use the recovery steps below.'}
+            ? 'Nothing was dispatched, and the order holds no stock any more. Returns and losses of picked goods are recorded as movements under Inventory.'
+            : 'The order is cancelled only after stopped work is acknowledged and verified, and every picked unit has been returned by scan or recorded as lost. Use the recovery steps below.'}
         </p>
       </Notice>
     );

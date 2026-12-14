@@ -1,4 +1,4 @@
-import { closeInboundOrderSchema, createPutawayTaskSchema, createQcTaskSchema, exceptionSchema, inboundOrderSummarySchema, removeStockSchema, taskSchema, type InboundOrderDetail, type InboundStock } from '@wms/contracts';
+import { closeInboundOrderSchema, createPutawayTaskSchema, createQcTaskSchema, removeStockSchema, type InboundOrderDetail, type InboundStock } from '@wms/contracts';
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { clearSettled, CommandDialog } from '@/components/command-dialog';
@@ -6,40 +6,37 @@ import { Dialog, DialogBody } from '@/components/dialog';
 import { Field } from '@/components/field';
 import { Icon } from '@/components/icons';
 import { Meter } from '@/components/meter';
-import { Badge, Code, ErrorMessage, Loading, Notice, PageHeader, Panel } from '@/components/page';
+import { Badge, Code, ErrorMessage, Loading, PageHeader, Panel } from '@/components/page';
 import { Stat, StatGrid } from '@/components/stat';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { EmptyRow, NumTD, QtyTD, Table, TBody, TD, TH, THead, TR } from '@/components/ui/table';
-import { useCommand } from '@/lib/command';
 import { fieldErrors, optionalText, wholeNumber } from '@/lib/form-values';
 import { CONDITION_LABELS, CONDITION_TONES } from '@/lib/labels';
 import { useInventorySummary } from '../inventory/data';
-import { warehouseKey, warehousePath } from '../setup/data';
 import { AssigneeSelect } from '../tasks/AssigneeSelect';
 import { formatDateTime, TASK_STATUS_LABELS, taskStatusTone } from '../tasks/data';
 import { ExceptionCard, RemoveDialog } from '../tasks/ExceptionsPage';
 import { TaskActions } from '../tasks/TaskActions';
 import { TaskTable } from '../tasks/TaskTable';
+import { CustodyRecovery } from './CustodyRecovery';
 import { INBOUND_STATUS_LABELS, inboundStatusTone, isOverdue, useInboundOrder, usePutawayDestinations } from './data';
 import { UnexpectedGoodsForm } from './UnexpectedGoodsForm';
-
-const ANY_RESULT = { parse: (value: unknown) => value };
+import { useCustodyCommand, type CustodyCommand } from './useCustodyCommand';
 
 /**
  * One inbound expectation end to end: lines and their receiving tasks, the current custody of what
  * was received (with the QC, putaway and removal actions that apply to it), every task, exception
  * and receipt layer, and closing the expectation.
  */
-export function InboundOrderPage({ warehouseId, timezone }: { warehouseId: string; timezone?: string }) {
+export function InboundOrderPage({ warehouseId, userId, timezone }: { warehouseId: string; userId: string; timezone?: string }) {
   const { orderId } = useParams();
   const order = useInboundOrder(warehouseId, orderId);
   const businessDate = useInventorySummary(warehouseId).data?.businessDate;
   const [open, setOpen] = useState<'unexpected' | 'close' | null>(null);
-  // Outside the drawers, so reopening one after a lost answer reuses the same request key.
-  const report = useCommand(exceptionSchema, warehouseKey(warehouseId));
-  const close = useCommand(inboundOrderSummarySchema, warehouseKey(warehouseId));
+  const command = useCustodyCommand(warehouseId, userId);
+  if (open && command.unresolved) setOpen(null);
   if (order.isPending) return <Loading />;
   if (order.isError) return <ErrorMessage error={order.error} onRetry={() => void order.refetch()} />;
   const detail = order.data;
@@ -71,8 +68,9 @@ export function InboundOrderPage({ warehouseId, timezone }: { warehouseId: strin
               <Button
                 type="button"
                 variant="outline"
+                disabled={command.locked}
                 onClick={() => {
-                  clearSettled(report);
+                  clearSettled(command.dialog);
                   setOpen('unexpected');
                 }}
               >
@@ -81,8 +79,9 @@ export function InboundOrderPage({ warehouseId, timezone }: { warehouseId: strin
               <Button
                 type="button"
                 variant="danger"
+                disabled={command.locked}
                 onClick={() => {
-                  clearSettled(close);
+                  clearSettled(command.dialog);
                   setOpen('close');
                 }}
               >
@@ -92,11 +91,7 @@ export function InboundOrderPage({ warehouseId, timezone }: { warehouseId: strin
           )
         }
       />
-      {report.isSuccess && open === null ? (
-        <Notice tone="good" role="status">
-          <p>Unexpected goods reported. Review them under Exceptions below.</p>
-        </Notice>
-      ) : null}
+      <CustodyRecovery command={command} />
       <StatGrid>
         <Stat label="Units expected" value={detail.expected} />
         <Stat label="Units received" value={detail.received} note={detail.expected > 0 ? `${Math.floor((detail.received / detail.expected) * 100)}%` : undefined} />
@@ -104,7 +99,7 @@ export function InboundOrderPage({ warehouseId, timezone }: { warehouseId: strin
         <Stat label="Exceptions to resolve" value={openExceptions} tone={openExceptions ? 'warn' : 'neutral'} icon={openExceptions ? 'alert' : undefined} />
       </StatGrid>
       <Lines warehouseId={warehouseId} detail={detail} />
-      <Stock warehouseId={warehouseId} detail={detail} />
+      <Stock warehouseId={warehouseId} detail={detail} command={command} />
       {detail.exceptions.length > 0 ? (
         <section className="space-y-3" aria-label="Exceptions">
           <h2 className="text-sm font-semibold">Exceptions</h2>
@@ -112,7 +107,7 @@ export function InboundOrderPage({ warehouseId, timezone }: { warehouseId: strin
             {[...detail.exceptions]
               .sort((a, b) => Number(a.status === 'RESOLVED') - Number(b.status === 'RESOLVED'))
               .map((exception) => (
-                <ExceptionCard key={exception.id} warehouseId={warehouseId} exception={exception} timezone={timezone} />
+                <ExceptionCard key={exception.id} warehouseId={warehouseId} exception={exception} timezone={timezone} command={command} />
               ))}
           </ul>
         </section>
@@ -147,24 +142,20 @@ export function InboundOrderPage({ warehouseId, timezone }: { warehouseId: strin
       </Panel>
 
       {open === 'unexpected' ? (
-        <Dialog title="Unexpected goods" busy={report.isPending} onClose={() => setOpen(null)}>
+        <Dialog title="Unexpected goods" busy={command.busy} onClose={() => setOpen(null)}>
           <DialogBody>
             <UnexpectedGoodsForm
               warehouseId={warehouseId}
               orderId={detail.id}
               skuBatch={false}
-              disabled={report.isPending}
-              send={(request) =>
-                report.mutateAsync(request).then(
-                  () => {
-                    setOpen(null);
-                    return true;
-                  },
-                  () => false,
-                )
-              }
+              disabled={command.locked}
+              send={async (request, label) => {
+                const recorded = await command.run(request, `${label} on ${detail.code}`);
+                if (recorded) setOpen(null);
+                return recorded;
+              }}
             >
-              {report.isError ? <ErrorMessage error={report.error} /> : null}
+              {command.dialog.isError ? <ErrorMessage error={command.dialog.error} /> : null}
             </UnexpectedGoodsForm>
           </DialogBody>
         </Dialog>
@@ -172,9 +163,9 @@ export function InboundOrderPage({ warehouseId, timezone }: { warehouseId: strin
       {open === 'close' ? (
         <CloseDialog
           detail={detail}
-          command={close}
+          command={command.dialog}
           onClose={() => setOpen(null)}
-          onSubmit={(body) => close.mutate({ method: 'POST', path: `${warehousePath(warehouseId)}/inbound-orders/${detail.id}/close`, body }, { onSuccess: () => setOpen(null) })}
+          onSubmit={(body) => void command.send(`/inbound-orders/${detail.id}/close`, body, `Close expectation ${detail.code}`).then((recorded) => recorded && setOpen(null))}
         />
       ) : null}
     </div>
@@ -244,13 +235,11 @@ function actionsFor(stock: InboundStock): StockAction[] {
 
 const ACTION_LABELS: Record<StockAction, string> = { qc: 'Inspect…', putaway: 'Put away…', remove: 'Remove…' };
 
-function Stock({ warehouseId, detail }: { warehouseId: string; detail: InboundOrderDetail }) {
+function Stock({ warehouseId, detail, command }: { warehouseId: string; detail: InboundOrderDetail; command: CustodyCommand }) {
   const [open, setOpen] = useState<{ stock: InboundStock; action: StockAction } | null>(null);
-  // Outside the drawers, so reopening one after a lost answer reuses the same request key.
-  const create = useCommand(taskSchema, warehouseKey(warehouseId));
-  const remove = useCommand(ANY_RESULT, warehouseKey(warehouseId));
+  if (open && command.unresolved) setOpen(null);
   const close = () => setOpen(null);
-  const post = (path: string) => (body: unknown) => create.mutate({ method: 'POST', path: `${warehousePath(warehouseId)}/inbound/${path}`, body }, { onSuccess: close });
+  const post = (path: string, label: string) => (body: unknown) => void command.send(`/inbound/${path}`, body, label).then((recorded) => recorded && close());
   return (
     <Panel title="Received goods" description="Where the received goods are now and what they need next. Restricted unexpected goods never become available; they leave by verified removal." flush>
       <Table flush aria-label="Received goods">
@@ -291,9 +280,9 @@ function Stock({ warehouseId, detail }: { warehouseId: string; detail: InboundOr
                       type="button"
                       size="sm"
                       variant={action === 'remove' ? 'danger' : 'outline'}
+                      disabled={command.locked}
                       onClick={() => {
-                        clearSettled(create);
-                        clearSettled(remove);
+                        clearSettled(command.dialog);
                         setOpen({ stock, action });
                       }}
                     >
@@ -307,8 +296,8 @@ function Stock({ warehouseId, detail }: { warehouseId: string; detail: InboundOr
           ))}
         </TBody>
       </Table>
-      {open?.action === 'qc' ? <QcTaskDialog warehouseId={warehouseId} stock={open.stock} command={create} onSubmit={post('qc-tasks')} onClose={close} /> : null}
-      {open?.action === 'putaway' ? <PutawayTaskDialog warehouseId={warehouseId} stock={open.stock} command={create} onSubmit={post('putaway-tasks')} onClose={close} /> : null}
+      {open?.action === 'qc' ? <QcTaskDialog warehouseId={warehouseId} stock={open.stock} command={command.dialog} onSubmit={post('qc-tasks', `Create QC task for ${describeStock(open.stock)}`)} onClose={close} /> : null}
+      {open?.action === 'putaway' ? <PutawayTaskDialog warehouseId={warehouseId} stock={open.stock} command={command.dialog} onSubmit={post('putaway-tasks', `Create putaway task for ${describeStock(open.stock)}`)} onClose={close} /> : null}
       {open?.action === 'remove' ? (
         <RemoveDialog
           title="Remove goods"
@@ -317,9 +306,9 @@ function Stock({ warehouseId, detail }: { warehouseId: string; detail: InboundOr
           quantityLabel={`Units removed (max ${open.stock.quantity - open.stock.claimed})`}
           reasonLabel="Reason"
           schema={removeStockSchema}
-          command={remove}
+          command={command.dialog}
           onClose={close}
-          onSubmit={(body) => remove.mutate({ method: 'POST', path: `${warehousePath(warehouseId)}/inbound/balances/${open.stock.balanceId}/remove`, body }, { onSuccess: close })}
+          onSubmit={post(`balances/${open.stock.balanceId}/remove`, `Remove ${describeStock(open.stock)}`)}
         />
       ) : null}
     </Panel>

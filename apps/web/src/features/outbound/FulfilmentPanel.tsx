@@ -12,7 +12,7 @@ import { CONDITION_LABELS } from '@/lib/labels';
 import { reachedStep, type OutboundDetail } from '../orders/data';
 import { AssigneeSelect } from '../tasks/AssigneeSelect';
 import { taskStatusTone, TASK_STATUS_LABELS, TASK_TYPE_LABELS, useTasks } from '../tasks/data';
-import type { OrderCommand } from './useOrderCommand';
+import { REVALIDATE, type OrderCommand } from './useOrderCommand';
 
 export const taskTypeLabel = (type: string): string => (TASK_TYPE_LABELS as Record<string, string>)[type] ?? type;
 const taskStatusLabel = (status: string): string => (TASK_STATUS_LABELS as Record<string, string>)[status] ?? status;
@@ -178,7 +178,7 @@ const DESCRIPTIONS: Record<Order['lifecycle'], string> = {
   OPEN: 'Allocate eligible stock first. Every unit is reserved, or none.',
   RESERVED: 'All units are reserved in storage. Release the order to start picking.',
   RELEASED: 'Pick, pack, stage and hand over. Each step is verified by scan.',
-  CANCELLING: 'Work has stopped. Verify it and return picked goods before the order closes.',
+  CANCELLING: 'Work has stopped. Verify it and account for every picked unit before the order closes.',
   CANCELLED: 'No further work.',
   DISPATCHED: 'The complete package has left the warehouse.',
 };
@@ -236,7 +236,7 @@ function Settled({ settled, holdReason }: { settled: { label: string; outcome: O
   const exception = typeof settled.result === 'object' && settled.result !== null && 'exceptionId' in settled.result;
   return (
     <Notice tone="warn" role="alert">
-      <p>{exception ? `${settled.label}: recorded as an open exception. The order stays blocked.` : `${settled.label}: not done. The order is on hold${holdReason ? `: ${holdReason}` : '.'}`}</p>
+      <p>{exception ? `${settled.label}: recorded as an open exception. The order stays blocked.` : `${settled.label}: ${settled.label === REVALIDATE ? 'checked' : 'not done'}. The order is on hold${holdReason ? `: ${holdReason}` : '.'}`}</p>
     </Notice>
   );
 }

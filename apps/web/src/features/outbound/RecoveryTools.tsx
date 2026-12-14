@@ -21,7 +21,7 @@ export function CancelOrder({ order, command }: { order: Order; command: OrderCo
       <div className="space-y-1">
         <h2 className="text-sm font-semibold">Cancel order</h2>
         <p className="text-[0.8125rem] leading-5 text-muted-foreground">
-          {order.lifecycle === 'RELEASED' ? 'Cannot be undone. Work stops, and picked goods must be returned by scan before the order closes.' : 'Cannot be undone. Reserved stock becomes available again.'}
+          {order.lifecycle === 'RELEASED' ? 'Cannot be undone. Work stops, and every picked unit must be returned by scan or recorded as lost before the order closes.' : 'Cannot be undone. Reserved stock becomes available again.'}
         </p>
       </div>
       <Field id="cancel-reason" label="Cancellation reason">

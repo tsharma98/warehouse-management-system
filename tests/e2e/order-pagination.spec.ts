@@ -82,7 +82,7 @@ test('a manager reaches every one of more than 200 orders by paging, filtering a
   const f = await createOrders(page);
   const previous = page.getByRole('button', { name: 'Previous', exact: true });
   const next = page.getByRole('button', { name: 'Next', exact: true });
-  const search = page.getByLabel('Search order code');
+  const search = page.getByLabel('Search orders');
 
   await test.step('pages cover every order once, newest first, with range and total', async () => {
     await page.goto('/manager/orders');
@@ -217,7 +217,7 @@ test('pages change one at a time, and fast typing is applied as typed', async ({
   await page.unroute(/\/orders\?.*offset=/);
   expect(requested).toEqual([`?limit=${PAGE}&offset=${PAGE}`]);
 
-  const search = page.getByLabel('Search order code');
+  const search = page.getByLabel('Search orders');
   await search.pressSequentially('NO-SUCH-ORDER', { delay: 90 });
   await expect(page.getByText('No order matches these filters')).toBeVisible();
   await expect(search).toHaveValue('NO-SUCH-ORDER');

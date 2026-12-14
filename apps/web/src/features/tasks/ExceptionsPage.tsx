@@ -1,4 +1,4 @@
-import { exceptionSchema, identifyGoodsSchema, removeStockSchema, removeUnidentifiedSchema, resolveExceptionSchema, type WarehouseException } from '@wms/contracts';
+import { identifyGoodsSchema, removeStockSchema, removeUnidentifiedSchema, resolveExceptionSchema, type WarehouseException } from '@wms/contracts';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { clearSettled, CommandDialog } from '@/components/command-dialog';
@@ -7,22 +7,22 @@ import { Badge, Code, CodeLink, EmptyState, ErrorMessage, Facts, Loading, PageHe
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { useCommand } from '@/lib/command';
 import { fieldErrors, optionalText, wholeNumber } from '@/lib/form-values';
 import { CONDITION_LABELS, humanize } from '@/lib/labels';
-import { useSkus, warehouseKey, warehousePath } from '../setup/data';
+import { CustodyRecovery } from '../inbound/CustodyRecovery';
+import { useCustodyCommand, type CustodyCommand } from '../inbound/useCustodyCommand';
+import { useSkus } from '../setup/data';
 import { EXCEPTION_TYPE_LABELS, formatDateTime, RESOLUTION_LABELS, TASK_TYPE_LABELS, useExceptions } from './data';
 
 const PAGE = 50;
-/** Results these forms do not read (the page refreshes from the server). */
-const ANY_RESULT = { parse: (value: unknown) => value };
 type Status = 'OPEN' | 'RESOLVED' | '';
 
 /**
  * Manager exception queue (BP-12–BP-15): resume a paused task, acknowledge unexpected goods, remove
  * restricted goods, and identify or remove unidentified goods. Nothing here makes stock eligible.
  */
-export function ExceptionsPage({ warehouseId, timezone }: { warehouseId: string; timezone?: string }) {
+export function ExceptionsPage({ warehouseId, userId, timezone }: { warehouseId: string; userId: string; timezone?: string }) {
+  const command = useCustodyCommand(warehouseId, userId);
   const [status, setStatus] = useState<Status>('OPEN');
   const [type, setType] = useState('');
   const [offset, setOffset] = useState(0);
@@ -30,6 +30,7 @@ export function ExceptionsPage({ warehouseId, timezone }: { warehouseId: string;
   return (
     <div className="space-y-4">
       <PageHeader title="Exceptions" description="Reported problems and goods held apart. Unidentified goods still take up space where they are, until every unit is identified or removed." />
+      <CustodyRecovery command={command} />
       <Toolbar label="Filter exceptions">
         <Select aria-label="Status" className="sm:w-40" value={status} onChange={(event) => { setStatus(event.target.value as Status); setOffset(0); }}>
           <option value="OPEN">Open</option>
@@ -52,7 +53,7 @@ export function ExceptionsPage({ warehouseId, timezone }: { warehouseId: string;
           {exceptions.data.items.length === 0 ? <EmptyState title="No exceptions">{status === 'OPEN' ? 'Nothing is waiting for a decision.' : 'Nothing matches these filters.'}</EmptyState> : null}
           <ul className="space-y-3" aria-label="Exceptions">
             {exceptions.data.items.map((exception) => (
-              <ExceptionCard key={exception.id} warehouseId={warehouseId} exception={exception} timezone={timezone} />
+              <ExceptionCard key={exception.id} warehouseId={warehouseId} exception={exception} timezone={timezone} command={command} />
             ))}
           </ul>
           <Pager limit={PAGE} offset={offset} total={exceptions.data.page.total} onChange={setOffset} />
@@ -67,7 +68,7 @@ const describe = (value: unknown): string | null => (typeof value === 'string' &
 const show = (value: unknown): string => (typeof value === 'string' || typeof value === 'number' ? String(value) : '');
 const DISPOSITIONS: Record<string, string> = { NOT_ACCEPTED: 'refused', ACCEPTED: 'taken in', UNIDENTIFIED: 'unidentified' };
 
-export function ExceptionCard({ warehouseId, exception, timezone }: { warehouseId: string; exception: WarehouseException; timezone?: string }) {
+export function ExceptionCard({ warehouseId, exception, timezone, command }: { warehouseId: string; exception: WarehouseException; timezone?: string; command: CustodyCommand }) {
   const observed = exception.observed ?? {};
   const note = describe(observed.note) ?? describe(observed.description) ?? describe(observed.reason);
   const open = exception.status === 'OPEN';
@@ -128,26 +129,21 @@ export function ExceptionCard({ warehouseId, exception, timezone }: { warehouseI
             ]}
           />
         </div>
-        {open ? <ExceptionActions warehouseId={warehouseId} exception={exception} /> : null}
+        {open ? <ExceptionActions warehouseId={warehouseId} exception={exception} command={command} /> : null}
       </div>
     </li>
   );
 }
 
 type Action = 'resume' | 'acknowledge' | 'remove-stock' | 'identify' | 'remove-unidentified';
-type Send = (path: string, body: unknown) => void;
+type Send = (path: string, body: unknown, label: string) => void;
 
-function ExceptionActions({ warehouseId, exception }: { warehouseId: string; exception: WarehouseException }) {
+function ExceptionActions({ warehouseId, exception, command }: { warehouseId: string; exception: WarehouseException; command: CustodyCommand }) {
   const [action, setAction] = useState<Action | null>(null);
-  // Outside the dialogs, so reopening one after a lost answer reuses the same request key.
-  const resolve = useCommand(exceptionSchema, warehouseKey(warehouseId));
-  const remove = useCommand(ANY_RESULT, warehouseKey(warehouseId));
-  const identify = useCommand(exceptionSchema, warehouseKey(warehouseId));
+  if (action && command.unresolved) setAction(null);
   const close = () => setAction(null);
-  const sender =
-    (command: { mutate: typeof remove.mutate | typeof resolve.mutate }): Send =>
-    (path, body) =>
-      command.mutate({ method: 'POST', path: `${warehousePath(warehouseId)}${path}`, body }, { onSuccess: close });
+  const about = exception.inboundOrder ? ` on ${exception.inboundOrder.code}` : '';
+  const send: Send = (path, body, label) => void command.send(path, body, `${label}${about}`).then((recorded) => recorded && close());
 
   if (exception.outboundOrder) {
     return (
@@ -180,8 +176,9 @@ function ExceptionActions({ warehouseId, exception }: { warehouseId: string; exc
             type="button"
             size="sm"
             variant={item.primary ? 'default' : 'danger'}
+            disabled={command.locked}
             onClick={() => {
-              for (const command of [resolve, remove, identify]) clearSettled(command);
+              clearSettled(command.dialog);
               setAction(item.id);
             }}
           >
@@ -190,14 +187,14 @@ function ExceptionActions({ warehouseId, exception }: { warehouseId: string; exc
         ))}
       </div>
       {exception.type === 'TASK_DISCREPANCY' ? <p className="text-xs text-muted-foreground">To stop the task instead, close it short from Tasks.</p> : null}
-      {action === 'resume' || action === 'acknowledge' ? <ResolveDialog exception={exception} outcome={action === 'resume' ? 'RESUME' : 'ACKNOWLEDGED'} command={resolve} send={sender(resolve)} onClose={close} /> : null}
+      {action === 'resume' || action === 'acknowledge' ? <ResolveDialog exception={exception} outcome={action === 'resume' ? 'RESUME' : 'ACKNOWLEDGED'} command={command.dialog} send={send} onClose={close} /> : null}
       {action === 'remove-stock' && exception.balance ? (
-        <RemoveDialog title="Remove goods from custody" submitLabel="Remove from custody" max={exception.balance.quantity} schema={removeStockSchema} command={remove} onSubmit={(body) => sender(remove)(`/inbound/balances/${exception.balance!.id}/remove`, body)} onClose={close} />
+        <RemoveDialog title="Remove goods from custody" submitLabel="Remove from custody" max={exception.balance.quantity} schema={removeStockSchema} command={command.dialog} onSubmit={(body) => send(`/inbound/balances/${exception.balance!.id}/remove`, body, `Remove ${exception.balance!.skuCode}`)} onClose={close} />
       ) : null}
       {action === 'remove-unidentified' && exception.unidentified ? (
-        <RemoveDialog title="Remove unidentified units" submitLabel="Remove unidentified units" max={exception.unidentified.remaining} schema={removeUnidentifiedSchema} command={remove} onSubmit={(body) => sender(remove)(`/exceptions/${exception.id}/remove-unidentified`, body)} onClose={close} />
+        <RemoveDialog title="Remove unidentified units" submitLabel="Remove unidentified units" max={exception.unidentified.remaining} schema={removeUnidentifiedSchema} command={command.dialog} onSubmit={(body) => send(`/exceptions/${exception.id}/remove-unidentified`, body, 'Remove unidentified units')} onClose={close} />
       ) : null}
-      {action === 'identify' && exception.unidentified ? <IdentifyDialog warehouseId={warehouseId} exception={exception} command={identify} send={sender(identify)} onClose={close} /> : null}
+      {action === 'identify' && exception.unidentified ? <IdentifyDialog warehouseId={warehouseId} exception={exception} command={command.dialog} send={send} onClose={close} /> : null}
     </div>
   );
 }
@@ -219,7 +216,7 @@ function ResolveDialog({ exception, outcome, command, send, onClose }: { excepti
         const parsed = resolveExceptionSchema.safeParse({ outcome, reason });
         if (!parsed.success) return setErrors(fieldErrors(parsed.error.issues));
         setErrors({});
-        send(`/exceptions/${exception.id}/resolve`, parsed.data);
+        send(`/exceptions/${exception.id}/resolve`, parsed.data, resume ? 'Resume the paused task' : 'Acknowledge unexpected goods');
       }}
     >
       <Field id="resolve-reason" label="Reason" error={errors.reason}>
@@ -279,7 +276,7 @@ function IdentifyDialog({ warehouseId, exception, command, send, onClose }: { wa
         const parsed = identifyGoodsSchema.safeParse({ skuId, batchCode: optionalText(batch)?.toUpperCase() ?? null, expiryDate: optionalText(expiry), quantity: wholeNumber(quantity) ?? Number.NaN });
         if (!parsed.success) return setErrors(fieldErrors(parsed.error.issues));
         setErrors({});
-        send(`/exceptions/${exception.id}/identify`, parsed.data);
+        send(`/exceptions/${exception.id}/identify`, parsed.data, `Identify ${parsed.data.quantity} units`);
       }}
     >
       <Field id="identify-sku" label="SKU" error={errors.skuId}>

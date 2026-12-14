@@ -26,9 +26,9 @@ export function Tabs<T extends string>({ label, items, value, onChange, idPrefix
             key={item.id}
             type="button"
             role="tab"
-            id={idPrefix ? `tab-${idPrefix}${item.id}` : undefined}
+            id={idPrefix !== undefined ? `tab-${idPrefix}${item.id}` : undefined}
             aria-selected={selected}
-            aria-controls={idPrefix ? `panel-${idPrefix}${item.id}` : undefined}
+            aria-controls={selected && idPrefix !== undefined ? `panel-${idPrefix}${item.id}` : undefined}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(item.id)}
             className={cn(

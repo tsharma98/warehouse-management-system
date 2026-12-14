@@ -3,15 +3,14 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import { Icon } from '@/components/icons';
 import { Meter } from '@/components/meter';
-import { Badge, CodeLink, EmptyState, ErrorMessage, Loading, Notice, PageHeader, Pager, Toolbar } from '@/components/page';
+import { Badge, CodeLink, EmptyState, ErrorMessage, Loading, Notice, PageHeader, Pager, textLink, Toolbar } from '@/components/page';
 import { Tabs } from '@/components/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { NumTD, Table, TBody, TD, TH, THead, TR } from '@/components/ui/table';
-import { useCommand } from '@/lib/command';
 import { ORDER_LABELS, ORDER_TONES } from '@/lib/labels';
-import { warehouseKey, warehousePath } from '../setup/data';
+import { useOrderCommand } from '../outbound/useOrderCommand';
 import { orderUnits, useOrders } from './data';
 import { changeOrderFilters, lastPageOffset, MAX_ORDER_SEARCH, orderFilters, type OrderFilterChange } from './filters';
 
@@ -19,11 +18,10 @@ const LIFECYCLES = Object.entries(ORDER_LABELS) as [Order['lifecycle'], string][
 const STATUS_TABS = [{ id: '', label: 'All' }, ...LIFECYCLES.map(([id, label]) => ({ id, label }))] as const;
 
 /** Customer orders with their allocation progress, filtered and paged by the server. One order opens on its own page. */
-export function OrdersPage({ warehouseId }: { warehouseId: string }) {
+export function OrdersPage({ warehouseId, userId }: { warehouseId: string; userId: string }) {
   const [params, setParams] = useSearchParams();
   const filters = orderFilters(params);
   const orders = useOrders(warehouseId, filters);
-  const allocate = useCommand(orderSchema, warehouseKey(warehouseId));
   const [result, setResult] = useState<Order | null>(null);
 
   // Advice, tasks and exceptions link to an order as `?order=<id>`, whatever page it is on.
@@ -64,7 +62,6 @@ export function OrdersPage({ warehouseId }: { warehouseId: string }) {
           <OrderSearch applied={filters.q ?? ''} onApply={(q) => change({ q })} />
         </Toolbar>
       </div>
-      {allocate.error ? <ErrorMessage error={allocate.error} /> : null}
       {result ? (
         <Notice role="status" tone={result.holdReason ? 'warn' : 'good'}>
           <p>{result.holdReason ? `${result.code} is on hold: ${result.holdReason}` : `${result.code}: all units reserved.`}</p>
@@ -128,22 +125,12 @@ export function OrdersPage({ warehouseId }: { warehouseId: string }) {
                 <TD className="min-w-48 max-w-80">{order.holdReason ? <span className="text-amber-800">{order.holdReason}</span> : <span className="text-muted-foreground">—</span>}</TD>
                 <TD className="text-right">
                   {order.lifecycle === 'OPEN' ? (
-                    <div className="flex justify-end gap-1.5">
-                      <Button asChild size="sm" variant="ghost">
-                        <Link to={`/manager/orders/${order.id}/edit`}>Edit</Link>
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={allocate.isPending}
-                        onClick={() => {
-                          setResult(null);
-                          allocate.mutate({ method: 'POST', path: `${warehousePath(warehouseId)}/orders/${order.id}/reserve`, body: { expectedVersion: order.version } }, { onSuccess: setResult });
-                        }}
-                      >
-                        Allocate
-                      </Button>
-                    </div>
+                    <OpenOrderActions
+                      warehouseId={warehouseId}
+                      userId={userId}
+                      order={order}
+                      onAllocated={setResult}
+                    />
                   ) : null}
                 </TD>
               </TR>
@@ -181,7 +168,40 @@ function OrderSearch({ applied, onApply }: { applied: string; onApply: (q: strin
     const timer = setTimeout(() => apply(wanted), 250);
     return () => clearTimeout(timer);
   }, [wanted, sent]);
-  return <Input type="search" aria-label="Search order code" placeholder="Search order code" className="sm:w-56" maxLength={MAX_ORDER_SEARCH} value={text} onChange={(event) => setText(event.target.value)} />;
+  return <Input type="search" aria-label="Search orders" placeholder="Search order code" className="sm:w-56" maxLength={MAX_ORDER_SEARCH} value={text} onChange={(event) => setText(event.target.value)} />;
+}
+
+/** Edit and Allocate in the list, sharing the order's one unresolved command with its own page. */
+function OpenOrderActions({ warehouseId, userId, order, onAllocated }: { warehouseId: string; userId: string; order: Order; onAllocated: (order: Order | null) => void }) {
+  const command = useOrderCommand(warehouseId, userId, order);
+  const allocate = async () => {
+    onAllocated(null);
+    const result = await command.send('/reserve', { expectedVersion: order.version }, 'Allocate order');
+    if (result !== null) onAllocated(orderSchema.parse(result));
+  };
+  return (
+    <div className="space-y-1.5">
+      <div className="flex justify-end gap-1.5">
+        {command.locked ? null : (
+          <Button asChild size="sm" variant="ghost">
+            <Link to={`/manager/orders/${order.id}/edit`}>Edit</Link>
+          </Button>
+        )}
+        <Button size="sm" variant="outline" disabled={command.locked} onClick={() => void allocate()}>
+          Allocate
+        </Button>
+      </div>
+      {command.pending && !command.busy ? (
+        <p role="alert" className="text-xs text-amber-800">
+          Not confirmed yet: {command.pending.label}.{' '}
+          <Link className={textLink} to={`/manager/orders/${order.id}`}>
+            Settle it on the order
+          </Link>
+        </p>
+      ) : null}
+      {command.error && !command.pending ? <ErrorMessage error={command.error} /> : null}
+    </div>
+  );
 }
 
 /** Units backed by reserved stock, picked or dispatched, against units ordered. */
