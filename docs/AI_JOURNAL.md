@@ -381,3 +381,16 @@ _Numbered J-029 on `codex/ux-review`; renumbered here because J-029 and J-030 we
 - Adapted engineering standards, formatting recommendations, cleanup sequence, review checklist and conditional regression gates into documentation on the existing UX branch. Preserved prior raw validation logs and original handoff with exact source attribution; no formatter tooling/dependency or backend implementation was imported. Next backend milestone starts from accepted consolidated main.
 - Verified current local links, unchanged UX source/report/evidence, and byte-identical copied historical evidence. Application suites were not repeated for documentation. Local integration commit `33ef0d0` contains `991df71` and `b3b0119` by Git ancestry only; behavior/all-PR incorporation is not independently accepted.
 - Owner explicitly authorizes ordinary publication of `codex/ux-review`, superseding the earlier no-push handoff for that action. [Convergence handoff and exact remaining work](RELEASE_CONVERGENCE_CODEX.md). No force-push, branch deletion, main merge, deployment or PR closure authorized.
+
+### J-034 — Submission readiness (2026-12-15)
+- Tool / model: Claude Code (Claude Opus 5.5), owner-assigned, documentation only, on the release branch.
+- Goal: Let an evaluator understand, run and judge the system without help, and without claims the repository cannot support.
+- Approach: Read the code against every approved requirement. Rehearsed both demos in a browser. Followed the README quick start from a clean clone. Read the deployment steps as an operator would, and checked host limits in the Supabase and Railway documentation.
+- Result: [README](../README.md), [requirements audit](REQUIREMENTS_AUDIT.md), [demos](DEMO.md), [case study](AI_CASE_STUDY.md), [deployment audit](DEPLOYMENT_READINESS.md), [backend plan](BACKEND_QUALITY_PLAN.md).
+- What was learned / corrected:
+  - The first version of the audit listed 20 requirements as fully validated. Counting the missing independent checks and open decisions reduced that to 16.
+  - FR-001 had been marked "Met", but a manager cannot edit the warehouse's name or time zone.
+  - The old demo text said that a wrong storage location "is refused". The screen offers it as a disabled choice with a reason. Only running the steps showed the difference.
+  - The app's default of 10 database connections could exceed the host's limit while a new version replaces the old one. The guide now sets 5.
+- Validation: [TEST_PLAN.md](TEST_PLAN.md) §8. The application suites were not run again, because no code changed.
+- Reflection: This is the author's audit of a system it partly wrote. It does not replace Codex's recheck or the owner's acceptance.

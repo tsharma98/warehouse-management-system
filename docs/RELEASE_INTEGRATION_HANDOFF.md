@@ -6,12 +6,12 @@
 
 ## Owner actions, in order
 
-1. **Wait for CI** on the consolidated pull request.
+1. **Open the consolidated pull request** from `claude/release-integration` to `main`, and check that CI passed on its last commit. It passed on `b69532f`; later commits change documentation only.
 2. **Let Codex revalidate** (scope below).
 3. **Try the demo:** `pnpm build && pnpm demo` ([guide](DEMO.md)).
 4. **Merge that one pull request.** Then close #4, #5, #6 and #7 as superseded; do not merge them separately.
-5. **Decide** D-037 (Dockerfile), D-038 (screen pattern, after step 2) and D-036. The other policy questions are in [FINAL_HANDOFF](FINAL_HANDOFF.md).
-6. **Deploy** with [DEPLOYMENT](DEPLOYMENT.md), or submit the local demo and say that hosting is untested.
+5. **Decide** D-037 (Dockerfile), D-038 (screen pattern, after step 2), D-036, and whether installation-only warehouse settings are enough for FR-001 ([audit](REQUIREMENTS_AUDIT.md)). The other policy questions are in [FINAL_HANDOFF](FINAL_HANDOFF.md).
+6. **Deploy** with [DEPLOYMENT](DEPLOYMENT.md), after reading the [readiness audit](DEPLOYMENT_READINESS.md), or submit the local demo and say that hosting is untested.
 
 ## What it contains
 
@@ -41,7 +41,8 @@ Check: `git merge-base --is-ancestor <commit> claude/release-integration`.
 | `a1aab8e` | Review of Codex's remediation; hosting references corrected from D-016 to D-018 |
 | `33ef0d0` | Merges Codex's UX review and its evidence |
 | `b619d80` | This handoff, results and status updates |
-| Last merge | Codex's engineering recommendations from `27e99c7` (documents only) |
+| `b69532f` | Merges Codex's engineering recommendations from `27e99c7` (documents only) |
+| Later commits | Submission documents: README, requirements audit, demos, case study, deployment audit, backend plan |
 
 **Changed code:** `apps/web` (orders, inbound, exceptions, outbound, overview, audit, shared command recovery), `apps/api/scripts` (demo guard), API test helpers and browser tests. The API source, contracts, migrations and dependencies are exactly those of `b3b0119`.
 
@@ -118,7 +119,7 @@ Earlier failures and their causes are in [TEST_PLAN](TEST_PLAN.md) §8. Acceptan
 
 ## Backend clean-up
 
-Postponed by the owner on 2026-12-15; not started. It begins from the merged `main`, in small steps, based on Codex's [assessment](reviews/FINAL_ENGINEERING_QUALITY_CODEX.md), [standards](ENGINEERING_STANDARDS.md), [review checklist](BACKEND_REFACTOR_REVIEW_CHECKLIST.md) and [regression gaps](BACKEND_REGRESSION_GAPS.md). No formatter or refactoring is included here.
+Postponed by the owner on 2026-12-15; not started. It begins from the merged `main`, in small steps, based on Codex's [assessment](reviews/FINAL_ENGINEERING_QUALITY_CODEX.md), [standards](ENGINEERING_STANDARDS.md), [review checklist](BACKEND_REFACTOR_REVIEW_CHECKLIST.md) and [regression gaps](BACKEND_REGRESSION_GAPS.md). The steps, risks and tests are in the [backend quality plan](BACKEND_QUALITY_PLAN.md). No formatter or refactoring is included here.
 
 ## Resuming
 

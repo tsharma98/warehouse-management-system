@@ -3,7 +3,7 @@
 A 15-minute demonstration and a 30-minute one. All data is synthetic.
 
 ## Start
-Complete the first-run steps in the [README](../README.md), then:
+Follow [Run the demo](../README.md#run-the-demo) in the README. It ends with:
 
 ```sh
 pnpm build

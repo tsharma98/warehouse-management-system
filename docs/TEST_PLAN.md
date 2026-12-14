@@ -476,9 +476,22 @@ Claude Code, branch `claude/release-integration`, code `33ef0d0`. Node 24.24.0, 
 - `command-kernel.int.test.ts`: the deadlock test is now two tests with a fixed victim. They passed 25 of 25 repeats on an idle machine and 15 of 15 under CPU load. Removing the production mapping makes the test fail, as it should. The old version failed in 2 of 8 full runs on `claude/product-ux`; that record stands.
 
 **Not run:** hosted checks, scanner hardware, screen readers, other browsers, load.
-**CI:** GitHub Actions passed on `b619d80`, the first push of this branch: lint, typecheck, build, unit, integration, provisioning and browser tests ([run](https://github.com/tsharma98/warehouse-management-system/actions/runs/49364574294)).
+**CI:** GitHub Actions passed on `b619d80`, the first push of this branch: lint, typecheck, build, unit, integration, provisioning and browser tests ([run](https://github.com/tsharma98/warehouse-management-system/actions/runs/49364574294)). Passed again on `b69532f` after Codex's documents were added ([run](https://github.com/tsharma98/warehouse-management-system/actions/runs/49366322075)).
 
 **Codex's original UX probes** on `33ef0d0`: 2 control probes passed; 7 defect probes failed, as expected after the corrections. What each failure proves: [handoff](RELEASE_INTEGRATION_HANDOFF.md).
+
+### SUBMISSION-READINESS — rehearsals (2026-12-15)
+
+Claude Code, documentation only. The application is still `33ef0d0`, so the unit, integration, browser, provisioning and image suites were **not** run again. Everything below ran locally on one Mac.
+
+| Executed | Actual result |
+|---|---|
+| 15-minute demo, scripted in Chromium: manager at 1440 px, worker at 390 px, fresh data | Passed. The figures in [DEMO](DEMO.md) are those shown on the screens. Earlier attempts stopped on errors in the script, not in the app |
+| 30-minute demo, same setup, fresh data | Passed |
+| README quick start: clean clone of `75cd9e0`, unchanged example passwords, new database container, other ports | Passed, then `pnpm demo:walkthrough` passed. The dependencies came from the local pnpm cache |
+| `pg_dump` as `wms_migrator`, restored into an empty local database | Row counts matched in the seven tables compared, the privilege check passed, and the runtime role was refused a direct stock update |
+
+**Not proven:** anything hosted, a restore on Supabase, the spoken length of the demos.
 
 ### Release convergence — documentation consolidation (2026-12-15)
 

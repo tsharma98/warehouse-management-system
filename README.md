@@ -1,113 +1,180 @@
 # Warehouse Management System
 
-An end-to-end Warehouse Management System (WMS), built as an engineering assessment.
+A working warehouse management system, from expected delivery to dispatched order. It was built with AI tools as an engineering assessment, by a backend engineer who had never worked in warehousing.
 
-> **Status (2026-12-15):** one integrated release candidate, validated locally ([handoff](docs/RELEASE_INTEGRATION_HANDOFF.md), [acceptance matrix](docs/P0_ACCEPTANCE_MATRIX.md)). Independent revalidation of the last corrections is pending. Nothing is deployed.
-
-## What it does
-**Managers** (desktop) set up zones, locations and products, plan deliveries and orders, assign work, resolve exceptions and see forecasts, staffing, cost estimates and advice. **Workers** (phone) follow a task queue and confirm each step by scanning or typing.
-
-- **Inbound:** expected deliveries, partial receipts, inspection (accept, hold, reject) and directed storage by temperature, hazard, capacity and weight rules.
-- **Outbound:** complete-order reservation by earliest expiry, then pick, pack, stage and dispatch. Goods picked for a cancelled order must be scanned back before they are available again.
-- **Stock you can explain:** quantities change only through recorded movements, each with a person, time and reason.
-- **Safe under pressure:** simultaneous requests cannot oversell stock or space, and a repeated request is applied once.
-- **Planning:** demand forecast, shortages, workforce gap, stock and loss values, and advice linked to the screen that fixes the problem.
-
-See it in ten minutes: [docs/DEMO.md](docs/DEMO.md).
-
-## What this repository is
-Both the product and the evidence of how AI was used to learn an unfamiliar domain and build a solution. Several AI tools contribute and do not share chat history, so **the docs in this repo are the shared source of truth.**
-
-## Start here
-| Doc | Purpose |
+| Status on 2026-12-15 | |
 |---|---|
-| [AGENTS.md](AGENTS.md) / [CLAUDE.md](CLAUDE.md) | Instructions for AI agents |
-| [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md) | Objectives, deadline, deliverables |
-| [docs/RELEASE_INTEGRATION_HANDOFF.md](docs/RELEASE_INTEGRATION_HANDOFF.md) | Current state, review findings, limits and owner actions |
-| [docs/FINAL_HANDOFF.md](docs/FINAL_HANDOFF.md) | Open policy questions and the earlier handoff |
-| [docs/DEMO.md](docs/DEMO.md) | Demo walkthrough |
-| [docs/P0_ACCEPTANCE_MATRIX.md](docs/P0_ACCEPTANCE_MATRIX.md) | P0 acceptance status, with evidence |
-| [docs/reviews/FINAL_ACCEPTANCE_REVIEW_CLAUDE.md](docs/reviews/FINAL_ACCEPTANCE_REVIEW_CLAUDE.md) / [remediation](docs/FINAL_ACCEPTANCE_REMEDIATION.md) | Final review and fixes |
-| [docs/AI_CASE_STUDY.md](docs/AI_CASE_STUDY.md) | How AI was used |
-| [docs/PROGRESS.md](docs/PROGRESS.md) | Detailed history by slice |
-| [docs/DOMAIN.md](docs/DOMAIN.md) | Warehouse domain knowledge |
-| [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | Requirements |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture |
-| [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | Implementation tasks and parallel-work rules |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | Decision log |
-| [docs/TEST_PLAN.md](docs/TEST_PLAN.md) | Test plan and results |
-| [docs/AI_JOURNAL.md](docs/AI_JOURNAL.md) | AI-assisted learning journal |
+| First-release scope (P0) | Built, with one gap: there is no screen to edit the warehouse's own name and time zone |
+| Tests | 210 unit, 335 integration and 43 browser tests pass. All 24 approved acceptance tests pass |
+| Independent review | **Not finished.** The last four corrections have been tested by their author only |
+| Hosting | **Not deployed.** The app runs locally. The production image has been tested locally |
 
-## Local development
+**Short on time?** Read this page, run the [demo](#run-the-demo), then read the [AI case study](docs/AI_CASE_STUDY.md).
 
-### Prerequisites
-- **Node.js 24.24.0** (see `.nvmrc`; `engine-strict` rejects other majors). With nvm: `nvm install && nvm use`.
-- **pnpm 10.34.10** through Corepack: `corepack enable` (the version is pinned in `package.json`).
-- **Docker** with Compose, for the local PostgreSQL 17 database.
+[Product](#product) · [Run the demo](#run-the-demo) · [Architecture](#architecture) · [Testing](#testing) · [Limitations](#known-limitations) · [Deployment](#deployment) · [Development](#development) · [Documents](#documents)
 
-### First run
+## Product
+
+The system answers one question at any moment: **what stock is where, in what condition, and promised to whom?** It covers one warehouse with ambient, chilled and chemical storage, batches, expiry dates, and unit and weight limits.
+
+### Managers work on a desktop
+They set up storage and products, plan deliveries and orders, assign work, resolve exceptions and plan ahead.
+
+![Manager overview: stock position, orders by stage, inbound progress and workload](docs/screenshots/release/manager-overview.png)
+
+### Workers work on a phone
+They follow their own task list and confirm each step by scanning or typing. A wrong location or item is refused. If the connection drops, the same confirmation can be sent again without counting twice.
+
+<img src="docs/screenshots/release/worker-task.png" alt="Worker receiving task on a phone: location, units remaining and scan fields" width="280">
+
+### Workflows
+
+| Workflow | What happens |
+|---|---|
+| **Inbound** | Receive in parts → inspect (accept, hold or reject) → put away. The app offers only locations with the right storage type, space and weight limit |
+| **Outbound** | Reserve the whole order or nothing, earliest expiry first → pick → pack → stage → dispatch. Stock falls only at dispatch |
+| **Cancellation** | Picked goods must be scanned back or recorded as lost before the order counts as cancelled |
+| **Exceptions** | A short pick freezes the stock until someone checks. The system never assumes a loss |
+| **Planning** | Demand forecast, shortages, staffing gap, cost estimates and advice. Each piece of advice links to the screen where a person can act |
+
+![Planning: recommendations with the calculation behind each one](docs/screenshots/release/manager-planning.png)
+
+## Run the demo
+
+You need **Node.js 24.24.0**, **Docker** with Compose, and ports 5432 and 3200 free.
+
 ```sh
-cp .env.example .env            # then replace every change-me-* value (see below)
-docker compose up -d db         # creates roles and app/test/demo databases, including two demo-isolation test DBs
+corepack enable                   # provides the pinned pnpm 10.34.10
+cp .env.example .env              # the example passwords work for a local demo
+docker compose up -d --wait db    # PostgreSQL 17, reachable from this machine only
 pnpm install --frozen-lockfile
-pnpm db:migrate                 # as wms_migrator; rerunning is a no-op
-pnpm db:seed                    # synthetic DEMO warehouse + manager/worker from SEED_* (no inventory)
-pnpm dev                        # API http://localhost:3000, web http://localhost:5173
+pnpm build
+pnpm demo                         # resets the demo database, fills it and starts the app
 ```
-Sign in at http://localhost:5173 with `SEED_MANAGER_USERNAME` / `SEED_MANAGER_PASSWORD`, which opens the manager workspace, or with the worker account, which opens the worker workspace. This warehouse is empty; for a filled one, use `pnpm demo`.
 
-**Passwords.** `.env` is git-ignored. The values must agree in two places:
-- `WMS_MIGRATOR_PASSWORD` and `WMS_RUNTIME_PASSWORD` must match the passwords inside every `*DATABASE_URL`.
-- Seed passwords must be at least 12 characters.
+Open http://localhost:3200 and sign in as `manager` or `worker`. The passwords are `SEED_MANAGER_PASSWORD` and `SEED_WORKER_PASSWORD` in `.env`. All data is synthetic.
 
-`openssl rand -hex 24` makes URL-safe values. Database roles are created only when the Docker volume is first initialised. If you change passwords later, run `docker compose down -v`, which deletes local data.
+- **Guided demo:** [15 and 30 minutes](docs/DEMO.md), with the expected result of each step.
+- **Automatic check:** `pnpm demo:walkthrough` in a second terminal runs a full scenario and checks every figure. It uses up the demo data, so restart `pnpm demo` afterwards.
+- **Port in use?** Change `WMS_DB_PORT` and the port in every database URL, or `DEMO_PORT`, in `.env`.
 
-The Compose project and volume are named `wms`, so all checkouts of this repo share one local database.
+## Architecture
 
-### Scripts
-| Command | What it does |
+```mermaid
+flowchart LR
+  M[Manager, desktop] --> W[React web app]
+  K[Worker, phone] --> W
+  W -->|REST, same origin| A[Express API]
+  A -->|one transaction per action| D[(PostgreSQL)]
+```
+
+One application serves the API and the web app. The code is split into modules such as inventory, inbound, orders, recovery and planning.
+
+| Choice | Why |
 |---|---|
-| `pnpm dev` | API (tsx watch) and Vite dev server; `/api` is proxied to the API |
-| `pnpm build` | Builds contracts, API (`apps/api/dist`) and SPA (`apps/web/dist`) |
-| `pnpm start` | Runs the built API, which also serves the built SPA on the same origin |
-| `pnpm lint` / `pnpm typecheck` | ESLint (type-aware) / `tsc` across all packages |
-| `pnpm test` | Unit tests (no database) |
-| `pnpm test:integration` | API + real PostgreSQL tests against `TEST_*` URLs (`wms_test`) |
-| `pnpm test:e2e` | Playwright against the production build and `E2E_*` URLs (`wms_e2e`). Run `pnpm build` first; first time: `pnpm exec playwright install chromium` |
-| `pnpm db:migrate` / `pnpm db:seed` | Apply migrations (owner role) / upsert the synthetic demo data (runtime role) |
-| `pnpm demo` / `pnpm demo:walkthrough` | Reset, fill and serve the disposable `wms_demo` database (run `pnpm build` first) / run and check the demo scenario ([guide](docs/DEMO.md)) |
-| `pnpm smoke` | Read-only check of a running deployment: `SMOKE_URL=https://… pnpm smoke` |
-| `pnpm test:image` | Builds the production image and tests it against a disposable TLS database. Needs Docker and port 3300 (`REHEARSAL_PORT`) |
-| `pnpm test:provisioning` | Simulated managed-host provisioning check in disposable Docker containers (`infra/db/managed-sim.sh`; needs Docker, not `.env` databases) |
+| TypeScript everywhere, with shared Zod schemas | Server and browser check the same request and response shapes |
+| PostgreSQL 17, mostly explicit SQL through TypeORM | Constraints, locks and permissions in the database protect the stock figures |
+| Express, React, Vite, TanStack Query, Tailwind | Well known and quick to build with |
+| One application, not microservices | Stock, task and audit changes must succeed or fail together |
 
-The test helpers require local `_test` / `_e2e` targets. Demo-isolation regressions additionally require the dedicated `*_test_demo` URLs in `.env.example`, never the interactive demo database. Fresh Compose/CI instances provision them; existing test instances need `wms_isolation_test_demo` and `wms_sentinel_test_demo` provisioned on their own test server. Integration tests rebuild/truncate only their configured disposable schemas.
+### Decisions that matter most
 
-### Layout
-```
-apps/api           Express 5 API, TypeORM data source, migrations/, CLIs (src/db/cli), tests/
-apps/web           React SPA (Vite, Tailwind, TanStack Query): login, manager and worker shells
-packages/contracts Zod request/response schemas shared by API and web
-apps/api/scripts   Demo and smoke-test commands
-infra/db           Role/database provisioning: provision.sql (superuser: Docker, CI), provision-managed.sql
-                   (managed host), verify-provisioning.sql (read-only check), managed-sim.sh (simulation)
-Dockerfile         Production image; infra/image-rehearsal.sh tests it locally
-tests/e2e          Playwright end-to-end tests
-```
+| Decision | Benefit | Cost |
+|---|---|---|
+| Stock changes only through recorded movements. The database refuses direct edits ([D-019](docs/DECISIONS.md)) | Every unit can be explained | Mistakes are corrected with a new entry, never by editing |
+| Business actions in one warehouse run one at a time ([D-016](docs/DECISIONS.md)) | No overselling of stock or space | Limits throughput |
+| Every action carries a key, and a repeat returns the first result ([D-024](docs/DECISIONS.md)) | Safe to retry on poor Wi-Fi | Screens must keep unfinished actions |
+| Uncertain work is blocked and shown, never guessed ([D-022](docs/DECISIONS.md)) | No false stock figures | A person must resolve it |
+| Planning only advises ([D-027](docs/DECISIONS.md)) | It cannot damage stock | Nothing is reordered automatically |
 
-### Security behaviour to know
-- Sessions use an opaque `HttpOnly`, `SameSite=Lax` cookie (`Secure` when `NODE_ENV=production`). The database stores only a SHA-256 hash of each session token.
-- Every request under `/api` other than GET, HEAD and OPTIONS must send an `Origin` header that exactly matches one of `APP_ORIGINS`. Non-browser clients such as curl must set it themselves.
-- Failed sign-ins are rate-limited per client IP. `X-Forwarded-For` is ignored unless `TRUST_PROXY` is set.
-- Business commands require a UUID `Idempotency-Key` header. Repeating a request with the same key and payload returns the stored result without executing it again; a different request under a used key gets 409. `GET /api/v1/warehouses/:warehouseId/operations/:key` returns the caller's own stored result. A 503 means retry the same request with the same key.
-- At runtime, the API connects as `wms_runtime`. That role cannot update or delete `operations` or `audit_events`, and database triggers block those changes for every role.
+More: [architecture](docs/ARCHITECTURE.md) · [all decisions](docs/DECISIONS.md) · [domain knowledge](docs/DOMAIN.md)
 
-### Hosted deployment
-Railway and Supabase are the approved targets. Nothing has been deployed. Follow [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+## Testing
+
+| Check | Result on the release code (`33ef0d0`) |
+|---|---|
+| Unit | 210 passed |
+| Integration, against a real PostgreSQL | 335 passed. Includes simultaneous requests, repeated requests, failures midway and permissions |
+| Browser, Chromium | 43 passed. Includes lost answers, reloads and phone layout |
+| Database permissions, simulated managed host | 100 checks passed |
+| Production image with a TLS database | Passed |
+| GitHub Actions, from a clean checkout | Passed on the same code (the image test is not part of it) |
+
+The tests were written and run by the agents that built the system. Reviews by the other agent found serious defects that passing tests had missed. The [requirements audit](docs/REQUIREMENTS_AUDIT.md) shows, for each requirement, what is proven and what is not. Full record: [test plan](docs/TEST_PLAN.md).
 
 ## Known limitations
-- An order whose goods left incompletely, or could not be identified, stays blocked. The final treatment needs an owner decision ([D-036](docs/DECISIONS.md)).
-- Damaged stock can leave only as a recorded loss, and restricted stock cannot be inspected back to available.
-- Only the assigned worker can acknowledge a cancellation stop.
-- Users and roles come from the seed. There is no user-management screen.
-- Selection lists show at most 200 entries (the order list itself is paged), and the order list makes several queries per order. Reservation slows as order history grows. There are no performance targets in P0.
-- Not tested: hosted environments, scanner hardware, browsers other than Chromium, and load.
+
+**Open**
+- Codex has not yet rechecked the corrections UX-01 to UX-04. The most serious one could record the same goods twice after a lost answer ([details](docs/RELEASE_INTEGRATION_HANDOFF.md#review-findings)).
+- If goods leave incompletely or cannot be identified, the order stays blocked. How it should end is an owner decision ([D-036](docs/DECISIONS.md)).
+
+**By design in this release**
+- Workers pick directly from storage. There is no replenishment, partial shipment, cycle count or minimum shelf life.
+- There is no 3D view, automation or chat assistant. Only the 3D coordinates of locations are stored.
+- Users and the warehouse's own settings come from the installation command, not from a screen.
+- Damaged stock can leave only as a recorded loss. Stock marked *restricted* cannot be released again.
+- Only the assigned worker can confirm that a cancelled pick has stopped.
+
+**Scale**
+- Selection lists show at most 200 entries. The order list has pages.
+- Reservation slows as the order history grows, and the order list makes several queries per order.
+
+**Never tested:** real hosting, scanner hardware, screen readers, browsers other than Chromium, load, and use by warehouse staff. A written comparison with commercial products was planned but not done.
+
+## Deployment
+
+**Nothing is deployed, and no hosted check has been run.** The approved targets are Railway for the app and Supabase for PostgreSQL. The image, the database setup, and a dump and restore were rehearsed locally.
+
+- [Deployment guide](docs/DEPLOYMENT.md): step by step, with the checks to run afterwards.
+- [Readiness audit](docs/DEPLOYMENT_READINESS.md): ready for a first demo deployment by a careful operator, **not for real warehouse data**.
+
+## Development
+
+```sh
+pnpm db:migrate    # after the demo steps above; safe to repeat
+pnpm db:seed       # an empty warehouse with a manager and a worker
+pnpm dev           # API on http://localhost:3000, web app on http://localhost:5173
+```
+
+| Command | What it does |
+|---|---|
+| `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript across all packages |
+| `pnpm test` | Unit tests, no database |
+| `pnpm test:integration` | API tests against the local `wms_test` database |
+| `pnpm test:e2e` | Browser tests. Run `pnpm build` first, and once `pnpm exec playwright install chromium` |
+| `pnpm test:provisioning` | Simulated managed-host database setup, in Docker |
+| `pnpm test:image` | Builds and tests the production image, in Docker. Uses port 3300 (`REHEARSAL_PORT`) |
+| `pnpm start` | Runs the built app |
+| `pnpm smoke` | Read-only check of a running site: `SMOKE_URL=https://… pnpm smoke` |
+
+```
+apps/api            Express API, migrations, demo and smoke scripts, tests
+apps/web            React app: manager and worker screens
+packages/contracts  Zod schemas shared by both
+infra               Database roles and permissions, image rehearsal
+tests/e2e           Playwright browser tests
+```
+
+**Settings**
+- `.env` is ignored by git. Each database password appears twice: as `WMS_*_PASSWORD` and inside the URLs. Both must match.
+- Database roles are created only with a new Docker volume. To change their passwords later, run `docker compose down -v`, **which deletes all local data**.
+- The Compose project is named `wms`, so all checkouts of this repository on one machine share one database.
+- Tests rebuild their own local databases, whose names must end in `_test`, `_e2e` or `_test_demo`. Volumes from before this release lack the two `_test_demo` databases.
+
+**Security behaviour**
+- Passwords are hashed with Argon2id. Sessions use an `HttpOnly` cookie, and the database stores only a hash of the token.
+- Requests that change data must come from an address in `APP_ORIGINS`. Clients such as curl must send the `Origin` header themselves.
+- Business actions need a UUID in the `Idempotency-Key` header. After a 503, send the same request with the same key.
+- Roles are checked on the server. The app's database role cannot change or delete the audit history.
+- Failed sign-ins are limited per address. Set `TRUST_PROXY` behind a proxy.
+
+## Documents
+
+| For | Read |
+|---|---|
+| How AI was used | [Case study](docs/AI_CASE_STUDY.md) · [journal](docs/AI_JOURNAL.md) · [agent rules](AGENTS.md) |
+| What was asked and what was built | [Brief](docs/PROJECT_BRIEF.md) · [requirements](docs/REQUIREMENTS.md) · [requirements audit](docs/REQUIREMENTS_AUDIT.md) · [acceptance matrix](docs/P0_ACCEPTANCE_MATRIX.md) |
+| Reviews | [Review reports](docs/reviews/) · [release handoff](docs/RELEASE_INTEGRATION_HANDOFF.md) |
+| What comes next | [Backend quality plan](docs/BACKEND_QUALITY_PLAN.md) · [progress](docs/PROGRESS.md) · [open policy questions](docs/FINAL_HANDOFF.md) |
+
+Several AI tools worked on this project without a shared chat history. The documents in this repository were their shared memory.
