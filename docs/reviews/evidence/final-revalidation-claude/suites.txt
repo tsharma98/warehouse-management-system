@@ -1,0 +1,33 @@
+== test
+packages/contracts test:  Test Files  5 passed (5)
+packages/contracts test:       Tests  61 passed (61)
+apps/web test:  Test Files  12 passed (12)
+apps/web test:       Tests  67 passed (67)
+apps/api test:  Test Files  7 passed (7)
+apps/api test:       Tests  82 passed (82)
+== integration
+ Test Files  22 passed (22)
+      Tests  335 passed (335)
+exit 0
+== e2e
+  43 passed (1.1m)
+== provisioning
+All 100 checks passed. SIMULATION ONLY: this is not a hosted Supabase validation.
+exit 0
+== image
+Smoke test passed.
+Walkthrough passed.
+Image rehearsal passed. This is not a hosted Railway or Supabase validation.
+exit 0
+== demo guard (PGPORT and PGHOST set to other values)
+valid                ACCEPTED localhost:55571
+remote               refused
+notDemo              refused
+hostOverride         refused
+mismatch             refused
+aliasHost            refused
+noCredentials        refused
+trailingSpaceName    refused
+upper                refused
+nested               refused
+userinfoTrick        refused

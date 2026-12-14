@@ -1,0 +1,5 @@
+Disposable database. The manager had set the planning currency to EUR; 49 sessions were live.
+before                                   DEMO | Demo Warehouse | Asia/Kolkata | EUR
+db:seed with a new name and time zone    DEMO | Renamed Warehouse | America/New_York | INR
+                                         live sessions 49 -> 0; audit events added 0
+db:seed with a new code                  a second warehouse NEWCODE is created; DEMO stays; both users belong to both

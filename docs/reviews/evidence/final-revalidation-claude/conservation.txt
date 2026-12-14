@@ -1,0 +1,25 @@
+SELECT 'balances checked' AS check, count(*) AS n FROM wms.inventory_balances
+UNION ALL SELECT 'balance differs from its ledger', count(*) FROM wms.inventory_balances b WHERE b.quantity <> coalesce((SELECT sum(CASE WHEN m.destination_balance_id=b.id THEN m.quantity ELSE 0 END - CASE WHEN m.source_balance_id=b.id THEN m.quantity ELSE 0 END) FROM wms.inventory_movements m WHERE b.id IN (m.source_balance_id,m.destination_balance_id)),0)
+UNION ALL SELECT 'negative balance', count(*) FROM wms.inventory_balances WHERE quantity<0
+UNION ALL SELECT 'source backing above stock', count(*) FROM (SELECT b.id FROM wms.inventory_balances b JOIN wms.commitments c ON c.source_balance_id=b.id GROUP BY b.id,b.quantity HAVING sum(c.s)>b.quantity) x
+UNION ALL SELECT 'commitment buckets unequal', count(*) FROM wms.commitments WHERE q<>s+f+d+h+r
+UNION ALL SELECT 'custody differs from commitment F', count(*) FROM wms.commitments c WHERE c.f<>coalesce((SELECT sum(quantity) FROM wms.inventory_balances b WHERE b.commitment_id=c.id),0)
+UNION ALL SELECT 'movement without operation', count(*) FROM wms.inventory_movements m LEFT JOIN wms.operations o ON o.id=m.operation_id WHERE o.id IS NULL
+UNION ALL SELECT 'operation with movement but no audit event', count(DISTINCT m.operation_id) FROM wms.inventory_movements m WHERE NOT EXISTS (SELECT FROM wms.audit_events a WHERE a.operation_id=m.operation_id)
+UNION ALL SELECT 'cancelled order still holding stock', count(*) FROM wms.orders o JOIN wms.order_lines l ON l.order_id=o.id JOIN wms.commitments c ON c.order_line_id=l.id WHERE o.lifecycle='CANCELLED' AND c.s+c.f+c.d+c.h>0
+UNION ALL SELECT 'duplicate key per actor', count(*) FROM (SELECT 1 FROM wms.operations GROUP BY warehouse_id,actor_user_id,idempotency_key HAVING count(*)>1) x;
+
+                   check                    | n  
+--------------------------------------------+----
+ balances checked                           | 91
+ balance differs from its ledger            |  0
+ negative balance                           |  0
+ source backing above stock                 |  0
+ commitment buckets unequal                 |  0
+ custody differs from commitment F          |  0
+ movement without operation                 |  0
+ operation with movement but no audit event |  0
+ cancelled order still holding stock        |  0
+ duplicate key per actor                    |  0
+(10 rows)
+

@@ -394,3 +394,15 @@ _Numbered J-029 on `codex/ux-review`; renumbered here because J-029 and J-030 we
   - The app's default of 10 database connections could exceed the host's limit while a new version replaces the old one. The guide now sets 5.
 - Validation: [TEST_PLAN.md](TEST_PLAN.md) §8. The application suites were not run again, because no code changed.
 - Reflection: This is the author's audit of a system it partly wrote. It does not replace Codex's recheck or the owner's acceptance.
+
+### J-035 — Final release revalidation (2026-12-15)
+- Tool / model: Claude Code (Claude Opus 5.5), new session without the earlier context, owner-assigned, review only.
+- Goal: Attack the release candidate `3f55ebe` instead of trusting its handoff.
+- Approach: Read the recovery code for assumptions, then wrote 17 browser and API probes that assert the required behaviour. Compared every pull request with the candidate by content.
+- Result: **FAIL**. [Report](reviews/FINAL_RELEASE_REVALIDATION_CLAUDE.md), four release blockers, all in browser recovery.
+- What was learned / corrected:
+  - All existing suites passed. The defects were in combinations nobody had tested: a lost answer together with an ended session, another user or a second tab.
+  - The rule "a 4xx answer means nothing was recorded" is true for a first attempt and false for a retry.
+  - Four probes first failed because of errors in the probes. Each was checked before it was counted as a finding.
+- Validation: [evidence](reviews/evidence/final-revalidation-claude/).
+- Reflection: The same model family wrote and reviewed this code. A fresh context helped, but it is not a second opinion.

@@ -1,0 +1,460 @@
+/* Temporary FINAL-REVALIDATION probes. Each asserts the REQUIRED behaviour (D-024, NFR-003, INV): a failure is a finding. */
+import { randomUUID } from 'node:crypto';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { e2eOrigin, seededAccount } from './env.js';
+
+const SPATIAL = { x: null, y: null, z: null, width: null, height: null, depth: null, aisle: null, rack: null, level: null };
+/* eslint-disable @typescript-eslint/no-explicit-any */
+async function post(page: Page, path: string, body: object, key: string = randomUUID()) {
+  const r = await page.request.post(path, { data: body, headers: { Origin: e2eOrigin(), 'Idempotency-Key': key } });
+  return { status: r.status(), body: (await r.json().catch(() => null)) as any };
+}
+async function cmd(page: Page, path: string, body: object): Promise<any> {
+  const r = await post(page, path, body);
+  expect(r.status, JSON.stringify(r.body)).toBeLessThan(300);
+  return r.body.result;
+}
+const read = async (page: Page, path: string): Promise<any> => (await page.request.get(path)).json();
+async function signIn(page: Page) {
+  const account = seededAccount('manager');
+  await page.getByLabel('Username').fill(account.username);
+  await page.getByLabel('Password').fill(account.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/manager/);
+}
+async function fixture(page: Page) {
+  await page.goto('/login');
+  await signIn(page);
+  const me = await read(page, '/api/v1/auth/me');
+  const base = `/api/v1/warehouses/${me.memberships[0].warehouseId}`;
+  const run = randomUUID().slice(0, 8).toUpperCase();
+  const zone = await cmd(page, `${base}/zones`, { code: `Z${run}`, name: `Probe ${run}` });
+  const loc = (type: string) => cmd(page, `${base}/locations`, { zoneId: zone.id, code: `${type}${run}`, type, blocked: false, capabilities: [], unitCapacity: 200, maxWeightG: null, spatial: SPATIAL });
+  const dock = await loc('RECEIVING'), store = await loc('STORAGE'), pack = await loc('PACKING'), staging = await loc('STAGING');
+  const sku = await cmd(page, `${base}/skus`, { code: `RV${run}`, name: `Probe ${run}`, batchTracked: false, expiryTracked: false, requiredCapabilities: [], unitWeightG: 1000, unitCost: '1', identifiers: [] });
+  return { base, run, userId: me.user.id as string, warehouseId: me.memberships[0].warehouseId as string, dock, store, pack, staging, sku };
+}
+type F = Awaited<ReturnType<typeof fixture>>;
+const inboundOf = (page: Page, f: F) => cmd(page, `${f.base}/inbound-orders`, { code: `IN${f.run}`, expectedDate: '2026-12-20', receivingLocationId: f.dock.id, receiptAssigneeUserId: f.userId, lines: [{ skuId: f.sku.id, expectedQuantity: 10 }] });
+const gain = (page: Page, f: F, quantity: number) => cmd(page, `${f.base}/inventory/adjustments/gain`, { skuId: f.sku.id, locationId: f.store.id, quantity, reason: 'Count', batchCode: null, expiryDate: null, receivedAt: null, discoveredAt: '2026-01-01T00:00:00.000Z' });
+const balances = async (page: Page, f: F) => (await read(page, `${f.base}/inventory/balances?skuId=${f.sku.id}`)).items as any[];
+const movements = async (page: Page, f: F) => (await read(page, `${f.base}/inventory/movements?skuId=${f.sku.id}`)).items as any[];
+const physical = async (page: Page, f: F) => (await balances(page, f)).reduce((n, b) => n + (b.quantity as number), 0);
+const orderOf = (page: Page, f: F, id: string) => read(page, `${f.base}/orders/${id}`);
+const outboundOf = (page: Page, f: F, id: string) => read(page, `${f.base}/orders/${id}/outbound`);
+const exceptionsOf = async (page: Page, f: F, id: string) => (await read(page, `${f.base}/exceptions?inboundOrderId=${id}`)).items as any[];
+const auditOf = async (page: Page, f: F, type: string, id: string) => ((await read(page, `${f.base}/audit?entityType=${type}&entityId=${id}&limit=100`)).items as any[]).map((a) => a.action as string);
+const banner = (page: Page, label = '') => page.getByRole('alert').filter({ hasText: `Not confirmed yet: ${label}` });
+const slots = (page: Page) => page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('wms.pending-command')).map(([k, v]) => [k.split(':').slice(2).join(':'), (JSON.parse(v) as { key: string; label: string }).label]));
+const note = (text: string) => console.log(`      observed: ${text}`);
+
+/** While `mode` is 'lose', the server commits and the answer is dropped. */
+async function wire(page: Page, pattern: string) {
+  const state = { mode: 'lose' as 'lose' | 'pass', sent: [] as { key?: string; body: string | null; status: number }[] };
+  await page.route(pattern, async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    const response = await route.fetch();
+    state.sent.push({ key: route.request().headers()['idempotency-key'], body: route.request().postData(), status: response.status() });
+    if (state.mode === 'lose') return route.abort('connectionreset');
+    return route.fulfill({ response });
+  });
+  return state;
+}
+async function report(page: Page, f: F, disposition: 'UNIDENTIFIED' | 'ACCEPTED', quantity: string, text: string) {
+  await page.getByRole('button', { name: 'Report unexpected goods…' }).click();
+  const drawer = page.getByRole('dialog', { name: 'Unexpected goods', exact: true });
+  await drawer.getByLabel('What happened?').selectOption(disposition);
+  await drawer.getByLabel('Quantity', { exact: true }).fill(quantity);
+  if (disposition === 'ACCEPTED') { await drawer.getByLabel('Scan item').fill(f.sku.code); await drawer.getByLabel('Note (optional)').fill(text); }
+  else await drawer.getByLabel('Description', { exact: true }).fill(text);
+  await drawer.getByRole('button', { name: 'Report unexpected goods', exact: true }).click();
+}
+/** The session ends elsewhere (sign-out in another tab; an expired or revoked session answers the same). */
+const endSession = async (context: BrowserContext) => { const r = await context.request.post('/api/v1/auth/logout', { headers: { Origin: e2eOrigin() } }); expect(r.ok()).toBe(true); };
+
+test('A1 UX-01: an unresolved report survives a retry that is refused only because the session ended', async ({ page, context }) => {
+  const f = await fixture(page);
+  const inbound = await inboundOf(page, f);
+  await page.goto(`/manager/inbound/${inbound.id}`);
+  const net = await wire(page, '**/unexpected-goods');
+  await report(page, f, 'ACCEPTED', '5', 'Five found');
+  await expect(banner(page)).toBeVisible();
+  await endSession(context);
+  net.mode = 'pass';
+  await banner(page).getByRole('button', { name: 'Retry same request' }).click();
+  await expect.poll(() => net.sent.length).toBe(2);
+  await expect(page.getByText('Authentication required.')).toBeVisible();
+  note(`statuses ${net.sent.map((s) => s.status).join(', ')}; same key ${net.sent[0]!.key === net.sent[1]!.key}; saved commands after the 401: ${JSON.stringify(await slots(page))}`);
+  // What the manager does next: sign in, return to the delivery, and find no trace of the report.
+  await page.reload();
+  await signIn(page);
+  await page.goto(`/manager/inbound/${inbound.id}`);
+  const enabled = await page.getByRole('button', { name: 'Report unexpected goods…' }).isEnabled();
+  note(`after signing in, banner visible: ${await banner(page).isVisible()}; report button enabled: ${enabled}`);
+  if (enabled) {
+    await report(page, f, 'ACCEPTED', '5', 'Five found');
+    await expect.poll(() => net.sent.length).toBe(3);
+    await expect(page.getByRole('status').filter({ hasText: 'recorded.' })).toBeVisible();
+  }
+  const ms = await movements(page, f);
+  note(`physical ${await physical(page, f)} for 5 real units; movements ${ms.map((m) => `${m.type}:${m.quantity}`).join(', ')}; exceptions ${(await exceptionsOf(page, f, inbound.id)).length}; inbound audit ${(await auditOf(page, f, 'inbound_order', inbound.id)).join(', ')}`);
+  expect(await physical(page, f)).toBe(5);
+});
+
+test('A2 shared pattern: a lost partial receipt is not counted twice after a session-ended retry', async ({ page, context }) => {
+  const f = await fixture(page);
+  const inbound = await inboundOf(page, f);
+  const task = (await read(page, `${f.base}/inbound-orders/${inbound.id}`)).tasks[0];
+  await cmd(page, `${f.base}/tasks/${task.id}/start`, {});
+  await page.goto(`/manager/my-tasks/tasks/${task.id}`);
+  const net = await wire(page, `**/tasks/${task.id}/confirm`);
+  const confirm = async () => {
+    const form = page.locator('form').filter({ has: page.getByRole('button', { name: /^Confirm/ }) });
+    await form.getByLabel(/quantity/i).first().fill('4');
+    for (const [label, value] of [[/location/i, f.dock.code], [/item/i, f.sku.code]] as const) await form.getByLabel(label).first().fill(value);
+    await form.getByRole('button', { name: /^Confirm/ }).click();
+  };
+  await confirm();
+  await expect(banner(page)).toBeVisible();
+  await endSession(context);
+  net.mode = 'pass';
+  await banner(page).getByRole('button', { name: 'Retry same request' }).click();
+  await expect(page.getByText('Authentication required.').first()).toBeVisible();
+  note(`statuses ${net.sent.map((s) => s.status).join(', ')}; saved ${JSON.stringify(await slots(page))}`);
+  await page.reload();
+  await signIn(page);
+  await page.goto(`/manager/my-tasks/tasks/${task.id}`);
+  await expect(page.getByRole('region', { name: 'Task', exact: true })).toBeVisible();
+  if (!(await banner(page).isVisible())) { await confirm(); await expect.poll(() => net.sent.length).toBe(3); await expect(page.getByText(/recorded\./)).toBeVisible(); }
+  note(`received ${(await read(page, `${f.base}/inbound-orders/${inbound.id}`)).received} for 4 real units; physical ${await physical(page, f)}`);
+  expect(await physical(page, f)).toBe(4);
+});
+
+test('A3 control: the adjustment screen keeps its pending gain after a session-ended retry', async ({ page, context }) => {
+  const f = await fixture(page);
+  await page.goto('/manager/adjustments');
+  await page.evaluate(([w, u, path, body]) => sessionStorage.setItem(`wms:adjustment:${u}:${w}`, JSON.stringify({ key: crypto.randomUUID(), request: { method: 'POST', path, body: JSON.parse(body!) as unknown } })), [f.warehouseId, f.userId, `${f.base}/inventory/adjustments/gain`, JSON.stringify({ skuId: f.sku.id, locationId: f.store.id, quantity: 8, reason: 'Count', batchCode: null, expiryDate: null, receivedAt: null, discoveredAt: '2026-01-01T00:00:00.000Z' })] as const);
+  await page.reload();
+  const net = await wire(page, '**/adjustments/gain');
+  await page.getByRole('button', { name: 'Retry pending confirmation' }).click();
+  await expect.poll(() => net.sent.length).toBe(1);
+  await endSession(context);
+  net.mode = 'pass';
+  await page.getByRole('button', { name: 'Retry pending confirmation' }).click();
+  await expect(page.getByText('Authentication required.')).toBeVisible();
+  await page.reload();
+  await signIn(page);
+  await page.goto('/manager/adjustments');
+  await page.getByRole('button', { name: 'Retry pending confirmation' }).click();
+  await expect(page.getByText('Pending confirmation resolved.')).toBeVisible();
+  expect(await physical(page, f)).toBe(8);
+});
+
+test('A4 two tabs: settling an old command in one tab does not erase a newer unresolved one', async ({ page, context }) => {
+  const f = await fixture(page);
+  const inbound = await inboundOf(page, f);
+  await page.goto(`/manager/inbound/${inbound.id}`);
+  const net = await wire(page, '**/unexpected-goods');
+  await report(page, f, 'ACCEPTED', '5', 'First find');
+  await expect(banner(page, 'Report 5')).toBeVisible();
+  const other = await context.newPage();
+  await other.goto(`/manager/inbound/${inbound.id}`);
+  await expect(banner(other, 'Report 5')).toBeVisible();
+  await page.bringToFront();
+  net.mode = 'pass';
+  await banner(page).getByRole('button', { name: 'Retry same request' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'recorded.' })).toBeVisible();
+  net.mode = 'lose';
+  await report(page, f, 'ACCEPTED', '3', 'Second find');
+  await expect(banner(page, 'Report 3')).toBeVisible();
+  await other.bringToFront();
+  await banner(other, 'Report 5').getByRole('button', { name: 'Check status' }).click();
+  await expect(other.getByRole('status').filter({ hasText: 'recorded.' })).toBeVisible();
+  await page.bringToFront();
+  const left = await slots(page);
+  note(`saved commands after the other tab settled the old one: ${JSON.stringify(left)}`);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Report unexpected goods…' })).toBeVisible();
+  note(`after reload the second find is shown as unresolved: ${await banner(page, 'Report 3').isVisible()}`);
+  expect(left).toHaveLength(1);
+});
+
+test('A5 adjustments: a gain whose answer was lost blocks the same gain in a second tab', async ({ page, context }) => {
+  const f = await fixture(page);
+  const enter = async (tab: Page) => {
+    await tab.goto('/manager/adjustments');
+    await tab.getByRole('button', { name: 'New adjustment' }).click({ timeout: 5000 });
+    const d = tab.getByRole('dialog', { name: 'New adjustment' });
+    await d.getByLabel('Adjustment type').selectOption('GAIN');
+    await d.getByLabel('Adjustment SKU').selectOption(f.sku.id);
+    await d.getByLabel('Actual location').selectOption(f.store.id);
+    await d.getByLabel('Actual discovery time').fill('2026-12-14T10:00');
+    await d.getByLabel('Adjustment quantity').fill('8');
+    await d.getByLabel('Adjustment reason').fill('Eight units found');
+    await d.getByRole('button', { name: 'Record adjustment' }).click();
+  };
+  const net = await wire(page, '**/adjustments/gain');
+  await enter(page);
+  await expect(page.getByText('Not confirmed yet: a physical adjustment')).toBeVisible();
+  expect(net.sent).toHaveLength(1);
+  const other = await context.newPage();
+  await other.goto('/manager/adjustments');
+  const blocked = await other.getByRole('button', { name: 'New adjustment' }).isDisabled();
+  if (!blocked) { await enter(other); await expect(other.getByText('Adjustment recorded.')).toBeVisible(); }
+  const available = (await read(page, `${f.base}/inventory/summary`)).skus.find((x: any) => x.skuId === f.sku.id)?.available;
+  note(`second tab blocked: ${blocked}; physical ${await physical(page, f)}, available ${available}, for 8 real units`);
+  expect(await physical(page, f)).toBe(8);
+});
+
+for (const [name, answer] of [
+  ['an HTML 502 from a gateway', { status: 502, contentType: 'text/html', body: '<h1>Bad gateway</h1>' }],
+  ['an HTML 404 from a hosting edge', { status: 404, contentType: 'text/html', body: '<h1>Application not found</h1>' }],
+  ['a truncated 201', { status: 201, contentType: 'application/json', body: '{"operationId":' }],
+] as const) {
+  test(`A6 after a commit, ${name} leaves the command unresolved`, async ({ page }) => {
+    const f = await fixture(page);
+    const inbound = await inboundOf(page, f);
+    await page.goto(`/manager/inbound/${inbound.id}`);
+    let hide = true;
+    await page.route('**/unexpected-goods', async (route) => { const r = await route.fetch(); return hide ? route.fulfill(answer) : route.fulfill({ response: r }); });
+    await report(page, f, 'UNIDENTIFIED', '5', 'Five found');
+    await expect(banner(page, 'Report 5')).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Report unexpected goods…' })).toBeDisabled();
+    hide = false;
+    await banner(page).getByRole('button', { name: 'Retry same request' }).click();
+    await expect(banner(page)).toHaveCount(0);
+    expect((await exceptionsOf(page, f, inbound.id)).map((e) => e.unidentified.quantity)).toEqual([5]);
+  });
+}
+
+test('A7 slow answer: double submit, Escape and leaving the page in flight still record once', async ({ page }) => {
+  const f = await fixture(page);
+  const inbound = await inboundOf(page, f);
+  await page.goto(`/manager/inbound/${inbound.id}`);
+  const keys: (string | undefined)[] = [];
+  let release = () => {};
+  const gate = new Promise<void>((r) => (release = r));
+  await page.route('**/unexpected-goods', async (route) => { keys.push(route.request().headers()['idempotency-key']); const r = await route.fetch(); await gate; await route.fulfill({ response: r }).catch(() => undefined); });
+  await page.getByRole('button', { name: 'Report unexpected goods…' }).click();
+  const drawer = page.getByRole('dialog', { name: 'Unexpected goods', exact: true });
+  await drawer.getByLabel('What happened?').selectOption('UNIDENTIFIED');
+  await drawer.getByLabel('Quantity', { exact: true }).fill('5');
+  await drawer.getByLabel('Description', { exact: true }).fill('Five found');
+  await drawer.locator('form').evaluate((form: HTMLFormElement) => { form.requestSubmit(); form.requestSubmit(); });
+  await expect.poll(() => keys.length).toBeGreaterThan(0);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { history.pushState({}, '', '/manager/exceptions'); dispatchEvent(new PopStateEvent('popstate')); });
+  await expect(page.getByRole('heading', { name: 'Exceptions', level: 1 })).toBeVisible();
+  await expect(banner(page, 'Report 5')).toBeVisible();
+  release();
+  await page.waitForTimeout(500);
+  await banner(page).getByRole('button', { name: 'Retry same request' }).click();
+  await expect(banner(page)).toHaveCount(0);
+  note(`requests ${keys.length}, distinct keys ${new Set(keys).size}`);
+  expect(new Set(keys).size).toBe(1);
+  expect((await exceptionsOf(page, f, inbound.id)).map((e) => e.unidentified.quantity)).toEqual([5]);
+});
+
+test('B1 UX-02: with Allocate unresolved, the edit page opened by address cannot change the reserved order', async ({ page }) => {
+  const f = await fixture(page);
+  await gain(page, f, 20);
+  const order = await cmd(page, `${f.base}/orders`, { code: `O${f.run}`, lines: [{ skuId: f.sku.id, quantity: 8 }] });
+  await page.goto(`/manager/orders/${order.id}`);
+  const net = await wire(page, '**/reserve');
+  await page.getByRole('button', { name: 'Allocate', exact: true }).click();
+  await expect(banner(page, 'Allocate order')).toBeVisible();
+  for (const name of ['Revalidate', 'Edit', 'Allocate']) await expect(page.getByRole('button', { name, exact: true })).toBeDisabled();
+  await page.goto(`/manager/orders/${order.id}/edit`);
+  await page.waitForTimeout(500);
+  note(`edit page offers: ${(await page.getByRole('main').getByRole('button').allInnerTexts()).join(' | ')}`);
+  const edit = (version: number) => page.request.put(`${f.base}/orders/${order.id}/lines`, { data: { expectedVersion: version, lines: [{ skuId: f.sku.id, quantity: 2 }] }, headers: { Origin: e2eOrigin(), 'Idempotency-Key': randomUUID() } });
+  const answers = [(await edit(order.version)).status(), (await edit((await orderOf(page, f, order.id)).version)).status()];
+  note(`edit with the old and the current version answered ${answers.join(', ')}`);
+  expect(answers).toEqual([409, 409]);
+  net.mode = 'pass';
+  await page.goto(`/manager/orders/${order.id}`);
+  await banner(page).getByRole('button', { name: 'Retry same request' }).click();
+  await expect(page.getByTestId('order-status')).toHaveText('Reserved');
+  await expect.poll(() => net.sent.length).toBe(2);
+  expect(net.sent[1]!.key).toBe(net.sent[0]!.key);
+  expect((await orderOf(page, f, order.id)).lines[0]).toMatchObject({ quantity: 8, storage: 8 });
+});
+
+test('B2 UX-02: a lost cancellation locks every command and settles once', async ({ page }) => {
+  const f = await fixture(page);
+  await gain(page, f, 8);
+  const created = await cmd(page, `${f.base}/orders`, { code: `O${f.run}`, lines: [{ skuId: f.sku.id, quantity: 8 }] });
+  const order = await cmd(page, `${f.base}/orders/${created.id}/reserve`, { expectedVersion: created.version });
+  await page.goto(`/manager/orders/${order.id}`);
+  const net = await wire(page, '**/cancel');
+  await page.getByLabel('Cancellation reason').fill('Customer cancelled');
+  await page.getByRole('button', { name: 'Request cancellation' }).click();
+  await expect(banner(page, 'Request order cancellation')).toBeVisible();
+  await page.reload();
+  for (const b of await page.getByRole('main').getByRole('button', { name: /^(Revalidate|Reallocate|Release order|Request cancellation|Create|Replace)/ }).all()) await expect(b).toBeDisabled();
+  net.mode = 'pass';
+  await banner(page).getByRole('button', { name: 'Retry same request' }).click();
+  await expect(page.getByTestId('order-status')).toHaveText('Cancelled');
+  await expect.poll(() => net.sent.map((s) => s.status)).toEqual([200, 200]);
+  expect(net.sent[1]).toEqual(net.sent[0]);
+  const audit = await auditOf(page, f, 'order', order.id);
+  expect(audit.filter((a) => a === 'order.cancel-request')).toHaveLength(1);
+  expect((await balances(page, f)).reduce((n, b) => n + (b.available ?? 0), 0) || (await physical(page, f))).toBe(8);
+});
+
+async function staged(page: Page, f: F) {
+  await gain(page, f, 8);
+  const created = await cmd(page, `${f.base}/orders`, { code: `O${f.run}`, lines: [{ skuId: f.sku.id, quantity: 8 }] });
+  const order = await cmd(page, `${f.base}/orders/${created.id}/reserve`, { expectedVersion: created.version });
+  await cmd(page, `${f.base}/orders/${order.id}/release`, { expectedVersion: order.version, packingLocationId: f.pack.id, assigneeUserId: f.userId });
+  const go = async (type: string, body: (o: any) => object) => {
+    const o = await outboundOf(page, f, order.id);
+    const t = o.tasks.find((x: any) => x.type === type && x.status === 'OPEN');
+    await cmd(page, `${f.base}/tasks/${t.id}/start`, {});
+    await cmd(page, `${f.base}/tasks/${t.id}/confirm`, { type, ...body(o) });
+  };
+  await go('PICK', () => ({ quantity: 8, sourceLocationScan: f.store.code, destinationLocationScan: f.pack.code, skuScan: f.sku.code, batchScan: null }));
+  return { id: order.id as string, go };
+}
+const contentsOf = (o: any, f: F) => o.custody.map((c: any) => ({ balanceId: c.balanceId, quantity: c.quantity, skuScan: f.sku.code, batchScan: null }));
+
+test('C1 UX-03: five picked units scanned back and three lost: stock, ledger, audit and page agree', async ({ page }) => {
+  const f = await fixture(page);
+  const { id } = await staged(page, f);
+  await cmd(page, `${f.base}/orders/${id}/cancel`, { expectedVersion: (await orderOf(page, f, id)).version, reason: 'Customer cancelled' });
+  await page.goto(`/manager/orders/${id}`);
+  await expect(page.getByText('returned by scan or recorded as lost')).toBeVisible();
+  const custody = (await outboundOf(page, f, id)).custody[0];
+  const { taskId } = await cmd(page, `${f.base}/orders/${id}/recovery-tasks`, { balanceId: custody.balanceId, quantity: 5, destinationLocationId: f.store.id, purpose: 'CANCEL', condition: 'ACCEPTED', assigneeUserId: f.userId, reason: 'Back' });
+  await cmd(page, `${f.base}/tasks/${taskId}/start`, {});
+  const body = { type: 'RECOVERY', quantity: 5, sourceLocationScan: f.pack.code, destinationLocationScan: f.store.code, skuScan: f.sku.code, batchScan: null, condition: 'ACCEPTED', expiryDate: null };
+  const key = randomUUID();
+  expect((await post(page, `${f.base}/tasks/${taskId}/confirm`, body, key)).status).toBe(200);
+  expect((await post(page, `${f.base}/tasks/${taskId}/confirm`, body, key)).body.replayed).toBe(true);
+  expect((await orderOf(page, f, id)).lifecycle).toBe('CANCELLING');
+  const left = (await balances(page, f)).find((b) => b.id === custody.balanceId);
+  expect(left.quantity).toBe(3);
+  await cmd(page, `${f.base}/inventory/adjustments/loss`, { balanceId: left.id, expectedVersion: left.version, quantity: 3, reason: 'Broken' });
+  const order = await orderOf(page, f, id);
+  const ms = (await movements(page, f)).map((m) => `${m.type}:${m.quantity}`).sort();
+  note(`${order.lifecycle}; physical ${await physical(page, f)}; ${ms.join(', ')}; audit ${(await auditOf(page, f, 'order', id)).join(', ')}`);
+  expect(order.lifecycle).toBe('CANCELLED');
+  expect(await physical(page, f)).toBe(5);
+  expect(ms).toEqual(['ADJUSTMENT_GAIN:8', 'ADJUSTMENT_LOSS:3', 'PICK:8', 'RECOVERY:5']);
+  expect(order.commitments[0]).toMatchObject({ s: 0, f: 0, d: 0, h: 0, r: 8 });
+  await page.reload();
+  await expect(page.getByText('Nothing was dispatched, and the order holds no stock any more.')).toBeVisible();
+  await expect(page.getByText(/verified back|were returned|was returned/)).toHaveCount(0);
+});
+
+test('D1 D-036: an incomplete departure stays blocked on every path and moves nothing', async ({ page }) => {
+  const f = await fixture(page);
+  const { id, go } = await staged(page, f);
+  const pkg = async () => (await outboundOf(page, f, id)).package;
+  await cmd(page, `${f.base}/orders/${id}/outbound-tasks`, { type: 'PACK', destinationLocationId: null, assigneeUserId: f.userId });
+  const code = (await pkg()).code as string;
+  await go('PACK', (o) => ({ packageScan: code, locationScan: f.pack.code, destinationLocationScan: null, contents: contentsOf(o, f) }));
+  await cmd(page, `${f.base}/orders/${id}/outbound-tasks`, { type: 'STAGE', destinationLocationId: f.staging.id, assigneeUserId: f.userId });
+  await go('STAGE', () => ({ quantity: 8, packageScan: code, sourceLocationScan: f.pack.code, destinationLocationScan: f.staging.code, skuScan: f.sku.code, batchScan: null }));
+  await cmd(page, `${f.base}/orders/${id}/cancel`, { expectedVersion: (await orderOf(page, f, id)).version, reason: 'Cancelled' });
+  const o = await outboundOf(page, f, id);
+  const contents = contentsOf(o, f);
+  const departure = (complete: boolean, quantity = 8) => post(page, `${f.base}/orders/${id}/actual-departure`, { complete, packageScan: code, locationScan: f.staging.code, reason: 'Van left', contents: [{ ...contents[0], quantity }] });
+  expect((await departure(true, 5)).status).toBe(409);
+  const held = await departure(false, 5);
+  expect(held.body.outcome).toBe('HELD');
+  const exceptionId = held.body.result.exceptionId as string;
+  const before = (await movements(page, f)).length;
+  const tries = {
+    completeAfterwards: (await departure(true)).status,
+    recovery: (await post(page, `${f.base}/orders/${id}/recovery-tasks`, { balanceId: o.custody[0].balanceId, quantity: 8, destinationLocationId: f.store.id, purpose: 'CANCEL', condition: 'RESTRICTED', assigneeUserId: f.userId, reason: 'x' })).status,
+    dispatchTask: (await post(page, `${f.base}/orders/${id}/outbound-tasks`, { type: 'DISPATCH', destinationLocationId: null, assigneeUserId: f.userId })).status,
+    acknowledge: (await post(page, `${f.base}/exceptions/${exceptionId}/resolve`, { outcome: 'ACKNOWLEDGED', reason: 'x' })).status,
+    resume: (await post(page, `${f.base}/exceptions/${exceptionId}/resolve`, { outcome: 'RESUME', reason: 'x' })).status,
+    cancelAgain: (await post(page, `${f.base}/orders/${id}/cancel`, { expectedVersion: (await orderOf(page, f, id)).version, reason: 'x' })).status,
+  };
+  note(JSON.stringify(tries));
+  expect(Object.values(tries).every((s) => s >= 400 && s < 500)).toBe(true);
+  expect((await movements(page, f)).length).toBe(before);
+  expect(await physical(page, f)).toBe(8);
+  expect((await orderOf(page, f, id)).lifecycle).toBe('CANCELLING');
+  // Is the last verified custody also protected from an ordinary loss entry while its departure is unresolved?
+  const b = (await balances(page, f)).find((x) => x.id === o.custody[0].balanceId);
+  const loss = await post(page, `${f.base}/inventory/adjustments/loss`, { balanceId: b.id, expectedVersion: b.version, quantity: 5, reason: 'Van left' });
+  note(`loss of the 5 departed units answered ${loss.status} ${loss.body?.outcome ?? loss.body?.error?.code}; physical ${await physical(page, f)}; order ${(await orderOf(page, f, id)).lifecycle}`);
+});
+
+for (const when of ['at once', 'after the page noticed the new user'] as const) {
+  test(`A8 shared browser: a retry never applies one manager's saved command as another manager, ${when}`, async ({ page, context }) => {
+    const f = await fixture(page);
+    const inbound = await inboundOf(page, f);
+    await page.goto(`/manager/inbound/${inbound.id}`);
+    const net = await wire(page, '**/unexpected-goods');
+    await report(page, f, 'ACCEPTED', '5', 'Five found');
+    await expect(banner(page)).toBeVisible();
+    // Another tab: the first manager signs out and a second one signs in. The cookie is shared.
+    await endSession(context);
+    const login = await context.request.post('/api/v1/auth/login', { data: { username: 'manager2', password: seededAccount('manager').password }, headers: { Origin: e2eOrigin() } });
+    expect(login.ok(), await login.text()).toBe(true);
+    if (when !== 'at once') {
+      const me = page.waitForResponse('**/auth/me');
+      await page.clock.install({ time: new Date(Date.now() + 120_000) });
+      await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus')); });
+      await Promise.race([me, page.waitForTimeout(3000)]);
+    }
+    note(`banner still offered: ${await banner(page).isVisible()}`);
+    net.mode = 'pass';
+    if (await banner(page).isVisible()) await banner(page).getByRole('button', { name: 'Retry same request' }).click();
+    await expect.poll(() => net.sent.length).toBe(2);
+    note(`statuses ${net.sent.map((s) => s.status).join(', ')}, same key ${net.sent[0]!.key === net.sent[1]!.key}; physical ${await physical(page, f)} for 5 real units`);
+    expect(await physical(page, f)).toBe(5);
+  });
+}
+
+test('E1 concurrency: 12 orders, duplicate keys and a loss race for 50 units without overcommitting', async ({ page }) => {
+  const f = await fixture(page);
+  await gain(page, f, 50);
+  const orders = [];
+  for (let i = 0; i < 12; i++) orders.push(await cmd(page, `${f.base}/orders`, { code: `O${f.run}-${i}`, lines: [{ skuId: f.sku.id, quantity: 8 }] }));
+  const source = (await balances(page, f))[0];
+  const answers = await Promise.all([
+    ...orders.flatMap((o) => { const key = randomUUID(); return [1, 2].map(() => post(page, `${f.base}/orders/${o.id}/reserve`, { expectedVersion: o.version }, key)); }),
+    post(page, `${f.base}/inventory/adjustments/loss`, { balanceId: source.id, expectedVersion: source.version, quantity: 10, reason: 'Broken' }),
+  ]);
+  const after = await Promise.all(orders.map((o) => orderOf(page, f, o.id)));
+  const s = after.reduce((n, o) => n + o.lines[0].storage, 0), d = after.reduce((n, o) => n + o.lines[0].deficit, 0);
+  const sku = (await read(page, `${f.base}/inventory/summary`)).skus.find((x: any) => x.skuId === f.sku.id);
+  note(`statuses ${[...new Set(answers.map((a) => a.status))].join(',')}; reserved ${s}, deficit ${d}, physical ${sku.physical}, available ${sku.available}; reserved orders ${after.filter((o) => o.lifecycle === 'RESERVED').length}`);
+  expect(s).toBeLessThanOrEqual(sku.physical);
+  expect(sku.available).toBe(sku.physical - s);
+  expect(after.every((o) => [0, 8].includes(o.lines[0].storage + o.lines[0].deficit))).toBe(true);
+});
+
+test('E2 authorization: a worker is refused every manager command and read, and nothing changes', async ({ page, browser }) => {
+  const f = await fixture(page);
+  await gain(page, f, 8);
+  const inbound = await inboundOf(page, f);
+  const order = await cmd(page, `${f.base}/orders`, { code: `O${f.run}`, lines: [{ skuId: f.sku.id, quantity: 8 }] });
+  const b = (await balances(page, f))[0];
+  const context = await browser.newContext({ baseURL: e2eOrigin() });
+  const worker = await context.newPage();
+  const account = seededAccount('worker');
+  expect((await context.request.post('/api/v1/auth/login', { data: account, headers: { Origin: e2eOrigin() } })).ok()).toBe(true);
+  const writes: [string, object][] = [
+    ['/inventory/adjustments/loss', { balanceId: b.id, expectedVersion: b.version, quantity: 1, reason: 'x' }],
+    [`/orders/${order.id}/reserve`, { expectedVersion: order.version }],
+    [`/orders/${order.id}/cancel`, { expectedVersion: order.version, reason: 'x' }],
+    [`/inbound-orders/${inbound.id}/close`, { reason: 'x' }],
+    [`/inbound/balances/${b.id}/remove`, { quantity: 1, reason: 'x' }],
+    ['/zones', { code: `W${f.run}`, name: 'x' }],
+  ];
+  const statuses = [];
+  for (const [path, body] of writes) statuses.push((await post(worker, f.base + path, body)).status);
+  for (const path of ['/orders', '/audit', '/inventory/summary', '/planning/report?historySource=REAL', '']) statuses.push((await worker.request.get(f.base + path)).status());
+  note(statuses.join(','));
+  expect(statuses.every((s) => s === 403)).toBe(true);
+  expect(await physical(page, f)).toBe(8);
+  expect((await worker.request.post(`${f.base}/zones`, { data: { code: 'X1', name: 'x' }, headers: { Origin: 'https://evil.example', 'Idempotency-Key': randomUUID() } })).status()).toBe(403);
+  await context.close();
+});

@@ -1,0 +1,61 @@
+# Probe results on 3f55ebe. A failed probe is a finding: each probe asserts the required behaviour.
+      observed: statuses 201, 401; same key true; saved commands after the 401: []
+      observed: after signing in, banner visible: false; report button enabled: true
+      observed: physical 10 for 5 real units; movements RECEIPT:5, RECEIPT:5; exceptions 2; inbound audit inbound.create
+  ✘   1 [chromium] › tests/e2e/reval-probes.spec.ts:75:1 › A1 UX-01: an unresolved report survives a retry that is refused only because the session ended (1.9s)
+      observed: statuses 200, 401; saved []
+      observed: received 8 for 4 real units; physical 8
+  ✘   2 [chromium] › tests/e2e/reval-probes.spec.ts:104:1 › A2 shared pattern: a lost partial receipt is not counted twice after a session-ended retry (1.7s)
+  ✓   3 [chromium] › tests/e2e/reval-probes.spec.ts:133:1 › A3 control: the adjustment screen keeps its pending gain after a session-ended retry (1.1s)
+      observed: saved commands after the other tab settled the old one: []
+      observed: after reload the second find is shown as unresolved: false
+  ✘   4 [chromium] › tests/e2e/reval-probes.spec.ts:153:1 › A4 two tabs: settling an old command in one tab does not erase a newer unresolved one (1.4s)
+      observed: second tab blocked: false; physical 16, available 16, for 8 real units
+  ✘   5 [chromium] › tests/e2e/reval-probes.spec.ts:182:1 › A5 adjustments: a gain whose answer was lost blocks the same gain in a second tab (2.0s)
+  ✓   6 [chromium] › tests/e2e/reval-probes.spec.ts:214:3 › A6 after a commit, an HTML 502 from a gateway leaves the command unresolved (893ms)
+  ✓   7 [chromium] › tests/e2e/reval-probes.spec.ts:214:3 › A6 after a commit, an HTML 404 from a hosting edge leaves the command unresolved (829ms)
+  ✓   8 [chromium] › tests/e2e/reval-probes.spec.ts:214:3 › A6 after a commit, a truncated 201 leaves the command unresolved (856ms)
+      observed: requests 3, distinct keys 1
+  ✓   9 [chromium] › tests/e2e/reval-probes.spec.ts:231:1 › A7 slow answer: double submit, Escape and leaving the page in flight still record once (1.6s)
+      observed: edit page offers:  | Add line | Save order
+      observed: edit with the old and the current version answered 409, 409
+  ✓  10 [chromium] › tests/e2e/reval-probes.spec.ts:259:1 › B1 UX-02: with Allocate unresolved, the edit page opened by address cannot change the reserved order (1.7s)
+  ✓  11 [chromium] › tests/e2e/reval-probes.spec.ts:284:1 › B2 UX-02: a lost cancellation locks every command and settles once (962ms)
+      observed: CANCELLED; physical 5; ADJUSTMENT_GAIN:8, ADJUSTMENT_LOSS:3, PICK:8, RECOVERY:5; audit adjustment.deficit, order.cancelled, order.recover, order.cancel-request, outbound.revalidate, outbound.revalidate, outbound.revalidate, order.release, order.reserve, order.create
+  ✓  12 [chromium] › tests/e2e/reval-probes.spec.ts:322:1 › C1 UX-03: five picked units scanned back and three lost: stock, ledger, audit and page agree (996ms)
+      observed: {"completeAfterwards":409,"recovery":409,"dispatchTask":409,"acknowledge":409,"resume":409,"cancelAgain":409}
+      observed: loss of the 5 departed units answered 200 APPLIED; physical 3; order CANCELLING
+  ✓  13 [chromium] › tests/e2e/reval-probes.spec.ts:351:1 › D1 D-036: an incomplete departure stays blocked on every path and moves nothing (938ms)
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: 5
+    Received: 10
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: 4
+    Received: 8
+    Error: expect(received).toHaveLength(expected)
+    Expected length: 1
+    Received length: 0
+    Received array:  []
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: 8
+    Received: 16
+  4 failed
+  9 passed (21.5s)
+      observed: banner still offered: true
+      observed: statuses 201, 201, same key true; physical 10 for 5 real units
+  ✘  1 [chromium] › tests/e2e/reval-probes.spec.ts:389:3 › A8 shared browser: a retry never applies one manager's saved command as another manager, at once (1.6s)
+      observed: banner still offered: true
+      observed: statuses 201, 201, same key true; physical 10 for 5 real units
+  ✘  2 [chromium] › tests/e2e/reval-probes.spec.ts:389:3 › A8 shared browser: a retry never applies one manager's saved command as another manager, after the page noticed the new user (4.5s)
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: 5
+    Received: 10
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: 5
+    Received: 10
+  2 failed
+      observed: statuses 200; reserved 40, deficit 8, physical 40, available 0; reserved orders 6
+  ✓  1 [chromium] › tests/e2e/reval-probes.spec.ts:415:1 › E1 concurrency: 12 orders, duplicate keys and a loss race for 50 units without overcommitting (1.9s)
+      observed: 403,403,403,403,403,403,403,403,403,403,403
+  ✓  2 [chromium] › tests/e2e/reval-probes.spec.ts:434:1 › E2 authorization: a worker is refused every manager command and read, and nothing changes (874ms)
+  2 passed (8.0s)
