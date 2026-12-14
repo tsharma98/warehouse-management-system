@@ -8,21 +8,27 @@ import type { AppConfig } from './config.js';
 import { logger } from './logger.js';
 import { createAuthService } from './modules/auth/auth.service.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { catalogRouter } from './modules/catalog/catalog.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { inventoryRouter } from './modules/inventory/inventory.routes.js';
 import { operationsRouter } from './modules/operations/operations.routes.js';
+import { createCommandRunner } from './modules/operations/run-command.js';
 import { warehouseRouter } from './modules/warehouse/warehouse.routes.js';
 import { errorHandler, notFoundHandler } from './plugins/errors.js';
 import { requireSameOrigin } from './plugins/origin-check.js';
 import { noStore, requestId } from './plugins/request-context.js';
 import { spaRouter } from './plugins/spa.js';
+import { systemClock, type Clock } from './time.js';
 
 export interface AppDependencies {
   config: AppConfig;
   dataSource: DataSource;
+  /** Business time for commands and date-dependent reads (tests inject a fixed clock). */
+  clock?: Clock;
 }
 
 /** Builds the Express application without binding a port (server.ts listens; tests use Supertest). */
-export function createApp({ config, dataSource }: AppDependencies): Express {
+export function createApp({ config, dataSource, clock = systemClock }: AppDependencies): Express {
   const app = express();
   app.disable('x-powered-by');
   // Only the configured hosting proxy is trusted for X-Forwarded-* (default: none).
@@ -38,6 +44,8 @@ export function createApp({ config, dataSource }: AppDependencies): Express {
   );
 
   const auth = createAuthService(dataSource, config.session.ttlHours);
+  const runner = createCommandRunner({ dataSource, clock });
+  const cookieName = config.session.cookieName;
   const api = express.Router();
   api.use(noStore);
   api.use(requireSameOrigin(config.allowedOrigins));
@@ -45,8 +53,10 @@ export function createApp({ config, dataSource }: AppDependencies): Express {
   api.use(cookieParser());
   api.use('/v1/health', healthRouter(dataSource));
   api.use('/v1/auth', authRouter(auth, config));
-  api.use('/v1/warehouses', warehouseRouter(dataSource, auth, config.session.cookieName));
-  api.use('/v1/warehouses/:warehouseId/operations', operationsRouter(dataSource, auth, config.session.cookieName));
+  api.use('/v1/warehouses', warehouseRouter(dataSource, auth, cookieName));
+  api.use('/v1/warehouses/:warehouseId/operations', operationsRouter(dataSource, auth, cookieName));
+  api.use('/v1/warehouses/:warehouseId', catalogRouter(dataSource, auth, cookieName, runner));
+  api.use('/v1/warehouses/:warehouseId', inventoryRouter(dataSource, auth, cookieName, clock));
   api.use(notFoundHandler);
   app.use('/api', api);
 
