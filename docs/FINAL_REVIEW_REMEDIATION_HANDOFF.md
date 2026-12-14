@@ -1,5 +1,7 @@
 # FRV-01/02/03 remediation checkpoint
 
+> **Later:** independently reviewed (PASS, one Low defect fixed) in [RELEASE_INTEGRATION_REVIEW_CLAUDE](reviews/RELEASE_INTEGRATION_REVIEW_CLAUDE.md). The manager paging controls described below exist on `claude/release-integration` ([handoff](RELEASE_INTEGRATION_HANDOFF.md)). The text below is unchanged.
+
 2026-12-14 · `codex/final-review` · parent review commit **`d31d281` preserved**. This is the implementation author's checkpoint, **not independent acceptance**. Original verdict and failure evidence remain unchanged in that commit and in `docs/reviews/`; historical probe paths resolve in `d31d281` before their durable-test renames.
 
 Only the three acknowledged findings are addressed. No migration, dependency, inventory primitive, business policy or D-036 behavior changed. No FA-09 optimization. No push/merge/deployment. The owner demo and Claude's `claude/product-ux` worktree were not used or modified.

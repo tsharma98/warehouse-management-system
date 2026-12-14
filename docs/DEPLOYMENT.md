@@ -1,6 +1,6 @@
 # Deployment: Railway (app) and Supabase (PostgreSQL)
 
-> **Nothing has been deployed.** The image and the database steps were rehearsed only in local Docker (`pnpm test:image`, `pnpm test:provisioning`). Items marked ⚠ can be confirmed only on the real hosts. Targets: D-016. Provisioning recipe: D-032 (provisional). Dockerfile: D-037 (proposed).
+> **Nothing has been deployed.** The image and the database steps were rehearsed only in local Docker (`pnpm test:image`, `pnpm test:provisioning`). Items marked ⚠ can be confirmed only on the real hosts. Targets: D-018. Provisioning recipe: D-032 (provisional). Dockerfile: D-037 (proposed).
 
 The app is one container that serves the API and the web app on one HTTPS origin. Migrations run from your machine, so the database-owner password never reaches the app host.
 

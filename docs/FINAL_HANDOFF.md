@@ -1,5 +1,7 @@
 # Final handoff
 
+> **Superseded for current state and owner actions** by [RELEASE_INTEGRATION_HANDOFF](RELEASE_INTEGRATION_HANDOFF.md). The policy questions below are still open. The rest is the historical record of `claude/final-acceptance`.
+
 Later local continuation: the owner acknowledged the independent review at `d31d281` and authorized only FRV-01/02/03 remediation. Consult [the remediation checkpoint and exact frontend pagination contract](FINAL_REVIEW_REMEDIATION_HANDOFF.md) before using the historical actions/results below. Independent acceptance and pagination UI integration remain pending; this continuation authorizes no push/merge/deployment.
 
 2026-12-14 · branch `claude/final-acceptance` (local, not pushed) · final code `bb2dd36`, later commits are documentation only.

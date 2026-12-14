@@ -1,5 +1,7 @@
 # PRODUCT-UX handoff
 
+> **Later:** merged into `claude/release-integration` ([handoff](RELEASE_INTEGRATION_HANDOFF.md)). The order list is now paged and filtered by the server, so the "Paging and filters" wish below is met. The text below is unchanged.
+
 Branch `claude/product-ux`, from `45daa6e`. Local commit only; not pushed. Independent review is pending.
 
 The manager and worker interface was redesigned in `apps/web`. The API, contracts, database and dependencies are unchanged, and so is the open D-036 behaviour.
