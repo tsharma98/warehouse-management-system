@@ -406,3 +406,27 @@ _Numbered J-029 on `codex/ux-review`; renumbered here because J-029 and J-030 we
   - Four probes first failed because of errors in the probes. Each was checked before it was counted as a finding.
 - Validation: [evidence](reviews/evidence/final-revalidation-claude/).
 - Reflection: The same model family wrote and reviewed this code. A fresh context helped, but it is not a second opinion.
+
+### J-036 — Correcting the revalidation's blockers (2026-12-15)
+- Tool / model: Claude Code (Claude Opus 5.5), owner-assigned, same session as J-035.
+- Goal: Fix RV-01 to RV-04 in the browser without touching business rules, and prove it.
+- Approach: One rule for all saved commands: a command stays until its outcome is proven. Adjustments lost their separate mechanism and now use the shared one.
+- Result: `c4f338b`, 8 new browser tests and 2 unit tests. [Checklist for Codex](CODEX_ACCEPTANCE_CHECKLIST.md).
+- What was learned / corrected:
+  - The first attempt needs the user check too. Otherwise the server records it under the new user while the browser saves it under the old one, and a later retry applies it again.
+  - "Check status" had the same flaw as Retry: asked as another user, the server has no record, and the page would have offered Discard.
+  - Older tests waited for the banner text to change, which also happens while a retry is on its way. They now wait until no command is saved.
+- Validation: [TEST_PLAN.md](TEST_PLAN.md) §8. The new tests were also run on the code before the correction, where all 8 fail.
+- Reflection: The same agent found and fixed these defects. Codex has to check them.
+
+### J-037 — Visual design specification (2026-12-15)
+- Tool / model: Claude Code (Claude Opus 5.5), owner-assigned, design only.
+- Goal: Turn the owner's feedback, "it should feel like an advanced WMS, with the warehouse visible as a floor plan", into a plan that can be built.
+- Approach: Looked at every screen in a browser, then read the data model and API before drawing anything. Built a mockup from the demo's real figures to test the layout rules.
+- Result: [VISUAL_DESIGN_SPEC](VISUAL_DESIGN_SPEC.md), [mockup](design/control-tower-mockup.html).
+- What was learned / corrected:
+  - The floor plan needs no new data. Zones, types, limits, load, aisle and rack were already there.
+  - Real figures exposed a trap: a rack with 20 of 100 units is full by weight. Colour by units would have hidden it.
+  - Some requested areas do not exist as places. Dispatch happens at staging, and cold storage is only a tag.
+- Validation: The mockup was opened in Chromium at 1280 and 390 px, without script errors or sideways scrolling. No application code was written.
+- Reflection: Screens were judged by an AI with three demo products. A manager with a full warehouse may set other priorities.

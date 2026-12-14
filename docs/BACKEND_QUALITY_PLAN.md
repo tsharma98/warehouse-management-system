@@ -53,6 +53,19 @@ RG-07, the deadlock test that could fail at random, is already done in `eb1d106`
 
 **First milestone: BQ-01 to BQ-06.** It improves the parts the owner found hardest to read and proves the entity approach on the simplest table. Decide on the rest after that.
 
+### Smallest useful start
+
+Recommended if time allows only a little after the merge. Four small pull requests, in this order. They need no new dependency, entity or migration, and each can be reverted on its own.
+
+| Order | Task | Why it is worth it | Why it is safe |
+|---|---|---|---|
+| 1 | BQ-01, workflow map and baseline | An evaluator can follow one order through the code. Every later change needs the baseline | Documentation only |
+| 2 | RI-02, refuse a NUL character with 400 | The only known server error that a user can trigger | One check in the shared request schema, with one test per list |
+| 3 | BQ-03, adjustments router | A business command with locks and stock checks is hidden in a router, next to SQL of over 1,000 characters on one line | Code is moved, not changed. The `reserve-adjust` tests cover it |
+| 4 | BQ-05, cycle between tasks and recovery | Tasks and recovery import each other today | One function is moved. The cancellation tests R01 to R10 cover it |
+
+BQ-03 does not have to wait for the formatter (BQ-02): the moved code keeps its layout, and formatting follows separately. Leave BQ-02 and BQ-06 out of this start. One needs a decision on a dependency, the other introduces a new way to write data. Stop after any step if the deadline is close.
+
 ## Task details
 
 ### BQ-01 · Workflow map and baseline

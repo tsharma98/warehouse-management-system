@@ -95,7 +95,7 @@ Start from a fresh reset. Steps 1 and 2 are the first three minutes of the short
 - The browser saves an action before sending it. After a lost answer it repeats the same request, and the server applies it once.
 
 **Testing** ([results](TEST_PLAN.md))
-- 210 unit, 335 database and 43 browser tests. The database tests use a real PostgreSQL and force two actions to collide.
+- 212 unit, 335 database and 51 browser tests. The database tests use a real PostgreSQL and force two actions to collide.
 - After the stock scenarios, a separate check recomputes all stock from its movements.
 - Say what is not tested: hosting, scanner hardware, load, other browsers.
 

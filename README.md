@@ -5,8 +5,8 @@ A working warehouse management system, from expected delivery to dispatched orde
 | Status on 2026-12-15 | |
 |---|---|
 | First-release scope (P0) | Built, with one gap: there is no screen to edit the warehouse's own name and time zone |
-| Tests | 210 unit, 335 integration and 43 browser tests pass. All 24 approved acceptance tests pass |
-| Independent review | **Not finished.** The last four corrections have been tested by their author only |
+| Tests | 212 unit, 335 integration and 51 browser tests pass. All 24 approved acceptance tests pass |
+| Independent review | **Not finished.** The last eight corrections have been tested by their author only |
 | Hosting | **Not deployed.** The app runs locally. The production image has been tested locally |
 
 **Short on time?** Read this page, run the [demo](#run-the-demo), then read the [AI case study](docs/AI_CASE_STUDY.md).
@@ -91,21 +91,21 @@ More: [architecture](docs/ARCHITECTURE.md) · [all decisions](docs/DECISIONS.md)
 
 ## Testing
 
-| Check | Result on the release code (`33ef0d0`) |
+| Check | Result on the release candidate (`c4f338b`) |
 |---|---|
-| Unit | 210 passed |
+| Unit | 212 passed |
 | Integration, against a real PostgreSQL | 335 passed. Includes simultaneous requests, repeated requests, failures midway and permissions |
-| Browser, Chromium | 43 passed. Includes lost answers, reloads and phone layout |
-| Database permissions, simulated managed host | 100 checks passed |
+| Browser, Chromium | 51 passed. Includes lost answers, reloads, several tabs and phone layout |
+| Database permissions, simulated managed host | 100 checks passed on `3f55ebe`, which has the same database code |
 | Production image with a TLS database | Passed |
-| GitHub Actions, from a clean checkout | Passed on the same code (the image test is not part of it) |
+| GitHub Actions, from a clean checkout | Passed (the image test is not part of it) |
 
 The tests were written and run by the agents that built the system. Reviews by the other agent found serious defects that passing tests had missed. The [requirements audit](docs/REQUIREMENTS_AUDIT.md) shows, for each requirement, what is proven and what is not. Full record: [test plan](docs/TEST_PLAN.md).
 
 ## Known limitations
 
 **Open**
-- Codex has not yet rechecked the corrections UX-01 to UX-04. The most serious one could record the same goods twice after a lost answer ([details](docs/RELEASE_INTEGRATION_HANDOFF.md#review-findings)).
+- Codex has not yet checked the corrections UX-01 to UX-04 and RV-01 to RV-04 ([checklist](docs/CODEX_ACCEPTANCE_CHECKLIST.md)). The most serious ones could record the same goods twice after a lost answer ([details](docs/RELEASE_INTEGRATION_HANDOFF.md#review-findings)).
 - If goods leave incompletely or cannot be identified, the order stays blocked. How it should end is an owner decision ([D-036](docs/DECISIONS.md)).
 
 **By design in this release**

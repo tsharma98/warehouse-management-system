@@ -47,11 +47,11 @@ Test files: `inventory-core`, `inbound`, `inbound-safety`, `reserve-adjust`, `ou
 | FR-005 stock views and audit | `inventory`, `audit` | Met after fix FA-05 |
 | FR-006, 013 reservation, FEFO/FIFO, expiry | `orders`, `inventory/eligibility.ts` | Met |
 | FR-008, 009 pick, pack, stage, dispatch | `outbound`, `tasks` | Met after fixes FA-02 and FA-03 |
-| FR-010 adjustments | `adjustments` | Met |
+| FR-010 adjustments | `adjustments` | Met after fix RV-04, which still needs independent validation |
 | FR-011 cancellation and recovery | `recovery` | Met after fixes FA-01 and FA-04. Incomplete departure stays blocked (D-036) |
 | FR-012 manager and worker screens | `apps/web` | Met after fixes FA-07, FRV-03 (order paging) and UX-01–03. The redesign and these fixes still need independent revalidation. There is no screen or command to manage users; accounts come from the seed |
 | FR-019–022 forecast, labour, money, advice | `planning` | Met. Estimates, not accounting |
-| NFR-001–004 atomic, concurrent, idempotent, authorized | `operations`, `auth`, `apps/web` | Met. Verified against real PostgreSQL with forced races. In the browser, lost answers are settled by exact retry (E2E `pending-recovery`, after fix UX-01) |
+| NFR-001–004 atomic, concurrent, idempotent, authorized | `operations`, `auth`, `apps/web` | Met. Verified against real PostgreSQL with forced races. In the browser, lost answers are settled by exact retry (E2E `pending-recovery`, after fixes UX-01 and RV-01 to RV-04, which still need independent validation) |
 | NFR-005 uncertain work stays accountable | `recovery`, `exceptions` | Met. D-036 fails closed |
 | NFR-006 reproducible setup and demo | `apps/api/scripts`, `infra` | Met locally. Hosted setup not tested |
 

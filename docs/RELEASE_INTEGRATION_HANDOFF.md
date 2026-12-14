@@ -1,13 +1,13 @@
 # Release integration handoff
 
-2026-12-15 · branch `claude/release-integration` · validated code `33ef0d0`; later commits change documentation only.
+2026-12-15 · branch `claude/release-integration` · release candidate `c4f338b`; later commits change documentation only.
 
-**State: one complete release candidate, validated locally. It is not independently accepted yet.** Codex still has to check the corrections below. Nothing is merged to `main` or deployed.
+**State: one complete release candidate, validated locally. It is not independently accepted yet.** A [final revalidation](reviews/FINAL_RELEASE_REVALIDATION_CLAUDE.md) of `3f55ebe` ended in FAIL with four blockers (RV-01 to RV-04). They are corrected in `c4f338b`. Codex still has to check these and the earlier corrections. Nothing is merged to `main` or deployed.
 
 ## Owner actions, in order
 
-1. **Open the consolidated pull request** from `claude/release-integration` to `main`, and check that CI passed on its last commit. It passed on `b69532f`; later commits change documentation only.
-2. **Let Codex revalidate** (scope below).
+1. **Let Codex revalidate** `c4f338b` with the [acceptance checklist](CODEX_ACCEPTANCE_CHECKLIST.md).
+2. **Give pull request #8 a description**; it is empty. Text to paste is [below](#description-for-pull-request-8).
 3. **Try the demo:** `pnpm build && pnpm demo` ([guide](DEMO.md)).
 4. **Merge that one pull request.** Then close #4, #5, #6 and #7 as superseded; do not merge them separately.
 5. **Decide** D-037 (Dockerfile), D-038 (screen pattern, after step 2), D-036, and whether installation-only warehouse settings are enough for FR-001 ([audit](REQUIREMENTS_AUDIT.md)). The other policy questions are in [FINAL_HANDOFF](FINAL_HANDOFF.md).
@@ -42,7 +42,9 @@ Check: `git merge-base --is-ancestor <commit> claude/release-integration`.
 | `33ef0d0` | Merges Codex's UX review and its evidence |
 | `b619d80` | This handoff, results and status updates |
 | `b69532f` | Merges Codex's engineering recommendations from `27e99c7` (documents only) |
-| Later commits | Submission documents: README, requirements audit, demos, case study, deployment audit, backend plan |
+| `75cd9e0` to `3f55ebe` | Submission documents: README, requirements audit, demos, case study, deployment audit, backend plan |
+| `aa71c15` | Final revalidation of `3f55ebe`: FAIL |
+| `c4f338b` | Corrections for RV-01 to RV-04, with regression tests |
 
 **Changed code:** `apps/web` (orders, inbound, exceptions, outbound, overview, audit, shared command recovery), `apps/api/scripts` (demo guard), API test helpers and browser tests. The API source, contracts, migrations and dependencies are exactly those of `b3b0119`.
 
@@ -57,9 +59,21 @@ Check: `git merge-base --is-ancestor <commit> claude/release-integration`.
 | UX-02: order header and list ignored an unresolved command | P2 | Corrected. **Codex must revalidate** |
 | UX-03: cancelled orders claimed that lost goods were returned | P2 | Corrected. **Codex must revalidate** |
 | UX-04: inventory tabs not linked to their panels | P3 | Corrected. **Codex must revalidate** |
+| RV-01: a retry refused because the session ended deleted the saved command, so goods could be recorded twice | P1 | Corrected in `c4f338b`. **Codex must validate** |
+| RV-02: a retry after another manager signed in applied the command again | P1 | Corrected in `c4f338b`. **Codex must validate** |
+| RV-03: settling an old command deleted a newer one of another tab | P2 | Corrected in `c4f338b`. **Codex must validate** |
+| RV-04: a lost adjustment was not known in a second tab | P2 | Corrected in `c4f338b`. **Codex must validate** |
+| RV-05: a loss can be recorded on goods whose departure is unresolved | P3 | **Open.** Part of the D-036 decision |
+| RV-06: changing warehouse settings with `db:seed` has side effects | P3 | **Open.** Owner decision on FR-001, see below |
 | RI-01: `PGPORT` could redirect the demo reset | Low | Fixed, unit test added |
 | RI-02: a NUL character in a list search returns 500 instead of 400 | Low | **Open.** Older code, manager only, changes nothing |
 | FA-09: reservation slows as order history grows | — | **Open.** Accepted limitation |
+
+How the RV corrections work:
+- **RV-01:** after a lost answer, only a success, or a refusal that the server can give only after looking the key up (409), settles the command. Any other refusal keeps it. "Check status" offers Discard once the server has no record.
+- **RV-02:** the browser asks who is signed in directly before it sends or looks up a saved command. If that is someone else, nothing is sent and the screen restarts for the new user.
+- **RV-03:** a tab forgets only the command it settled. It does not resend one that another tab already settled.
+- **RV-04:** adjustments use the same recovery as inbound goods and orders.
 
 How the UX corrections work:
 - **UX-01:** commands on inbound goods save their key and exact request before sending. There is one slot per manager and warehouse, because the same goods appear on the delivery and in the exception list. Until the command is settled, the manager can only retry it or check its status. This also holds after navigation, a reload and in a second tab.
@@ -68,7 +82,9 @@ How the UX corrections work:
 
 ## Scope for Codex
 
-Review `git diff 8d80cc0..33ef0d0 -- apps tests`, except the parts written by Codex. Use that commit or the branch tip: `git diff 33ef0d0 origin/claude/release-integration -- . ':!docs' ':!README.md'` must be empty.
+Start with the [acceptance checklist](CODEX_ACCEPTANCE_CHECKLIST.md), which names the candidate and covers RV-01 to RV-04. This section describes the earlier corrections, UX-01 to UX-04.
+
+Review `git diff 8d80cc0..c4f338b -- apps tests`, except the parts written by Codex.
 
 **Files, in order of risk**
 1. `useCustodyCommand.ts`, `pending-command.ts`, `InboundOrderPage.tsx`, `ExceptionsPage.tsx` (UX-01).
@@ -92,18 +108,22 @@ Review `git diff 8d80cc0..33ef0d0 -- apps tests`, except the parts written by Co
 
 **Codex's original probes on this code** (2026-12-15): the two control probes pass. The seven defect probes fail, as they should after a correction. For UX-02, UX-03 and UX-04 they fail exactly where they expect the old defect. For UX-01 they stop earlier, because the drawer now closes after a lost answer. They therefore do not prove that correction by themselves; the checks above do.
 
-## Validation of `33ef0d0`
+## Validation
+
+On `c4f338b`, except where an earlier commit is named. The API code is the same in all of them.
 
 | Check | Result |
 |---|---|
 | Frozen install, lint, typecheck, build | Pass |
-| Unit | 210 passed |
+| Unit | 212 passed |
 | Integration, real PostgreSQL | 335 passed |
-| Browser | 43 passed |
-| Provisioning simulation | 100 checks passed |
+| Browser | 51 passed. The 8 new tests fail on the code before the correction |
+| Revalidation probes | 17 passed |
+| Stock recomputed from the ledger | 94 balances, no difference |
 | Production image rehearsal | Passed |
+| Provisioning simulation (`3f55ebe`) | 100 checks passed |
+| GitHub Actions, push and pull request | Passed |
 | Demo walkthrough | Passed |
-| Browser login with the configured manager and worker accounts | Both reach their workspace |
 
 Earlier failures and their causes are in [TEST_PLAN](TEST_PLAN.md) §8. Acceptance status: [matrix](P0_ACCEPTANCE_MATRIX.md).
 
@@ -111,11 +131,35 @@ Earlier failures and their causes are in [TEST_PLAN](TEST_PLAN.md) §8. Acceptan
 
 - **Order search covers order codes only**, and there is no combined "active" view. The redesign did both in the browser, on at most 200 orders. The API has no such filter, and no new API was in scope.
 - **Recovery slots are separate** for inbound goods, orders, adjustments and each worker task. A manager who loses an answer on a delivery could still report the same goods again through a receiving task assigned to them.
-- **Saved commands stay in one browser.** Another device or cleared browser data does not show them. Adjustments keep them only for the browser session.
+- **Saved commands stay in one browser.** Another device or cleared browser data does not show them.
+- **The check of who is signed in happens in the browser**, milliseconds before the command is sent. The server does not compare the expected user.
 - Setup, planning, order editing and task controls rely on versions, unique codes or task states, not on a saved command.
 - The web bundle is about 670 kB (194 kB compressed); the build warns about it.
 - Not tested: hosted environments, scanner hardware, screen readers, browsers other than Chromium, load.
 - D-036 is open and fails closed. D-037 and D-038 are proposals.
+
+## Open owner decisions
+
+| Decision | Question | Recommendation |
+|---|---|---|
+| FR-001 | May the warehouse name and time zone be set only at installation? | Accept for this submission. Then add an audited, versioned edit command. Until then do not use `db:seed` to change a running warehouse: it resets the currency to INR, ends all sessions of the seeded users, writes no audit entry, and a new code creates a second warehouse |
+| D-036 | How does an incomplete or unidentified departure end? | Decide the outcome, and whether a loss may be recorded on those goods meanwhile (RV-05). The system blocks the order until then |
+| D-037 | Use the root `Dockerfile` for production? | Approve as a build that is proven locally. Railway itself is untested |
+| D-038 | Approve record pages, drawers and the recovery rules? | After Codex has passed `c4f338b` |
+
+## Description for pull request #8
+
+```markdown
+One release branch with the complete warehouse workflow: setup, receiving, inspection, putaway, reservation, picking, packing, staging, dispatch, adjustments, cancellation and recovery, planning. It contains every commit of #4, #5, #6 and #7, which can be closed as superseded after this merge.
+
+**Candidate:** `c4f338b`; later commits change documentation only.
+**Tests on it:** 212 unit, 335 integration (PostgreSQL), 51 browser.
+**Not accepted yet:** Codex has to validate the browser recovery corrections. See docs/CODEX_ACCEPTANCE_CHECKLIST.md.
+**Open owner decisions:** FR-001, D-036, D-037, D-038. See docs/RELEASE_INTEGRATION_HANDOFF.md.
+**Not tested:** hosting, scanner hardware, other browsers, load.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+```
 
 ## Backend clean-up
 

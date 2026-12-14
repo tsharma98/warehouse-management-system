@@ -1,6 +1,6 @@
 # Requirements audit
 
-Claude Code, 2026-12-15. Code checked: `33ef0d0` on `claude/release-integration`. The code was read against [REQUIREMENTS.md](REQUIREMENTS.md); test names and results were not taken on trust from earlier reports. Test evidence per acceptance test: [P0_ACCEPTANCE_MATRIX.md](P0_ACCEPTANCE_MATRIX.md).
+Claude Code, 2026-12-15. Code checked: `33ef0d0` on `claude/release-integration`; FR-010, FR-012 and NFR-003 updated for `c4f338b`. The code was read against [REQUIREMENTS.md](REQUIREMENTS.md); test names and results were not taken on trust from earlier reports. Test evidence per acceptance test: [P0_ACCEPTANCE_MATRIX.md](P0_ACCEPTANCE_MATRIX.md).
 
 **This is the author's audit, not independent acceptance.** Claude Code wrote part of this system.
 
@@ -8,8 +8,8 @@ Claude Code, 2026-12-15. Code checked: `33ef0d0` on `claude/release-integration`
 
 | Class | Count | Items |
 |---|---|---|
-| Implemented and validated | 16 | FR-004, 005, 006, 008, 010, 013, 019–024, NFR-001, 002, 004, 005 |
-| Implemented with validation limitations | 7 | FR-002, FR-003, FR-009, FR-011, FR-012, NFR-003, NFR-006 |
+| Implemented and validated | 15 | FR-004, 005, 006, 008, 013, 019–024, NFR-001, 002, 004, 005 |
+| Implemented with validation limitations | 8 | FR-002, FR-003, FR-009, FR-010, FR-011, FR-012, NFR-003, NFR-006 |
 | Partially implemented | 1 | FR-001: warehouse name and time zone can only be set at installation |
 | Deferred | 10 | P1: FR-007, 015, 016, 025–029, NFR-007, 008 |
 | Unimplemented | 4 | P2, excluded by approval: FR-014, 017, 018. Also DOC-01, the product comparison |
@@ -26,7 +26,7 @@ Every P0 requirement has working code and passing tests. No P1 feature is claime
 
 | ID | Class | Second agent | What is missing or limited |
 |---|---|---|---|
-| FR-001 Setup | Partially implemented | Not recorded for this slice | Zones, locations, products, limits and blocking are complete. The warehouse name, code and time zone come from the installation command (`pnpm db:seed`). The currency is a planning setting. There is no warehouse screen |
+| FR-001 Setup | Partially implemented | Not recorded for this slice | Zones, locations, products, limits and blocking are complete. The warehouse name, code and time zone come from the installation command (`pnpm db:seed`). The currency is a planning setting. There is no warehouse screen. Running `db:seed` again to change them has side effects (RV-06) |
 | FR-002 Receiving | With limitations | Codex, before the redesign | Codex found that a lost answer could record unexpected goods twice (UX-01). Fixed and tested by the author; Codex has not rechecked it |
 | FR-003 Inspection, removal | With limitations | Codex, before the redesign | Removal of rejected goods uses the same corrected recovery code (UX-01). Held stock can be inspected again and released; goods marked *restricted* can only be removed |
 | FR-004 Putaway, recovery moves | Validated | Both | — |
@@ -34,9 +34,9 @@ Every P0 requirement has working code and passing tests. No P1 feature is claime
 | FR-006 Reservation | Validated | Claude Code | Slows as order history grows (FA-09) |
 | FR-008 Release and picking | Validated | Both | Fixes FA-02 and FA-03 were checked by Codex |
 | FR-009 Packing, dispatch | With limitations | Both | An incomplete or unidentified departure is recorded and blocks the order. How it ends is an open owner decision (D-036) |
-| FR-010 Adjustments | Validated | Claude Code | — |
+| FR-010 Adjustments | With limitations | Claude Code | A second tab could record a gain again after a lost answer (RV-04). Corrected and tested by the author; Codex has not checked it |
 | FR-011 Cancellation | With limitations | Both | Same open decision, D-036. The corrected cancellation text (UX-03) has not been rechecked |
-| FR-012 Manager and worker screens | With limitations | Codex: FAIL on `8d80cc0` | UX-01 to UX-04 are corrected but not rechecked. Not tried by real users or with a scanner |
+| FR-012 Manager and worker screens | With limitations | Codex: FAIL on `8d80cc0` | UX-01 to UX-04 and RV-01 to RV-04 are corrected but not rechecked. Not tried by real users or with a scanner |
 | FR-013 Batch and expiry | Validated | Claude Code | — |
 | FR-019 Forecast | Validated | Claude Code | One uplift for all products |
 | FR-020 Labour | Validated | Claude Code | — |
@@ -53,7 +53,7 @@ Every P0 requirement has working code and passing tests. No P1 feature is claime
 |---|---|---|
 | NFR-001 Atomic | Validated | Failures injected midway through commands roll everything back (AT-16) |
 | NFR-002 Concurrent | Validated | Forced races on separate database connections (AT-05, 06, 23). Correctness only, no speed target |
-| NFR-003 Safe retry | With limitations | The server part is validated (AT-02, 13, 14). The browser part was corrected for UX-01 and UX-02 and waits for Codex |
+| NFR-003 Safe retry | With limitations | The server part is validated (AT-02, 13, 14). The browser part failed the [final revalidation](reviews/FINAL_RELEASE_REVALIDATION_CLAUDE.md): a retry after an ended session, another user or a second tab could apply a command twice. Corrected in `c4f338b`, waits for Codex |
 | NFR-004 Authorization, audit | Validated | Role, warehouse and task checks on the server (AT-15). Refused requests are not written to the audit trail |
 | NFR-005 Uncertain work | Validated | Doubtful work stays blocked and visible (AT-09, 11) |
 | NFR-006 Setup, demo, usability | With limitations | `pnpm demo`, its walkthrough and the production image work on one Mac, and CI builds from a clean checkout on Linux. "Usable" was judged by AI agents and browser tests, not by managers or workers |
@@ -88,7 +88,7 @@ The interview keywords *automated* and *3D* are therefore covered only by scope 
 | "Implementation and verification pending" in decisions D-013 to D-027 | DECISIONS | Left as written: it was true when each decision was accepted |
 
 ## To close the gaps
-1. Codex rechecks UX-01 to UX-04 ([scope](RELEASE_INTEGRATION_HANDOFF.md#scope-for-codex)). This covers FR-002, 003, 012 and NFR-003.
+1. Codex checks UX-01 to UX-04 and RV-01 to RV-04 ([checklist](CODEX_ACCEPTANCE_CHECKLIST.md)). This covers FR-002, 003, 010, 012 and NFR-003.
 2. The owner decides D-036. This covers FR-009 and FR-011.
 3. The owner accepts installation-only warehouse settings for FR-001, or asks for a screen after submission.
 4. DOC-01 is either written from official sources or formally dropped.

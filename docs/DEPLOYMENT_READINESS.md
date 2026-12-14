@@ -40,7 +40,7 @@ Severity is for a hosted demo. "Documented" means that DEPLOYMENT.md now has the
 | DR-09 | Medium | **A free Supabase project [pauses after about a week without activity](https://supabase.com/docs/guides/platform/free-project-pausing).** The demo is then down until it is restored | Documented: open the site the day before |
 | DR-10 | Low | **Secrets in shell history,** if typed as `export NAME=value` | Documented: prompt without echo |
 | DR-11 | Low | Base images and the pnpm version are pinned by tag, not by digest. No image or dependency scan runs in CI | Open |
-| DR-12 | Low | CI does not build the image. `pnpm test:image` is run by hand, last on `33ef0d0` | Open |
+| DR-12 | Low | CI does not build the image. `pnpm test:image` is run by hand, last on `c4f338b` | Open |
 | DR-13 | Low | One running copy only. The sign-in limit is in memory, and business actions in a warehouse run one at a time | By design (D-016, D-018) |
 
 The limits of both hosts can change. Read the linked pages again on the day.

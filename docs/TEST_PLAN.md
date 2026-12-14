@@ -500,3 +500,31 @@ Existing `codex/ux-review` checkpoint `991df71`; source review/report `277ec3f` 
 Actual checks: current documentation links resolve; 14 copied historical evidence logs and the original standards handoff match `7dc4a2a` byte-for-byte; the original UX report/evidence and application/config/test paths are unchanged from `991df71`; `git diff --check` passes. No application suites rerun for this documentation-only update. UX results remain 179 unit / 270 integration / 27 browser plus 8+1 focused probes against `8d80cc0`. Historical engineering 178/334/23 results belong to its different b3b0119-based checkpoint, including recorded setup/debug failures, and are not consolidated-candidate acceptance.
 
 [Convergence provenance/remaining work](RELEASE_CONVERGENCE_CODEX.md), [engineering historical evidence and future scope](ENGINEERING_STANDARDS_HANDOFF.md). Ordinary non-force branch publication and exact remote-head verification are authorized; final publication SHA is reported at completion. Integrated-candidate UX revalidation and open-PR incorporation checks remain outstanding, with Claude owning consolidated release completion/PR preparation.
+
+### FINAL-REMEDIATION — RV-01 to RV-04 (2026-12-15)
+
+Claude Code, code `c4f338b`. Separate clone, dedicated disposable PostgreSQL 17.12 container, Node 24.24.0. The author ran these checks; they are not independent acceptance.
+
+| Executed | Actual result |
+|---|---|
+| `pnpm install --frozen-lockfile`, `lint`, `typecheck`, `build` | Pass |
+| `pnpm test` | **212 passed** (61 contracts, 82 API, 69 web) |
+| `pnpm test:integration` | **335 passed**, 22 files |
+| `pnpm test:e2e`, new database | **51 passed**, 1.2 min |
+| The 8 new browser tests on the web code of `3f55ebe` | **8 failed**, as they should |
+| The 17 probes of the [revalidation](reviews/FINAL_RELEASE_REVALIDATION_CLAUDE.md), adapted to the corrected screens | **17 passed** |
+| All stock recomputed from the ledger, after the probes | 94 balances, 0 differences, 0 negative |
+| `pnpm test:image` | Pass |
+
+**New tests** (`pending-recovery.spec.ts`, names start with the finding): refusals before the key lookup (400, 401, 403, 404), an ended session, another manager with Retry, with Check status and with a new command, two tabs with Check status and with Retry, and a lost gain in tabs opened before and after the loss.
+
+**Earlier runs and failures**
+
+| Run | Result | Cause |
+|---|---|---|
+| First browser run | 43 passed, 8 failed | Three older tests checked the request before it was sent; they relied on the banner text. One new test changed the user before the page had loaded. The other four did not fail again on a new database; two of them read only the first page of stock, and this database was full of earlier runs |
+| Second browser run, new database | 46 passed, 5 failed | A first repair of the banner check in the tests was wrong |
+| First probe run | 12 passed, 5 failed | Probes that still expected the old behaviour, the old storage or an account that the new database does not have, and one that ended before its retry did |
+
+**Not run again:** provisioning simulation (SQL and scripts are unchanged). **Not tested:** hosting, scanner hardware, screen readers, other browsers, load.
+**CI:** GitHub Actions passed on `c4f338b`, for the push ([run](https://github.com/tsharma98/warehouse-management-system/actions/runs/49379230414)) and for pull request #8 ([run](https://github.com/tsharma98/warehouse-management-system/actions/runs/49379241752)). The walkthrough of the demo also passed on it later the same day.

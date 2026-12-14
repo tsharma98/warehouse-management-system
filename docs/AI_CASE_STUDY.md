@@ -108,6 +108,7 @@ Each agent worked in its own branch and directory, against contracts frozen befo
 | Codex's corrections (one branch) | 178 | 334 | 23 |
 | Redesigned screens (parallel branch) | 179 | 270 | 27 |
 | Release, both merged | 210 | 335 | 43 |
+| Release, after the final revalidation | 212 | 335 | 51 |
 
 Source: [TEST_PLAN.md](TEST_PLAN.md) §8. The counts show coverage growing. They are not a quality score: section 4 lists what passing suites missed.
 
