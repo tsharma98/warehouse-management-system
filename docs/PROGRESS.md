@@ -13,8 +13,10 @@ _Last updated: 2026-12-14 · Target Dec 15 · Deadline Dec 16_
 | FOUNDATION-001 (+ FIX-001) | **Accepted and merged**: PR #1 → `main` at `c83dbcf` (2026-12-14). Owner-reported evidence: both updated CI runs on `080275d` passed, and Codex's targeted revalidation passed (33 unit, 69 integration and adversarial, 4 E2E tests, 100 provisioning checks). D-029–D-031 accepted; D-032 provisional until actual hosted validation. History: first review FAIL on `522dbca` ([report](reviews/FOUNDATION_001_REVIEW_CODEX.md)), remediated by FIX-001 ([disposition](FOUNDATION_001_REVIEW_DISPOSITION.md)) |
 | FOUNDATION-002 | **Accepted and merged**: PR #2 → `main` at `525bf67` (owner-reported). Codex PASS on candidate `93893a7` ([report](reviews/FOUNDATION_002_REVIEW_CODEX.md)); both CI checks passed (owner-confirmed). D-033 accepted |
 | INV-CORE | Merged by PR #3 at `669eac3` (verified in local Git history during INBOUND takeover). Frozen contracts remain unchanged; historical validation and decision records below are retained |
-| INBOUND | Implementation complete locally on `claude/inbound`, baseline `669eac3`; Claude Code implementation completed by Codex. 136 unit, 179 real-PG integration and 9 browser tests pass; lint/typecheck/build pass. Owner accepted the handoff for integration/independent validation and authorized candidate commit, push and PR on 2026-12-14; merge not authorized. Independent review pending. [Handoff](INBOUND_CONTRACTS.md) |
-| Application | Foundation, INV-CORE and the INBOUND candidate: expectation, partial receipt, QC, putaway, task lifecycle and unexpected/unidentified custody with manager/worker interfaces |
+| INBOUND | Pinned `b19e525` (PR #5), locally merged into Milestone B; independent review pending. [Slice handoff](INBOUND_CONTRACTS.md) |
+| RESERVE-ADJUST | Pinned `4cd8c85` (PR #4), locally merged after INBOUND; independent review pending. [Slice handoff](RESERVE_ADJUST_CONTRACTS.md) |
+| Milestone B integration | `codex/milestone-b-integration`: merge commits `1595de3`, `318ccb6`; 145 unit, 210 PostgreSQL integration, 13 browser tests pass. Seven production-handler cross-slice scenarios pass. Owner authorized local final commit and continuation on 2026-12-14; committed tree is the Milestone B acceptance candidate. No push or GitHub merge. [Evidence/handoff](MILESTONE_B_INTEGRATION.md) |
+| Application | Combined inbound receipt/QC/putaway/task workflows and manager orders/allocation/adjustment workflows; frozen INV-CORE unchanged |
 
 ## Completed
 Product definition and architecture accepted; DOC-004 integrated the accepted [ARCHITECTURE](ARCHITECTURE.md), D-013–028, [REQUIREMENTS](REQUIREMENTS.md) §8, [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md), [handoff](MILESTONE_04_HANDOFF.md), [review disposition](ARCHITECTURE_REVIEW_DISPOSITION.md); original reviews in [reviews/](reviews/), task prompts in [handoffs/](handoffs/).
@@ -91,31 +93,21 @@ INV-CORE ([task](handoffs/INV_CORE_PROMPT.md)), Claude Code, committed with owne
 INBOUND takeover (2026-12-14): preserved Claude's migration, API, contracts, manager/worker screens, scan fields and existing tests. Completed source freeze/blocked-source checks, source-linked task discrepancies and persistent worker unexpected-intake recovery. Added six adjustment-compatibility regressions and extended the browser flow. No new policy/architecture decision or frozen-primitive edits; see [handoff](INBOUND_CONTRACTS.md) for API, evidence and limits.
 
 ## Next actions
-1. Publish the owner-authorized INBOUND candidate on the existing branch and open its PR to main; inspect CI and obtain independent validation. Do not merge either INBOUND or RESERVE-ADJUST.
-2. Obtain independent review of the final candidate (Codex participated in implementation, so this work is not an independent review).
-3. Integrate INBOUND and RESERVE-ADJUST PR #4 with the shared registration merges in [INBOUND_CONTRACTS](INBOUND_CONTRACTS.md), then validate the combined application. PR #4 CI passed per owner; its branch was not modified.
-4. Continue OUTBOUND/RECOVERY against the frozen inventory and task contracts after integration.
-5. Remove the merged `../wms-foundation-001` and `../wms-foundation-002` worktrees (AGENTS §10).
-6. Hosted smoke test once the owner supplies Railway/Supabase access through secure environment settings. Cover:
-   - provisioning: run `provision-managed.sql`, `db:migrate` and `verify-provisioning.sql` as the real administrator, and review the advisories;
-   - database: PG major, TLS verification, direct/session-pooler connectivity;
-   - application: HTTPS health and login, anon Data API denied, `TRUST_PROXY` hop count;
-   - actual costs and limits.
-7. Promote D-032 once actual hosted validation passes.
+1. Independent review of the combined tree and seven cross-slice scenarios; this integration validation is implementation activity, not independent review.
+2. Preserve this committed Milestone B tree for independent validation. Owner authorized separate OUTBOUND + RECOVERY work from this candidate; push and GitHub merge remain prohibited.
+3. Owner authorized OUTBOUND + RECOVERY implementation in a separate worktree before returning; independent validation is not waived. PLAN-INTEL remains outside scope.
+4. Hosted smoke remains blocked on secure hosting access: actual managed provisioning, TLS/pooler, HTTPS/login, API-role isolation and proxy configuration. D-032 remains provisional.
 
 ## Risks / blockers
 - **Hosted environment blocked**: no Railway/Supabase credentials or authorization; nothing deployed or created. Supabase PG major (docs indicate 17), CA/TLS handling, pooler behaviour, Data API exposure, Railway proxy hops and costs unverified. Local Docker is the fallback.
-- **Review status**: INV-CORE is merged in the baseline; INBOUND is locally validated and authorized for publication; independent review and combined integration validation remain pending. Earlier decision-status records have not been silently promoted.
-- **D-035 readings to confirm** ([contracts §11](INV_CORE_CONTRACTS.md)):
-  - batch-only SKUs still need their batch on adjustment layers;
-  - verified-expiry layers of unknown age are eligible, after known-age layers of the same expiry;
-  - identification needs full BP-11 metadata.
-- **Consuming-slice obligations (D-035)**: INBOUND now implements manager identification and blocks normal QC/putaway on frozen or blocked sources. RESERVE-ADJUST PR #4 is published with passing CI per owner; combined integration remains pending. Outbound/recovery must preserve commitment reconciliation.
+- **Review status**: combined local integration validation passes; independent review and owner acceptance remain pending. Candidate CI is owner-reported (#4 passed, #5 pending at handoff); CI was not rechecked in this task.
+- **D-034/D-035 authority**: RESERVE_ADJUST_CONTRACTS records owner confirmation in the slice instruction. Frozen primitives/contracts and historical decision text remain unchanged; integration introduces no policy or decision.
+- **Consuming-slice obligations (D-035)**: INBOUND now implements manager identification and blocks normal QC/putaway on frozen or blocked sources. RESERVE-ADJUST now cancels unsupported OPEN inbound work and freezes started work in the combined application; real reconciliation is validated. Outbound/recovery must preserve commitment reconciliation.
 - **INV-CORE limitations**:
   - A deferred check that fails at COMMIT (custody, operation FK) returns a generic 500, not a business error. Only a programming error in a workflow handler can reach it, and nothing is recorded.
   - Inventory primitives are proven through test-only commands; each workflow slice proves AT-14/16 for its own endpoints.
   - There are no membership or role-change commands yet.
-  - Worker reads arrive with the task slices.
+  - Worker reads and execution are supplied by INBOUND; outbound execution remains subsequent work.
 
 ### Deferred from FOUNDATION-002 (reported limitations; owner did not expand the task)
 | Limitation | Deferred to |
@@ -123,7 +115,7 @@ INBOUND takeover (2026-12-14): preserved Claude's migration, API, contracts, man
 | AT-14 and AT-16 are proven only at kernel level, with test-only commands | **Partly done in INV-CORE**: proven for the zone, location and SKU commands (IT-C01). Each workflow slice proves them for its own commands |
 | No read-only REPEATABLE READ snapshot helper (ARCHITECTURE §4 reads) | **Done in INV-CORE** (`db/read-snapshot.ts`, IT-I09) |
 | No `Retry-After` header on the retryable 503 (the message says to retry with the same key) | Not scheduled. Add it only if a client needs it |
-| Client persistence of pending key and payload across reload, and retry of the confirmation only (ARCHITECTURE §4) | INV-CORE keeps the key in memory until the request settles, so it survives retries but not a reload. RESERVE-ADJUST now persists physical adjustment confirmations across reload; worker task persistence remains INBOUND |
+| Client persistence of pending key and payload across reload, and retry of the confirmation only (ARCHITECTURE §4) | INV-CORE keeps the key in memory until the request settles, so it survives retries but not a reload. RESERVE-ADJUST now persists physical adjustment confirmations across reload; INBOUND persists worker task commands across reload |
 | FOUNDATION-001 CI and Codex revalidation results are owner-reported, not read by Claude Code | No action needed; recorded as owner-reported in TEST_PLAN §8 |
 | Hosted validation blocked (D-032 provisional) | Hosted smoke test, once access is provided |
 - **Managed provisioning is simulated only**:
@@ -133,7 +125,7 @@ INBOUND takeover (2026-12-14): preserved Claude's migration, API, contracts, man
 - Toolchain: Node 26 is now also LTS; Node 24 kept per architecture. pnpm 11/12, TypeScript 7 and other newer majors deliberately not adopted (D-029).
 
 ## Milestone B — RESERVE-ADJUST (Codex)
-Base `669eac3` (merged INV-CORE), isolated worktree `/private/tmp/wms-reserve-adjust`, branch `codex/reserve-adjust`. Implementation and local validation complete; handoff accepted for independent review. Owner authorized candidate publication on 2026-12-14; independent review and merge remain pending.
+Base `669eac3` (merged INV-CORE), isolated worktree `/private/tmp/wms-reserve-adjust`, branch `codex/reserve-adjust`. Implementation and local validation complete; handoff accepted for independent review. Owner authorized candidate publication on 2026-12-14; independent review remains pending. Both candidates are now locally integrated on the isolated Milestone B branch (see current state above); GitHub merge remains unauthorized.
 
 - Manager order creation/editing; atomic repeated-SKU FEFO/FIFO allocation; committed shortage holds; storage expiry revalidation; complete replacement with immutable lineage.
 - Authorized physical gains/losses, stale balance protection, cost snapshots, oldest-reservation preservation, truthful F→D loss, task invalidation/frozen uncertainty and verified exception closure. Manager screens include explicit retry across lost physical confirmations.

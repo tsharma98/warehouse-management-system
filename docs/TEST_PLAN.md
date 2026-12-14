@@ -251,6 +251,26 @@ Development failures were corrected and rerun: integration fixture dangling orde
 
 Not claimed: full AT-01–24, full outbound recovery/released-task regeneration, integrated INBOUND behavior, CI, hosted Supabase validation, hardware scanning or representative throughput. Independent review remains pending. Integration obligations/limits: [RESERVE_ADJUST_CONTRACTS](RESERVE_ADJUST_CONTRACTS.md).
 
+
+### Milestone B — combined integration validation (2026-12-14)
+
+Tree: baseline `669eac3`, pinned INBOUND `b19e525` merged as `1595de3`, then pinned RESERVE-ADJUST `4cd8c85` as `318ccb6`, plus uncommitted `milestone-b.int.test.ts` and integration documentation. Node **24.24.0**, pnpm **10.34.10**, PostgreSQL **17.12**. New container `wms-milestone-b-pg`, loopback DB port **55489**, databases `milestone_b_test` / `milestone_b_e2e`, browser server **33489**. No existing development database reset. No hosted or independent-review claim.
+
+| Executed command | Actual result |
+|---|---|
+| `pnpm install --frozen-lockfile` | Pass; lockfile unchanged. Initial sandbox DNS failure corrected with network-enabled execution |
+| `pnpm db:migrate` twice on empty isolated test DB | Five migrations applied in timestamp order; immediate rerun applied none |
+| `pnpm lint`; `pnpm typecheck` (final tree) | Pass. Initial new-test lint/type errors corrected; no application change needed |
+| `pnpm build` | Pass; non-failing 555.98 kB JS bundle warning (161.08 kB gzip) |
+| `pnpm test` | **145 passed**: contracts 51, API 59, web 35 |
+| `pnpm test:integration` | **210 passed**, 16 files, 67.43 s; includes clean apply/rerun, rollback/reapply, role/grant, concurrency and idempotency coverage |
+| `pnpm --filter @wms/api exec vitest run -c vitest.integration.config.ts tests/integration/milestone-b.int.test.ts` | **7 passed**, final focused rerun 4.23 s |
+| `pnpm test:e2e` with `E2E_PORT=33489` | **13 passed**, 23.2 s; all auth, inbound, reserve-adjust and setup specs in one production application |
+| `infra/db/verify-provisioning.sql` via psql in `milestone_b_e2e` | Pass: roles, database grants and combined schema |
+| `git diff --check`; frozen INV-CORE path comparison to baseline | Pass; frozen migration, catalog/inventory application modules, contracts and INV_CORE_CONTRACTS unchanged |
+
+Cross-slice traceability: [Milestone B handoff](MILESTONE_B_INTEGRATION.md). Stock, task, exception and order transitions in the seven new scenarios use production HTTP handlers; no simulated losses/freezes/task cancellation. Frozen inventory oracle composes INBOUND_INVARIANTS and ORDER_INVARIANTS. Earlier standalone slice results above remain historical evidence.
+
 ## Milestone 04 — planned adversarial validation (not executed)
 All AT-01–24 remain P0; retain existing test plan. Use isolated real PG, serial test groups, truncate/reseed; separate connections and barriers for concurrency, both execution orders.
 

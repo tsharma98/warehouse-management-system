@@ -293,3 +293,10 @@ ChatGPT proposed architecture, owner revised Fastify/Drizzle to familiar Express
 - Owner interaction: explicitly approved fixture-only changes to legacy inventory tests for the real order-line FK; no application policy invented. D-034/D-035 accepted by owner in milestone instruction.
 - Observation: browser tests verified a committed physical confirmation with its response deliberately aborted, then reload/retry without another movement. Reconciliation tests distinguish a verified count from unresolved started-work backing. Shared contracts and subsequent-slice obligations are recorded in RESERVE_ADJUST_CONTRACTS.md.
 - State: uncommitted, no push/merge; independent review and hosted validation remain separate. No productivity metrics or independent approval claimed.
+
+### J-024 — Milestone B combined integration (2026-12-14)
+- Codex merged pinned INBOUND then RESERVE-ADJUST in the existing isolated integration worktree with owner-authorized local merge commits. Resolved shared registrations, migration tests and documentation; no frozen primitive, policy or dependency changes.
+- Added seven real-handler cross-slice tests, including both forced lock orderings of loss versus confirmation. Ran frozen install, migrations/rerun, lint/typecheck/build, 145 unit, 210 PostgreSQL integration and 13 browser tests, plus final seven-test focused rerun and read-only provisioning verifier. Actual evidence: TEST_PLAN §8 and MILESTONE_B_INTEGRATION.
+- Final tests/docs remain uncommitted, no push or GitHub PR merge. Independent review is still required; this activity does not self-approve the implementation. No productivity metrics claimed.
+
+- Authorization follow-up: owner authorized the final local integration commit, preservation as the Milestone B acceptance candidate and separate OUTBOUND + RECOVERY implementation. No push, main merge or independent validation waiver.
