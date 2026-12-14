@@ -51,6 +51,10 @@ export interface ProbeExecution {
 export interface ProbeHooks {
   executions: ProbeExecution[];
   failAfterWrite?: 'error' | 'rejected' | undefined;
+  /** Runs in `decrement` while it holds the warehouse lock and before it locks the probe row. */
+  beforeRowLock?: (() => Promise<void>) | undefined;
+  /** SQLSTATEs of failed probe row locks, because a deadlock and a lock timeout give the same 503. */
+  rowLockErrors?: unknown[];
 }
 
 interface ProbeRow {
@@ -140,11 +144,17 @@ export function probeCommands(hooks: ProbeHooks) {
     roles: ['MANAGER', 'WORKER'],
     async execute(ctx, { by }) {
       await observe(ctx, hooks, 'probe.decrement');
-      const [probe] = await ctx.manager.query<ProbeRow[]>(
-        `SELECT id, value, held, assignee_user_id FROM kernel_probe.counters
-          WHERE warehouse_id = $1 AND name = $2 FOR UPDATE`,
-        [ctx.warehouse.id, ctx.target],
-      );
+      await hooks.beforeRowLock?.();
+      const [probe] = await ctx.manager
+        .query<ProbeRow[]>(
+          `SELECT id, value, held, assignee_user_id FROM kernel_probe.counters
+            WHERE warehouse_id = $1 AND name = $2 FOR UPDATE`,
+          [ctx.warehouse.id, ctx.target],
+        )
+        .catch((error: unknown) => {
+          hooks.rowLockErrors?.push((error as { code?: unknown }).code);
+          throw error;
+        });
       if (!probe) throw new AppError(404, 'NOT_FOUND', 'Probe not found.');
       // Audit first, so a failing UPDATE proves this earlier write rolls back too.
       await ctx.audit({ entityType: 'probe', entityId: probe.id, action: 'decremented', before: { value: probe.value }, after: { value: probe.value - by } });

@@ -12,7 +12,7 @@ import { cookieHeader, errorOf, login, ORIGIN, sessionToken } from '../helpers/a
 import { buildProbeApp, dropProbeSchema, installProbeSchema, type ProbeHooks, type ProbeResult } from '../helpers/command-probe.js';
 import { createTestDataSource, isolatedTestUrl, truncateAll } from '../helpers/database.js';
 import { PASSWORDS, seedFixtures, type Fixtures } from '../helpers/fixtures.js';
-import { holdLock, lockWaiters, release, track } from '../helpers/locks.js';
+import { deadlockCheckPassed, holdLock, lockWaiters, release, track } from '../helpers/locks.js';
 
 /**
  * FOUNDATION-002 transactional command kernel (ARCHITECTURE §4, D-023–D-026; AT-14, AT-16) against
@@ -504,34 +504,81 @@ describe('transactional command kernel', () => {
       expect(await probe('p1')).toMatchObject({ value: 1 });
     });
 
-    it('maps a deadlock to a retryable 503 that records nothing', async () => {
+    /**
+     * Two transactions taking the same locks in opposite orders: the command holds the warehouse and
+     * wants the probe row, the other one holds the probe row and wants the warehouse. PostgreSQL may
+     * abort either of them, so each test fixes the victim by letting the survivor wait first
+     * (see deadlockCheckPassed). Neither outcome may apply the command twice or lose it.
+     */
+    const holdProbe = () =>
+      holdLock(owner, `SELECT id FROM kernel_probe.counters WHERE warehouse_id = $1 AND name = 'p1' FOR UPDATE`, [fixtures.warehouseId]);
+    const wantWarehouse = (other: Awaited<ReturnType<typeof holdProbe>>) =>
+      other.query('SELECT id FROM wms.warehouses WHERE id = $1 FOR UPDATE', [fixtures.warehouseId]);
+
+    it('maps a deadlock to a retryable 503 that records nothing; the same key then executes once', async () => {
       await command(tokens.worker, 'increment', 'p1', { by: 3 }, randomUUID());
       const key = randomUUID();
-      // A transaction taking the locks in the opposite order: probe row first, then the warehouse.
-      const rogue = await holdLock(
-        owner,
-        `SELECT id FROM kernel_probe.counters WHERE warehouse_id = $1 AND name = 'p1' FOR UPDATE`,
-        [fixtures.warehouseId],
-      );
+      const rowLockErrors: unknown[] = (hooks.rowLockErrors = []);
+      const reached = Promise.withResolvers<void>();
+      const proceed = Promise.withResolvers<void>();
+      hooks.beforeRowLock = async () => {
+        reached.resolve();
+        await proceed.promise;
+      };
+      const other = await holdProbe();
       let res: Response;
       try {
         const pending = track(command(tokens.worker, 'decrement', 'p1', { by: 1 }, key));
-        // The command holds the warehouse and waits for the probe row, so it waits first and its
-        // deadlock check (after deadlock_timeout) finds the cycle: it is the transaction aborted.
-        await lockWaiters(observer, 1, [pending]);
-        const rogueWait = rogue.query('SELECT id FROM wms.warehouses WHERE id = $1 FOR UPDATE', [fixtures.warehouseId]);
+        await Promise.race([reached.promise, pending.promise]);
+        const otherWait = track(wantWarehouse(other));
+        await deadlockCheckPassed(observer, [pending, otherWait]);
+        // The command now closes the cycle, and only its own check is still to come.
+        proceed.resolve();
         res = await pending.promise;
-        await rogueWait;
+        await otherWait.promise;
       } finally {
-        await release(rogue, 'rollback');
+        proceed.resolve();
+        await release(other, 'rollback');
       }
+      hooks.beforeRowLock = undefined;
+      expect(rowLockErrors).toEqual(['40P01']);
       expect(res.status).toBe(503);
-      expect(errorOf(res).code).toBe('SERVICE_UNAVAILABLE');
+      expect(errorOf(res)).toEqual({
+        code: 'SERVICE_UNAVAILABLE',
+        message: 'The warehouse is busy. Retry the same request with the same Idempotency-Key.',
+      });
       expect(await probe('p1')).toMatchObject({ value: 3 });
       expect(await history()).toEqual({ operations: 1, audit: 1 });
 
       const retried = await command(tokens.worker, 'decrement', 'p1', { by: 1 }, key);
       expect(body(retried)).toMatchObject({ replayed: false, result: { value: 2 } });
+      const replayed = await command(tokens.worker, 'decrement', 'p1', { by: 1 }, key);
+      expect(body(replayed)).toMatchObject({ replayed: true, result: { value: 2 } });
+      expect(await probe('p1')).toMatchObject({ value: 2 });
+      expect(await history()).toEqual({ operations: 2, audit: 2 });
+    });
+
+    it('completes the command once when PostgreSQL aborts the other transaction of a deadlock', async () => {
+      await command(tokens.worker, 'increment', 'p1', { by: 3 }, randomUUID());
+      const key = randomUUID();
+      const rowLockErrors: unknown[] = (hooks.rowLockErrors = []);
+      const other = await holdProbe();
+      let res: Response;
+      try {
+        const pending = track(command(tokens.worker, 'decrement', 'p1', { by: 1 }, key));
+        await deadlockCheckPassed(observer, [pending]);
+        expect(await sqlState(wantWarehouse(other))).toBe('40P01');
+        res = await pending.promise;
+      } finally {
+        await release(other, 'rollback');
+      }
+      expect(rowLockErrors).toEqual([]);
+      expect(res.status).toBe(200);
+      expect(body(res)).toMatchObject({ replayed: false, result: { value: 2 } });
+      const replayed = await command(tokens.worker, 'decrement', 'p1', { by: 1 }, key);
+      expect(body(replayed)).toMatchObject({ replayed: true, result: { value: 2 } });
+      expect(await probe('p1')).toMatchObject({ value: 2 });
+      expect(await history()).toEqual({ operations: 2, audit: 2 });
     });
   });
 
