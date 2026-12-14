@@ -1,4 +1,4 @@
-import type { Location, Order, StockCondition } from '@wms/contracts';
+import type { Order, StockCondition } from '@wms/contracts';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Checkbox, Field } from '@/components/field';
 import { Disclosure, Panel } from '@/components/page';
@@ -6,8 +6,9 @@ import { advanceOnEnter, ScanField } from '@/components/scan-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { CONDITION_LABELS, humanize } from '@/lib/labels';
+import { CONDITION_LABELS } from '@/lib/labels';
 import type { OutboundDetail } from '../orders/data';
+import { LocationSelect } from '../setup/LocationSelect';
 import { AssigneeSelect } from '../tasks/AssigneeSelect';
 import { ContentsFields, contentsBody, type ContentScans } from './contents';
 import { taskTypeLabel } from './FulfilmentPanel';
@@ -35,11 +36,11 @@ export function CancelOrder({ order, command }: { order: Order; command: OrderCo
 }
 
 /** Controlled ways out when physical work and records need to be brought back together. */
-export function RecoveryTools({ warehouseId, order, outbound, locations, command }: { warehouseId: string; order: Order; outbound: OutboundDetail; locations: Location[]; command: OrderCommand }) {
+export function RecoveryTools({ warehouseId, order, outbound, command }: { warehouseId: string; order: Order; outbound: OutboundDetail; command: OrderCommand }) {
   return (
     <Panel title="Recovery" description="Only for goods and work that were physically verified. Record a physical loss under Adjustments first.">
       <div className="space-y-3">
-        <RecoveryTask warehouseId={warehouseId} outbound={outbound} locations={locations} command={command} />
+        <RecoveryTask warehouseId={warehouseId} outbound={outbound} command={command} />
         <ReconcileTask outbound={outbound} command={command} />
         {order.lifecycle === 'CANCELLING' ? <ActualDeparture outbound={outbound} command={command} /> : null}
       </div>
@@ -50,7 +51,7 @@ export function RecoveryTools({ warehouseId, order, outbound, locations, command
 const PURPOSES = { CANCEL: 'Cancellation return', REPLACE: 'Recover before replacement', REPACK: 'Return custody to packing' } as const;
 const DIRECTED_CONDITIONS: StockCondition[] = ['ACCEPTED', 'RESTRICTED', 'DAMAGED', 'REJECTED'];
 
-function RecoveryTask({ warehouseId, outbound, locations, command }: { warehouseId: string; outbound: OutboundDetail; locations: Location[]; command: OrderCommand }) {
+function RecoveryTask({ warehouseId, outbound, command }: { warehouseId: string; outbound: OutboundDetail; command: OrderCommand }) {
   const [balance, setBalance] = useState('');
   const [quantity, setQuantity] = useState('');
   const [destination, setDestination] = useState('');
@@ -79,16 +80,7 @@ function RecoveryTask({ warehouseId, outbound, locations, command }: { warehouse
           <Field id="recovery-quantity" label="Recovery quantity">
             <Input id="recovery-quantity" type="number" min="1" value={quantity} onChange={(event) => setQuantity(event.target.value)} required />
           </Field>
-          <Field id="recovery-destination" label="Recovery destination">
-            <Select id="recovery-destination" value={destination} onChange={(event) => setDestination(event.target.value)} required>
-              <option value="">Choose destination</option>
-              {locations.map((location) => (
-                <option key={location.id} value={location.id}>
-                  {location.code} · {humanize(location.type)}
-                </option>
-              ))}
-            </Select>
-          </Field>
+          <LocationSelect id="recovery-destination" label="Recovery destination" warehouseId={warehouseId} placeholder="Choose destination" required value={destination} onChange={setDestination} />
           <Field id="recovery-purpose" label="Recovery purpose">
             <Select id="recovery-purpose" value={purpose} onChange={(event) => setPurpose(event.target.value)}>
               {Object.entries(PURPOSES).map(([value, label]) => (

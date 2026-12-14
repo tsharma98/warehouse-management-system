@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { useCommand } from '@/lib/command';
 import { fieldErrors, wholeNumber } from '@/lib/form-values';
+import { useInventorySummary } from '../inventory/data';
 import { useLocations, useSkus, warehouseKey, warehousePath } from '../setup/data';
 import { AssigneeSelect } from '../tasks/AssigneeSelect';
 
@@ -26,7 +27,10 @@ export function InboundOrderCreatePage({ warehouseId }: { warehouseId: string })
   const docks = useLocations(warehouseId, { type: 'RECEIVING', active: true, limit: 200, offset: 0 });
   const skus = useSkus(warehouseId, { active: true, limit: 200, offset: 0 });
   const [code, setCode] = useState('');
-  const [expectedDate, setExpectedDate] = useState(() => new Date().toISOString().slice(0, 10));
+  // Today in the warehouse, from the server: not this device's date, and not UTC. Null: not chosen yet.
+  const businessDate = useInventorySummary(warehouseId);
+  const [chosenDate, setChosenDate] = useState<string | null>(null);
+  const expectedDate = chosenDate ?? businessDate.data?.businessDate ?? '';
   const [dock, setDock] = useState('');
   const [assignee, setAssignee] = useState('');
   const [lines, setLines] = useState<LineDraft[]>([{ skuId: '', quantity: '' }]);
@@ -66,8 +70,8 @@ export function InboundOrderCreatePage({ warehouseId }: { warehouseId: string })
           <Field id="inbound-code" label="Reference code" hint="Supplier delivery or ASN number, e.g. PO-1001" error={errors.code}>
             <Input id="inbound-code" value={code} onChange={(e) => setCode(e.target.value)} />
           </Field>
-          <Field id="inbound-date" label="Expected date" error={errors.expectedDate}>
-            <Input id="inbound-date" type="date" value={expectedDate} onChange={(e) => setExpectedDate(e.target.value)} />
+          <Field id="inbound-date" label="Expected date" hint={businessDate.data ? `Today in the warehouse: ${businessDate.data.businessDate}` : businessDate.isError ? 'The date of the warehouse could not be read. Enter the date yourself.' : undefined} error={errors.expectedDate}>
+            <Input id="inbound-date" type="date" value={expectedDate} onChange={(e) => setChosenDate(e.target.value)} />
           </Field>
           <Field id="inbound-dock" label="Receiving location" error={errors.receivingLocationId}>
             <Select id="inbound-dock" value={dock} onChange={(e) => setDock(e.target.value)}>

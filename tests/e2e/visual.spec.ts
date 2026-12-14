@@ -158,9 +158,10 @@ test('the control tower names a stopped task once and never calls an unread sour
   await page.goto('/manager');
   const list = page.getByRole('list', { name: 'Needs attention' });
   await expect(list.getByRole('listitem').first()).toBeVisible();
-  const all = page.getByRole('button', { name: /^Show all/ });
-  if (await all.count()) await all.click();
-  await expect(list.getByRole('listitem').filter({ hasText: f.run })).toHaveCount(1);
+  // Several of a kind are one line; opened, it names every one of them.
+  const closed = list.getByRole('button', { name: /^Show all/ });
+  while ((await closed.count()) > 0) await closed.first().click();
+  await expect(list.getByRole('link').filter({ hasText: f.sku.code })).toHaveCount(1);
 
   await page.route('**/exceptions?*', (route) => route.abort('failed'));
   await page.reload();
@@ -310,3 +311,142 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 640 }
     await context.close();
   });
 }
+
+/** The warehouse's own date is what the server says, whatever this device's clock and time zone are. */
+for (const timezoneId of ['Asia/Kolkata', 'UTC', 'America/Los_Angeles']) {
+  test(`a new delivery proposes the warehouse date on a device in ${timezoneId}`, async ({ browser }) => {
+    const context = await browser.newContext({ baseURL: e2eOrigin(), timezoneId });
+    const page = await context.newPage();
+    const f = await fixture(page);
+    const summaryUrl = `${f.base}/inventory/summary`;
+    const summary = inventorySummarySchema.parse(await read(page, summaryUrl));
+    const date = page.getByLabel('Expected date');
+    await page.goto('/manager/inbound/new');
+    await expect(date).toHaveValue(summary.businessDate);
+
+    // 03:11 on 15 December in India. The date was the 14th in UTC and in Los Angeles.
+    let businessDate = '2026-12-15';
+    await page.route(`**${summaryUrl}`, (route) => route.fulfill({ json: { ...summary, businessDate } }));
+    await page.clock.setFixedTime(new Date('2026-12-14T21:41:00Z'));
+    await page.reload();
+    await expect(date).toHaveValue('2026-12-15');
+    await expect(page.getByText('Today in the warehouse: 2026-12-15')).toBeVisible();
+    // Midnight passes while the form is open: the proposal follows, a date that was chosen does not.
+    businessDate = '2026-12-16';
+    await page.reload();
+    await expect(date).toHaveValue('2026-12-16');
+    await date.fill('2026-12-24');
+    await expect(page.getByText('Today in the warehouse: 2026-12-16')).toBeVisible();
+    await expect(date).toHaveValue('2026-12-24');
+    await context.close();
+  });
+}
+
+test('a new delivery proposes no date when the warehouse date could not be read', async ({ page }) => {
+  await fixture(page);
+  await page.route('**/inventory/summary', (route) => route.fulfill({ status: 400, json: { error: { code: 'VALIDATION', message: 'No.', requestId: 'test' } } }));
+  await page.goto('/manager/inbound/new');
+  await expect(page.getByText('The date of the warehouse could not be read. Enter the date yourself.')).toBeVisible();
+  await expect(page.getByLabel('Expected date')).toHaveValue('');
+});
+
+/** A delivery of 10: 4 accepted at the dock, 1 in storage, 5 picked for an order. */
+async function partlyPicked(page: Page, f: Fixture) {
+  const assigneeUserId = f.userId;
+  const work = async (id: string, body: object) => {
+    await command(page, `${f.base}/tasks/${id}/start`, {});
+    return command(page, `${f.base}/tasks/${id}/confirm`, body);
+  };
+  const delivery = (await command(page, `${f.base}/inbound-orders`, { code: `IN${f.run}`, expectedDate: '2026-12-20', receivingLocationId: f.dock.id, receiptAssigneeUserId: assigneeUserId, lines: [{ skuId: f.sku.id, expectedQuantity: 10 }] })) as { id: string };
+  const { lines } = (await read(page, `${f.base}/inbound-orders/${delivery.id}`)) as { lines: { receiptTaskId: string }[] };
+  const { lotId } = (await work(lines[0]!.receiptTaskId, { type: 'RECEIPT', quantity: 10, locationScan: f.dock.code, skuScan: f.sku.code, batchCode: null, expiryDate: null })) as { lotId: string };
+  const atDock = async (condition: string) => balanceListSchema.parse(await read(page, `${f.base}/inventory/balances?lotId=${lotId}`)).items.find((balance) => balance.condition === condition)!.id;
+  const qc = (await command(page, `${f.base}/inbound/qc-tasks`, { sourceBalanceId: await atDock('PENDING_QC'), quantity: 10, assigneeUserId })) as { id: string };
+  await work(qc.id, { type: 'QC', accepted: 10, held: 0, rejected: 0, locationScan: f.dock.code, skuScan: f.sku.code, batchScan: null });
+  const put = (await command(page, `${f.base}/inbound/putaway-tasks`, { sourceBalanceId: await atDock('ACCEPTED'), quantity: 6, destinationLocationId: f.store.id, assigneeUserId })) as { id: string };
+  await work(put.id, { type: 'PUTAWAY', quantity: 6, sourceLocationScan: f.dock.code, destinationLocationScan: f.store.code, skuScan: f.sku.code, batchScan: null });
+  const { pick } = await released(page, f, 5, assigneeUserId);
+  await work(pick.id, { type: 'PICK', quantity: 5, sourceLocationScan: f.store.code, destinationLocationScan: f.pack.code, skuScan: f.sku.code, batchScan: null });
+  return delivery.id;
+}
+
+test('a delivery shows goods picked for an order as picked, and offers putaway only for the rest', async ({ page }) => {
+  const f = await fixture(page);
+  await page.goto(`/manager/inbound/${await partlyPicked(page, f)}`);
+  const states = page.getByRole('region', { name: 'Received units by state' });
+  for (const [label, count] of [['Accepted, outside storage', 4], ['In storage', 1], ['Picked for an order', 5]] as const) await expect(states.getByRole('listitem').filter({ hasText: label })).toContainText(String(count));
+  const goods = page.getByRole('table', { name: 'Received goods' });
+  const picked = goods.getByRole('row').filter({ hasText: f.pack.code });
+  await expect(picked).toContainText('Picked for an order');
+  await expect(picked.getByRole('button')).toHaveCount(0);
+  await expect(goods.getByRole('row').filter({ hasText: f.dock.code }).getByRole('button', { name: 'Put away…' })).toBeVisible();
+
+  // Without the stock record nobody knows which of them are picked: nothing is claimed or offered.
+  await page.route('**/inventory/balances?*', (route) => route.fulfill({ status: 400, json: { error: { code: 'VALIDATION', message: 'No.', requestId: 'test' } } }));
+  await page.reload();
+  await expect(page.getByText(/It is not known which goods outside storage are already picked/)).toBeVisible();
+  await expect(states.getByRole('listitem').filter({ hasText: 'Outside storage, state not known' })).toContainText('9');
+  await expect(goods.getByRole('button', { name: 'Put away…' })).toHaveCount(0);
+  await page.unroute('**/inventory/balances?*');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(goods.getByRole('button', { name: 'Put away…' })).toHaveCount(1);
+});
+
+// Last: it leaves more than 200 locations behind.
+test('a warehouse with more than 200 locations: every place can be chosen, and the control tower stays short', async ({ page }) => {
+  test.slow();
+  const f = await fixture(page);
+  const places: { id: string; code: string }[] = [];
+  for (let index = 1; index <= 205; index += 1)
+    places.push((await command(page, `${f.base}/locations`, { zoneId: f.zone.id, code: `A${f.run}${String(index).padStart(3, '0')}`, type: 'STORAGE', blocked: false, capabilities: [], unitCapacity: 1, maxWeightG: null, spatial: spatial('B', null) })) as { id: string; code: string });
+  for (const place of places) await f.gain(place, 1);
+  // The server lists by code: these come after the first page.
+  const late = async (prefix: string, type: string) =>
+    (await command(page, `${f.base}/locations`, { zoneId: f.zone.id, code: `ZZ${prefix}${f.run}`, type, blocked: false, capabilities: [], unitCapacity: 1000, maxWeightG: null, spatial: spatial(null, null) })) as { id: string; code: string };
+  const packing = await late('P', 'PACKING');
+  const staging = await late('S', 'STAGING');
+  const storage = await late('T', 'STORAGE');
+  await f.gain(storage, 7);
+  const firstPage = locationListSchema.parse(await read(page, `${f.base}/locations?active=true&limit=200`));
+  expect(firstPage.page.total).toBeGreaterThan(200);
+  for (const place of [packing, staging, storage]) expect(firstPage.items.map((item) => item.id)).not.toContain(place.id);
+
+  const created = orderSchema.parse(await command(page, `${f.base}/orders`, { code: `O${f.run}`, lines: [{ skuId: f.sku.id, quantity: 2 }] }));
+  await command(page, `${f.base}/orders/${created.id}/reserve`, { expectedVersion: created.version });
+  await page.goto(`/manager/orders/${created.id}`);
+  await page.getByLabel('Packing location').selectOption(packing.code);
+  await page.getByRole('button', { name: 'Release order', exact: true }).click();
+  await expect(page.getByTestId('order-status')).toHaveText('Released');
+  await expect(page.getByRole('region', { name: 'Package' })).toContainText(packing.code);
+  await page.getByLabel('Staging location').selectOption(staging.code);
+  await expect(page.getByRole('button', { name: 'Create staging tasks' })).toBeEnabled();
+  await page.getByText('Direct verified physical recovery').click();
+  await page.getByLabel('Recovery destination').selectOption(`${storage.code} · Storage`);
+
+  const stock = balanceListSchema.parse(await read(page, `${f.base}/inventory/balances?locationId=${storage.id}`)).items[0]!;
+  await page.goto('/manager/adjustments');
+  await page.getByRole('button', { name: 'New adjustment' }).click();
+  await page.getByLabel('Verified balance').selectOption(stock.id);
+  await page.getByLabel('Adjustment quantity').fill('3');
+  await page.getByLabel('Adjustment reason').fill('Verified count');
+  await page.getByRole('button', { name: 'Record adjustment' }).click();
+  await expect(page.getByRole('status').filter({ hasText: /^Adjustment recorded\.$/ })).toBeVisible();
+  expect(balanceListSchema.parse(await read(page, `${f.base}/inventory/balances?locationId=${storage.id}`)).items[0]!.quantity).toBe(4);
+
+  // 205 full places: one line in the list that opens to all, one card for the zone, and the way to the plan.
+  await page.goto('/manager');
+  const near = page.getByRole('listitem').filter({ hasText: 'places at 85 to 100% of a limit' });
+  await near.getByRole('button', { name: /^Show all/ }).click();
+  await expect(page.getByRole('list', { name: 'places at 85 to 100% of a limit' }).getByRole('link').filter({ hasText: f.run })).toHaveCount(205);
+  await near.getByRole('button', { name: /^Hide/ }).click();
+  await expect(page.locator('[data-tile]')).toHaveCount(0);
+  const zones = page.getByRole('list', { name: 'Zones' });
+  expect(await zones.locator('> li').count()).toBeLessThanOrEqual(12);
+  const more = page.getByRole('button', { name: /^Show \d+ more zones?$/ });
+  if (await more.count()) await more.click();
+  const locations = locationListSchema.parse(await read(page, `${f.base}/locations?zoneId=${f.zone.id}&limit=200`));
+  const card = zones.locator('> li').filter({ hasText: `Visual ${f.run}` });
+  await expect(card).toContainText(`${locations.page.total} locations`);
+  await card.getByRole('link', { name: `Visual ${f.run}` }).click();
+  await expect(page).toHaveURL(new RegExp(`floor-plan\\?zone=${f.zone.code}`));
+});

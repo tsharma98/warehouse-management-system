@@ -1,9 +1,8 @@
 import { Link } from 'react-router';
 import { share } from '@/components/meter';
 import { Badge, CodeLink, ErrorMessage, Loading, Panel, textLink } from '@/components/page';
-import { useAllLocations } from '../floor-plan/data';
 import { loadStep, loadText, units } from '../floor-plan/load';
-import { useZones } from '../setup/data';
+import { useAllLocations, useZones } from '../setup/data';
 
 /** Where the identified stock is, by zone, and which places have no room left. */
 export function ZoneDistribution({ warehouseId }: { warehouseId: string }) {

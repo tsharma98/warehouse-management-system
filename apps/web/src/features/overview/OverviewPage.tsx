@@ -7,11 +7,11 @@ import { Badge, CodeLink, ErrorMessage, Loading, Notice, PageHeader, Panel, Pers
 import { Stat, StatGrid } from '@/components/stat';
 import { ORDER_LABELS } from '@/lib/labels';
 import { useActiveTasks, useOpenExceptions } from '../floor-plan/data';
-import { FloorPlan } from '../floor-plan/FloorPlan';
+import { ZoneSummary } from '../floor-plan/ZoneSummary';
 import { isOverdue, useInboundOrders } from '../inbound/data';
 import { stockTotals, useInventorySummary } from '../inventory/data';
 import { StockBreakdown } from '../inventory/StockBreakdown';
-import { ORDER_STAGES, useOrderCounts, useOrders, type OrderCounts } from '../orders/data';
+import { ORDER_STAGES, useOrderCounts, useWaitingOrders, type OrderCounts } from '../orders/data';
 import { useOverviewPlanning } from '../planning/data';
 import { WorkHours } from '../planning/WorkHours';
 import { TASK_TYPE_LABELS } from '../tasks/data';
@@ -27,8 +27,7 @@ export function OverviewPage({ warehouseId, warehouse }: { warehouseId: string; 
   const exceptions = useOpenExceptions(warehouseId);
   const active = useActiveTasks(warehouseId);
   const orders = useOrderCounts(warehouseId);
-  const held = useOrders(warehouseId, { held: true, limit: ATTENTION_ORDERS, offset: 0 });
-  const cancelling = useOrders(warehouseId, { lifecycle: 'CANCELLING', limit: ATTENTION_ORDERS, offset: 0 });
+  const waitingOrders = useWaitingOrders(warehouseId);
   const inbound = useInboundOrders(warehouseId, { state: 'OPEN', limit: 100, offset: 0 });
   const stock = useInventorySummary(warehouseId);
   const planning = useOverviewPlanning(warehouseId);
@@ -41,11 +40,11 @@ export function OverviewPage({ warehouseId, warehouse }: { warehouseId: string; 
   const attention = buildAttention({
     tasks: active.data?.items,
     exceptions: exceptions.data?.items,
-    orders: held.data && cancelling.data ? [...held.data.items, ...cancelling.data.items] : undefined,
+    orders: waitingOrders.data?.items,
     planning: planning.data,
   });
-  const reading = [active, exceptions, held, cancelling, planning].some((query) => query.isPending);
-  const moreOrders = Math.max(0, (held.data?.page.total ?? 0) - ATTENTION_ORDERS);
+  const reading = [active, exceptions, waitingOrders, planning].some((query) => query.isPending);
+  const partial = ([['tasks', active], ['exceptions', exceptions], ['orders', waitingOrders]] as const).flatMap(([name, query]) => (query.data?.complete === false ? [name] : []));
 
   return (
     <div className="space-y-4">
@@ -60,25 +59,18 @@ export function OverviewPage({ warehouseId, warehouse }: { warehouseId: string; 
 
       {/* On a narrow screen the list comes first: what to do matters more than where. */}
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_21rem]">
-        <Panel title="Needs attention" description="Blocked work first, then limits, expiry and the forecast" className="xl:order-last">
-          <AttentionList items={attention.items} missing={attention.missing} loading={reading} timezone={warehouse?.timezone} />
-          {moreOrders > 0 ? (
-            <p className="pt-2 text-sm">
-              <Link className={textLink} to="/manager/orders?held=true">
-                {moreOrders} more orders on hold
-              </Link>
-            </p>
-          ) : null}
+        <Panel title="Needs attention" description="Stopped work, places above a limit and expired goods first; then warnings and the forecast" className="xl:order-last">
+          <AttentionList entries={attention.entries} missing={attention.missing} loading={reading} partial={partial} timezone={warehouse?.timezone} />
         </Panel>
         <Panel
-          title="Floor plan"
+          title="Warehouse by zone"
           actions={
             <Link className={`${textLink} text-sm`} to="/manager/floor-plan">
               Open floor plan
             </Link>
           }
         >
-          <FloorPlan compact warehouseId={warehouseId} timezone={warehouse?.timezone} />
+          <ZoneSummary warehouseId={warehouseId} />
         </Panel>
       </div>
 
@@ -135,13 +127,14 @@ export function OverviewPage({ warehouseId, warehouse }: { warehouseId: string; 
   );
 }
 
-const ATTENTION_ORDERS = 50;
+/** Rows per panel; the rest is named and linked. */
+const ROWS = 5;
 
 /** Hours, people and shortage for the planning period. Without a forecast, one sentence says why. */
 function Outlook({ report }: { report: PlanningReport }) {
   const { workforce, history } = report;
-  const short = report.forecast.filter((row) => Number(row.shortage ?? 0) > 0);
-  const waitingForStock = report.forecast.filter((row) => Number(row.unbackedBacklog) > 0);
+  const short = report.forecast.filter((row) => Number(row.shortage ?? 0) > 0).sort((a, b) => Number(b.shortage) - Number(a.shortage));
+  const waitingForStock = report.forecast.filter((row) => Number(row.unbackedBacklog) > 0).sort((a, b) => Number(b.unbackedBacklog) - Number(a.unbackedBacklog));
   return (
     <div className="space-y-3 text-[0.8125rem]">
       <WorkHours operations={workforce.operations} />
@@ -156,21 +149,39 @@ function Outlook({ report }: { report: PlanningReport }) {
         </Notice>
       ) : short.length > 0 ? (
         <ul aria-label="Projected shortage">
-          {short.map((row) => (
+          {short.slice(0, ROWS).map((row) => (
             <li key={row.skuId}>
               <span className="font-mono">{row.skuCode}</span>: <span className="font-semibold tabular-nums">{row.shortage}</span> short
             </li>
           ))}
+          <More count={short.length - ROWS} what="short" to="/manager/planning" />
         </ul>
       ) : (
         <p>No projected shortage.</p>
       )}
-      {waitingForStock.map((row) => (
-        <p key={row.skuId}>
-          <span className="font-semibold tabular-nums">{row.unbackedBacklog}</span> units of <span className="font-mono">{row.skuCode}</span> ordered without reserved stock, {row.available} available.
-        </p>
-      ))}
+      {waitingForStock.length > 0 ? (
+        <ul aria-label="Ordered without reserved stock" className="space-y-1">
+          {waitingForStock.slice(0, ROWS).map((row) => (
+            <li key={row.skuId}>
+              <span className="font-semibold tabular-nums">{row.unbackedBacklog}</span> units of <span className="font-mono">{row.skuCode}</span> ordered without reserved stock, {row.available} available.
+            </li>
+          ))}
+          <More count={waitingForStock.length - ROWS} what="ordered without reserved stock" to="/manager/planning" />
+        </ul>
+      ) : null}
     </div>
+  );
+}
+
+/** Says how many products a short list leaves out, and where they are. */
+function More({ count, what, to }: { count: number; what: string; to: string }) {
+  if (count <= 0) return null;
+  return (
+    <li>
+      <Link className={textLink} to={to}>
+        {count} more {count === 1 ? 'product' : 'products'} {what}
+      </Link>
+    </li>
   );
 }
 
@@ -280,6 +291,7 @@ function Workload({ tasks }: { tasks: Task[] }) {
       <ul aria-label="Active tasks by person" className="divide-y border-t text-[0.8125rem]">
         {[...people.entries()]
           .sort(([, a], [, b]) => b.count - a.count)
+          .slice(0, ROWS)
           .map(([key, person]) => (
             <li key={key} className="flex items-center justify-between gap-3 py-1.5 last:pb-0">
               <Person name={person.name} />
@@ -290,6 +302,11 @@ function Workload({ tasks }: { tasks: Task[] }) {
             </li>
           ))}
       </ul>
+      {people.size > ROWS ? (
+        <Link className={`${textLink} text-sm`} to="/manager/tasks">
+          {people.size - ROWS} more {people.size - ROWS === 1 ? 'person' : 'people'} with tasks
+        </Link>
+      ) : null}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { closeInboundOrderSchema, createPutawayTaskSchema, createQcTaskSchema, removeStockSchema, type InboundOrderDetail, type InboundStock } from '@wms/contracts';
+import type { UseQueryResult } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { clearSettled, CommandDialog } from '@/components/command-dialog';
@@ -21,7 +22,8 @@ import { ExceptionCard, RemoveDialog } from '../tasks/ExceptionsPage';
 import { TaskActions } from '../tasks/TaskActions';
 import { TaskTable } from '../tasks/TaskTable';
 import { CustodyRecovery } from './CustodyRecovery';
-import { INBOUND_STATUS_LABELS, inboundStatusTone, isOverdue, useInboundOrder, usePutawayDestinations } from './data';
+import { INBOUND_STATUS_LABELS, inboundStatusTone, isOverdue, useInboundOrder, usePickedLookup, usePutawayDestinations } from './data';
+import { actionsFor, isPicked, type PickedLookup, type StockAction } from './received';
 import { UnexpectedGoodsForm } from './UnexpectedGoodsForm';
 import { WhereReceived } from './WhereReceived';
 import { useCustodyCommand, type CustodyCommand } from './useCustodyCommand';
@@ -35,6 +37,7 @@ export function InboundOrderPage({ warehouseId, userId, timezone }: { warehouseI
   const { orderId } = useParams();
   const order = useInboundOrder(warehouseId, orderId);
   const businessDate = useInventorySummary(warehouseId).data?.businessDate;
+  const picked = usePickedLookup(warehouseId, order.data?.stock ?? []);
   const [open, setOpen] = useState<'unexpected' | 'close' | null>(null);
   const command = useCustodyCommand(warehouseId, userId);
   if (open && command.unresolved) setOpen(null);
@@ -99,9 +102,9 @@ export function InboundOrderPage({ warehouseId, userId, timezone }: { warehouseI
         <Stat label="Outstanding" value={detail.remaining} tone={overdue ? 'warn' : 'neutral'} note={detail.closedShort ? `${detail.closedShort} closed short` : undefined} />
         <Stat label="Exceptions to resolve" value={openExceptions} tone={openExceptions ? 'warn' : 'neutral'} icon={openExceptions ? 'alert' : undefined} />
       </StatGrid>
-      <WhereReceived detail={detail} />
+      <WhereReceived detail={detail} picked={picked.data} />
       <Lines warehouseId={warehouseId} detail={detail} />
-      <Stock warehouseId={warehouseId} detail={detail} command={command} />
+      <Stock warehouseId={warehouseId} detail={detail} picked={picked} command={command} />
       {detail.exceptions.length > 0 ? (
         <section className="space-y-3" aria-label="Exceptions">
           <h2 className="text-sm font-semibold">Exceptions</h2>
@@ -225,25 +228,28 @@ function Lines({ warehouseId, detail }: { warehouseId: string; detail: InboundOr
   );
 }
 
-type StockAction = 'qc' | 'putaway' | 'remove';
-
-function actionsFor(stock: InboundStock): StockAction[] {
-  if (stock.quantity - stock.claimed <= 0) return [];
-  if (stock.condition === 'PENDING_QC' || stock.condition === 'QC_HOLD') return ['qc'];
-  if (stock.condition === 'ACCEPTED' && stock.locationType !== 'STORAGE') return ['putaway'];
-  if (stock.condition === 'REJECTED' || stock.condition === 'RESTRICTED') return ['remove'];
-  return [];
-}
-
 const ACTION_LABELS: Record<StockAction, string> = { qc: 'Inspect…', putaway: 'Put away…', remove: 'Remove…' };
 
-function Stock({ warehouseId, detail, command }: { warehouseId: string; detail: InboundOrderDetail; command: CustodyCommand }) {
+function Stock({ warehouseId, detail, picked, command }: { warehouseId: string; detail: InboundOrderDetail; picked: UseQueryResult<PickedLookup>; command: CustodyCommand }) {
   const [open, setOpen] = useState<{ stock: InboundStock; action: StockAction } | null>(null);
   if (open && command.unresolved) setOpen(null);
   const close = () => setOpen(null);
+  const unknown = detail.stock.some((stock) => isPicked(stock, picked.data) === null);
   const post = (path: string, label: string) => (body: unknown) => void command.send(`/inbound/${path}`, body, label).then((recorded) => recorded && close());
   return (
     <Panel title="Received goods" description="Where the received goods are now and what they need next. Restricted unexpected goods never become available; they leave by verified removal." flush>
+      {unknown && !picked.isFetching ? (
+        <div className="space-y-2 p-4">
+          <p className="text-sm">It is not known which goods outside storage are already picked for an order, so no putaway or removal is offered for them.</p>
+          {picked.isError ? (
+            <ErrorMessage error={picked.error} onRetry={() => void picked.refetch()} />
+          ) : (
+            <Button type="button" size="sm" variant="outline" onClick={() => void picked.refetch()}>
+              Read again
+            </Button>
+          )}
+        </div>
+      ) : null}
       <Table flush aria-label="Received goods">
         <THead>
           <TR>
@@ -271,12 +277,13 @@ function Stock({ warehouseId, detail, command }: { warehouseId: string; detail: 
               <TD>
                 <Badge tone={CONDITION_TONES[stock.condition]}>{CONDITION_LABELS[stock.condition]}</Badge>
                 {stock.unexpected ? <span className="mt-0.5 block text-xs text-amber-800">Unexpected goods</span> : null}
+                <PickedNote picked={isPicked(stock, picked.data)} reading={picked.isFetching} />
               </TD>
               <NumTD className="font-medium">{stock.quantity}</NumTD>
               <QtyTD value={stock.claimed} />
               <TD>
                 <div className="flex flex-wrap justify-end gap-2">
-                  {actionsFor(stock).map((action) => (
+                  {actionsFor(stock, picked.data).map((action) => (
                     <Button
                       key={action}
                       type="button"
@@ -315,6 +322,12 @@ function Stock({ warehouseId, detail, command }: { warehouseId: string; detail: 
       ) : null}
     </Panel>
   );
+}
+
+/** The stock record tells goods picked for an order from goods that still need a place. */
+function PickedNote({ picked, reading }: { picked: boolean | null; reading: boolean }) {
+  if (picked === false) return null;
+  return <span className="mt-0.5 block text-xs text-muted-foreground">{picked ? 'Picked for an order' : reading ? 'Checking for picks…' : 'Picked or not: not known'}</span>;
 }
 
 interface StockDialogProps {

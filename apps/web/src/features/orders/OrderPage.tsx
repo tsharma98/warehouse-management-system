@@ -10,7 +10,7 @@ import { ORDER_LABELS, ORDER_TONES, PACKAGE_LABELS } from '@/lib/labels';
 import { FulfilmentPanel } from '../outbound/FulfilmentPanel';
 import { CancelOrder, RecoveryTools } from '../outbound/RecoveryTools';
 import { REVALIDATE, useOrderCommand } from '../outbound/useOrderCommand';
-import { useLocations, warehouseKey } from '../setup/data';
+import { useLocationDetail, warehouseKey } from '../setup/data';
 import { EXCEPTION_TYPE_LABELS } from '../tasks/data';
 import { reachedStep, useOrder, useOutbound } from './data';
 import { CancellationSummary, OrderHistory, OrderProgress } from './OrderProgress';
@@ -26,10 +26,8 @@ export function OrderPage({ warehouseId, userId, timezone }: { warehouseId: stri
 
 function OrderView({ warehouseId, userId, timezone, order }: { warehouseId: string; userId: string; timezone?: string; order: Order }) {
   const outbound = useOutbound(warehouseId, order.id);
-  const locations = useLocations(warehouseId, { active: true, limit: 200, offset: 0 });
   const command = useOrderCommand(warehouseId, userId, order);
   const pack = outbound.data?.package;
-  const codeOf = (locationId: string | null | undefined) => locations.data?.items.find((location) => location.id === locationId)?.code;
   const step = reachedStep(order, pack?.status);
   const cancellable = !['CANCELLED', 'CANCELLING', 'DISPATCHED'].includes(order.lifecycle);
 
@@ -106,7 +104,7 @@ function OrderView({ warehouseId, userId, timezone, order }: { warehouseId: stri
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-5">
-          <FulfilmentPanel warehouseId={warehouseId} userId={userId} order={order} outbound={outbound} locations={locations.data?.items ?? []} command={command} />
+          <FulfilmentPanel warehouseId={warehouseId} userId={userId} order={order} outbound={outbound} command={command} />
           <Panel title="Lines" flush>
             <Table flush aria-label="Order lines">
               <THead>
@@ -139,7 +137,7 @@ function OrderView({ warehouseId, userId, timezone, order }: { warehouseId: stri
               </TBody>
             </Table>
           </Panel>
-          {['CANCELLING', 'RELEASED'].includes(order.lifecycle) && outbound.data ? <RecoveryTools warehouseId={warehouseId} order={order} outbound={outbound.data} locations={locations.data?.items ?? []} command={command} /> : null}
+          {['CANCELLING', 'RELEASED'].includes(order.lifecycle) && outbound.data ? <RecoveryTools warehouseId={warehouseId} order={order} outbound={outbound.data} command={command} /> : null}
           <Lineage order={order} />
         </div>
         <div className="min-w-0 space-y-5">
@@ -151,8 +149,8 @@ function OrderView({ warehouseId, userId, timezone, order }: { warehouseId: stri
                   ['Status', step === null && pack.status === 'REPACK_REQUIRED' ? 'Not to be packed' : (PACKAGE_LABELS[pack.status] ?? pack.status)],
                   ['Code', <span key="code" className="break-all font-mono text-xs">{pack.code}</span>],
                   ['Packed', pack.packSeq === 0 ? 'Not yet' : pack.packSeq === 1 ? 'Once' : `${pack.packSeq} times`],
-                  ['Packing at', codeOf(outbound.data?.packingLocationId) ?? '—'],
-                  ['Staging at', codeOf(pack.stagingLocationId) ?? '—'],
+                  ['Packing at', <LocationCode key="packing" warehouseId={warehouseId} locationId={outbound.data?.packingLocationId} />],
+                  ['Staging at', <LocationCode key="staging" warehouseId={warehouseId} locationId={pack.stagingLocationId} />],
                   pack.shipmentRef ? ['Shipment', <span key="ref" className="break-all font-mono text-xs">{pack.shipmentRef}</span>] : null,
                 ]}
               />
@@ -166,6 +164,13 @@ function OrderView({ warehouseId, userId, timezone, order }: { warehouseId: stri
       </div>
     </div>
   );
+}
+
+/** The code of one location, also when it is switched off by now. */
+function LocationCode({ warehouseId, locationId }: { warehouseId: string; locationId: string | null | undefined }) {
+  const location = useLocationDetail(warehouseId, locationId ?? undefined);
+  if (!locationId) return '—';
+  return location.data?.code ?? (location.isError ? 'Could not be read' : '…');
 }
 
 const exceptionText = (observed: Record<string, unknown> | null): string =>

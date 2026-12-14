@@ -9,6 +9,7 @@ import {
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { apiRequest } from '@/lib/api';
+import { readAll } from '@/lib/read-all';
 
 /** Every query of one warehouse lives under this key; commands refresh it after success. */
 export const warehouseKey = (warehouseId: string) => ['warehouses', warehouseId] as const;
@@ -45,6 +46,14 @@ export function useLocations(warehouseId: string, filters: LocationFilters) {
     queryKey: [...warehouseKey(warehouseId), 'locations', filters],
     queryFn: () => apiRequest(`${warehousePath(warehouseId)}/locations${queryString({ ...filters })}`, { schema: locationListSchema }),
     placeholderData: keepPreviousData,
+  });
+}
+
+/** Every matching location, for a list to choose from: a place past the first page is selectable too. */
+export function useAllLocations(warehouseId: string, filters: { type?: LocationType; active?: boolean } = {}) {
+  return useQuery({
+    queryKey: [...warehouseKey(warehouseId), 'locations', 'all', filters],
+    queryFn: () => readAll(`${warehousePath(warehouseId)}/locations${queryString({ ...filters })}`, locationListSchema),
   });
 }
 

@@ -1,4 +1,4 @@
-import { balanceListSchema, exceptionListSchema, locationListSchema, taskListSchema } from '@wms/contracts';
+import { balanceListSchema, exceptionListSchema, taskListSchema } from '@wms/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { readAll } from '@/lib/read-all';
 import { queryString, warehouseKey, warehousePath } from '../setup/data';
@@ -8,10 +8,6 @@ export const HELD_CONDITIONS = ['QC_HOLD', 'REJECTED', 'DAMAGED', 'RESTRICTED'] 
 
 // All under the warehouse key, so every recorded command refreshes the plan too.
 const key = (warehouseId: string, ...rest: unknown[]) => [...warehouseKey(warehouseId), 'floor-plan', ...rest];
-
-export function useAllLocations(warehouseId: string) {
-  return useQuery({ queryKey: key(warehouseId, 'locations'), queryFn: () => readAll(`${warehousePath(warehouseId)}/locations`, locationListSchema) });
-}
 
 export function useActiveTasks(warehouseId: string) {
   return useQuery({ queryKey: key(warehouseId, 'tasks'), queryFn: () => readAll(`${warehousePath(warehouseId)}/tasks?status=ACTIVE`, taskListSchema) });

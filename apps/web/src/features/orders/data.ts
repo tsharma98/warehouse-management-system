@@ -1,6 +1,7 @@
 import { orderListSchema, orderSchema, outboundDetailSchema, type Order } from '@wms/contracts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/api';
+import { readAll } from '@/lib/read-all';
 import { queryString, warehouseKey, warehousePath } from '../setup/data';
 
 export type OutboundDetail = ReturnType<typeof outboundDetailSchema.parse>;
@@ -50,6 +51,17 @@ export function useOrderCounts(warehouseId: string) {
       const stage = (index: number) => ({ total: active[index * 2]!, held: active[index * 2 + 1]! });
       const stages = { OPEN: stage(0), RESERVED: stage(1), RELEASED: stage(2), CANCELLING: stage(3), DISPATCHED: { total: dispatched, held: 0 } };
       return { held, active: ACTIVE_STAGES.reduce((sum, lifecycle) => sum + stages[lifecycle].total, 0), stages };
+    },
+  });
+}
+
+/** Every order on hold or being cancelled, each once. Read to the end, so none is left out unseen. */
+export function useWaitingOrders(warehouseId: string) {
+  return useQuery({
+    queryKey: [...warehouseKey(warehouseId), 'waiting-orders'],
+    queryFn: async () => {
+      const lists = await Promise.all(['held=true', 'lifecycle=CANCELLING'].map((filter) => readAll(`${warehousePath(warehouseId)}/orders?${filter}`, orderListSchema)));
+      return { items: [...new Map(lists.flatMap((list) => list.items).map((order) => [order.id, order])).values()], complete: lists.every((list) => list.complete) };
     },
   });
 }

@@ -1,4 +1,4 @@
-import { adjustmentHistorySchema, adjustmentResolvedSchema, balanceListSchema, locationListSchema, movementListSchema, type Balance, type Movement } from '@wms/contracts';
+import { adjustmentHistorySchema, adjustmentResolvedSchema, balanceListSchema, movementListSchema, type Balance, type Movement } from '@wms/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { CommandDialog } from '@/components/command-dialog';
@@ -10,11 +10,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { EmptyRow, NumTD, Table, TBody, TD, TH, THead, TR } from '@/components/ui/table';
-import { useSkus, warehouseKey, warehousePath } from '@/features/setup/data';
+import { useAllLocations, useSkus, warehouseKey, warehousePath } from '@/features/setup/data';
 import { formatDateTime } from '@/features/tasks/data';
 import { apiRequest } from '@/lib/api';
 import { useCommand } from '@/lib/command';
 import { CONDITION_LABELS } from '@/lib/labels';
+import { readAll, type FullList } from '@/lib/read-all';
 import { useAdjustmentCommand, type AdjustmentCommand } from './useAdjustmentCommand';
 
 /** Verified physical gains and losses, the reconciliations they require, and their history. */
@@ -163,11 +164,14 @@ function History({ warehouseId, timezone, items }: { warehouseId: string; timezo
   );
 }
 
+/** Names a list that is longer than the form can read; empty when everything is listed. */
+const partOf = (list: FullList<unknown> | undefined, what: string): string => (list && !list.complete ? `Only ${list.items.length} of ${list.total} ${what} are listed. ` : '');
+
 function AdjustmentDialog({ warehouseId, command, onClose, onRecorded }: { warehouseId: string; command: AdjustmentCommand; onClose: () => void; onRecorded: (frozen: boolean) => void }) {
   const base = warehousePath(warehouseId);
   const key = warehouseKey(warehouseId);
-  const balances = useQuery({ queryKey: [...key, 'adjustment-balances'], queryFn: () => apiRequest(`${base}/inventory/balances?limit=200`, { schema: balanceListSchema }) });
-  const locations = useQuery({ queryKey: [...key, 'adjustment-locations'], queryFn: () => apiRequest(`${base}/locations?limit=200`, { schema: locationListSchema }) });
+  const balances = useQuery({ queryKey: [...key, 'adjustment-balances'], queryFn: () => readAll(`${base}/inventory/balances`, balanceListSchema) });
+  const locations = useAllLocations(warehouseId);
   const skus = useSkus(warehouseId, { active: true, limit: 200, offset: 0 });
   const [direction, setDirection] = useState<'LOSS' | 'GAIN'>('LOSS');
   /** The balance as it was when the manager chose it: a later change must be refused, not adopted. */
@@ -205,7 +209,7 @@ function AdjustmentDialog({ warehouseId, command, onClose, onRecorded }: { wareh
       </Field>
       {direction === 'LOSS' ? (
         <div className="space-y-2">
-          <Field id="adjustment-balance" label="Verified balance" hint="Keeps the version you chose. If the stock changes meanwhile, the adjustment is refused: reload, verify and choose again.">
+          <Field id="adjustment-balance" label="Verified balance" hint={`${partOf(balances.data, 'balances')}Keeps the version you chose. If the stock changes meanwhile, the adjustment is refused: reload, verify and choose again.`}>
             <Select id="adjustment-balance" required value={baseline?.id ?? ''} onChange={(event) => setBaseline(balances.data?.items.find((item) => item.id === event.target.value) ?? null)}>
               <option value="">Choose verified balance</option>
               {balances.data?.items.map((item) => (
@@ -240,7 +244,7 @@ function AdjustmentDialog({ warehouseId, command, onClose, onRecorded }: { wareh
               ))}
             </Select>
           </Field>
-          <Field id="adjustment-location" label="Actual location">
+          <Field id="adjustment-location" label="Actual location" hint={partOf(locations.data, 'locations') || undefined}>
             <Select id="adjustment-location" required value={locationId} onChange={(event) => setLocationId(event.target.value)}>
               <option value="">Choose location</option>
               {locations.data?.items.map((location) => (

@@ -5,6 +5,11 @@ describe('localDate', () => {
   it.each([
     ['2026-12-15T18:29:59.999Z', 'Asia/Kolkata', '2026-12-15'],
     ['2026-12-15T18:30:00.000Z', 'Asia/Kolkata', '2026-12-16'],
+    // 00:00 to 05:30 in India: a new day there while UTC still has the day before.
+    ['2026-12-15T21:41:00.000Z', 'Asia/Kolkata', '2026-12-16'],
+    ['2026-12-15T23:59:59.999Z', 'Asia/Kolkata', '2026-12-16'],
+    ['2026-12-16T00:00:00.000Z', 'Asia/Kolkata', '2026-12-16'],
+    ['2026-12-31T18:30:00.000Z', 'Asia/Kolkata', '2027-01-01'],
     ['2026-12-15T23:59:59.999Z', 'UTC', '2026-12-15'],
     ['2026-12-16T00:00:00.000Z', 'UTC', '2026-12-16'],
     // New York is UTC-4 in summer and UTC-5 in winter.

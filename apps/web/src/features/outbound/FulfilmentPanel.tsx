@@ -1,4 +1,4 @@
-import type { Location, OperationOutcome, Order } from '@wms/contracts';
+import type { OperationOutcome, Order } from '@wms/contracts';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -6,10 +6,10 @@ import { Field } from '@/components/field';
 import { Badge, Code, ErrorMessage, Loading, Notice, Panel, Person, textLink } from '@/components/page';
 import { PendingBanner } from '@/components/pending-banner';
 import { Button } from '@/components/ui/button';
-import { Select } from '@/components/ui/select';
 import { EmptyRow, NumTD, Table, TBody, TD, TH, THead, TR } from '@/components/ui/table';
 import { CONDITION_LABELS } from '@/lib/labels';
 import { reachedStep, type OutboundDetail } from '../orders/data';
+import { LocationSelect } from '../setup/LocationSelect';
 import { AssigneeSelect } from '../tasks/AssigneeSelect';
 import { taskStatusTone, TASK_STATUS_LABELS, TASK_TYPE_LABELS, useTasks } from '../tasks/data';
 import { REVALIDATE, type OrderCommand } from './useOrderCommand';
@@ -18,7 +18,7 @@ export const taskTypeLabel = (type: string): string => (TASK_TYPE_LABELS as Reco
 const taskStatusLabel = (status: string): string => (TASK_STATUS_LABELS as Record<string, string>)[status] ?? status;
 
 /** Release and the physical steps after it: who works on what, and what comes next. */
-export function FulfilmentPanel({ warehouseId, userId, order, outbound, locations, command }: { warehouseId: string; userId: string; order: Order; outbound: UseQueryResult<OutboundDetail>; locations: Location[]; command: OrderCommand }) {
+export function FulfilmentPanel({ warehouseId, userId, order, outbound, command }: { warehouseId: string; userId: string; order: Order; outbound: UseQueryResult<OutboundDetail>; command: OrderCommand }) {
   // The outbound detail has no assignee per task, so it is looked up among the open tasks.
   const active = useTasks(warehouseId, { status: 'ACTIVE', limit: 200, offset: 0 });
   const assigneeOf = new Map(active.data?.items.map((task) => [task.id, task.assignee] as const));
@@ -52,7 +52,9 @@ export function FulfilmentPanel({ warehouseId, userId, order, outbound, location
 
         {order.lifecycle === 'RESERVED' ? (
           <Step title="Release to the floor" note="Creates the pick tasks for the reserved stock. The order can no longer be edited." next>
-            <LocationSelect id="packing-location" label="Packing location" type="PACKING" placeholder="Choose packing" locations={locations} value={packing} onChange={setPacking} />
+            <div className="w-48">
+              <LocationSelect id="packing-location" label="Packing location" warehouseId={warehouseId} type="PACKING" placeholder="Choose packing" value={packing} onChange={setPacking} />
+            </div>
             <Button disabled={command.locked || !packing} onClick={() => void command.send('/release', { expectedVersion: order.version, packingLocationId: packing, assigneeUserId: assignee || null }, 'Release order')}>
               Release order
             </Button>
@@ -67,7 +69,9 @@ export function FulfilmentPanel({ warehouseId, userId, order, outbound, location
               </Button>
             </Step>
             <Step title="Stage" note="After packing: move the package to a staging location." next={next === 'STAGE'}>
-              <LocationSelect id="staging-location" label="Staging location" type="STAGING" placeholder="Choose staging" locations={locations} value={staging} onChange={setStaging} />
+              <div className="w-48">
+                <LocationSelect id="staging-location" label="Staging location" warehouseId={warehouseId} type="STAGING" placeholder="Choose staging" value={staging} onChange={setStaging} />
+              </div>
               <Button variant={next === 'STAGE' ? 'default' : 'outline'} disabled={command.locked || !staging} onClick={() => void command.send('/outbound-tasks', { type: 'STAGE', destinationLocationId: staging, assigneeUserId: assignee || null }, 'Create staging tasks')}>
                 Create staging tasks
               </Button>
@@ -201,25 +205,6 @@ function Step({ title, note, next = false, children }: { title: string; note: st
         <p className="text-[0.8125rem] text-muted-foreground">{note}</p>
       </div>
       <div className="flex flex-wrap items-end gap-2">{children}</div>
-    </div>
-  );
-}
-
-function LocationSelect({ id, label, type, placeholder, locations, value, onChange }: { id: string; label: string; type: Location['type']; placeholder: string; locations: Location[]; value: string; onChange: (value: string) => void }) {
-  return (
-    <div className="w-48">
-      <Field id={id} label={label}>
-        <Select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
-          <option value="">{placeholder}</option>
-          {locations
-            .filter((location) => location.type === type)
-            .map((location) => (
-              <option key={location.id} value={location.id}>
-                {location.code}
-              </option>
-            ))}
-        </Select>
-      </Field>
     </div>
   );
 }

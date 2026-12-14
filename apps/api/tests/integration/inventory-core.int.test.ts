@@ -687,6 +687,21 @@ describe('inventory engine', () => {
       await expectInventoryInvariants(owner);
     });
 
+    it('reports the local date of the warehouse from midnight to 05:30 in India, while UTC has the day before', async () => {
+      const otherApi = catalogApi(app, fixtures.otherWarehouseId, otherManager.token);
+      const businessDate = async (from: typeof api) => inventorySummarySchema.parse((await from.get('/inventory/summary')).body).businessDate;
+      for (const [instant, india, utc] of [
+        ['2026-12-15T18:29:59.999Z', '2026-12-15', '2026-12-15'],
+        ['2026-12-15T18:30:00.000Z', '2026-12-16', '2026-12-15'],
+        ['2026-12-15T21:41:00.000Z', '2026-12-16', '2026-12-15'],
+        ['2026-12-15T23:59:59.999Z', '2026-12-16', '2026-12-15'],
+        ['2026-12-16T00:00:00.000Z', '2026-12-16', '2026-12-16'],
+      ] as const) {
+        clock.set(instant);
+        expect([instant, await businessDate(api), await businessDate(otherApi)]).toEqual([instant, india, utc]);
+      }
+    });
+
     it('orders eligible stock FEFO (expiry, receipt time) or FIFO and skips ineligible or fully used balances', async () => {
       const milk = await api.sku('MILK', { expiryTracked: true });
       const at = (iso: string) => new Date(`${iso}T08:00:00.000Z`);

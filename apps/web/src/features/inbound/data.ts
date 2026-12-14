@@ -1,7 +1,9 @@
-import { inboundOrderDetailSchema, inboundOrderListSchema, putawayDestinationListSchema, type InboundOrderStatus, type InboundOrderSummary } from '@wms/contracts';
+import { balanceListSchema, inboundOrderDetailSchema, inboundOrderListSchema, putawayDestinationListSchema, type InboundOrderStatus, type InboundOrderSummary, type InboundStock } from '@wms/contracts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { Tone } from '@/components/tone';
 import { apiRequest } from '@/lib/api';
+import { readAll } from '@/lib/read-all';
+import { couldBePicked, type PickedLookup } from './received';
 import { queryString, warehouseKey, warehousePath } from '../setup/data';
 
 export interface InboundOrderFilters {
@@ -24,6 +26,24 @@ export function useInboundOrder(warehouseId: string, orderId: string | undefined
     queryKey: [...warehouseKey(warehouseId), 'inbound-order', orderId],
     queryFn: () => apiRequest(`${warehousePath(warehouseId)}/inbound-orders/${orderId}`, { schema: inboundOrderDetailSchema }),
     enabled: Boolean(orderId),
+  });
+}
+
+/**
+ * Which of a delivery's balances are goods picked for an order. The delivery itself does not say;
+ * the stock record does (its commitment, which never changes for one balance). A balance that this
+ * read does not return stays unknown.
+ */
+export function usePickedLookup(warehouseId: string, stock: InboundStock[]) {
+  const rows = stock.filter(couldBePicked);
+  const lots = [...new Set(rows.map((row) => row.lotId))];
+  return useQuery({
+    queryKey: [...warehouseKey(warehouseId), 'inventory', 'picked', rows.map((row) => row.balanceId).sort()],
+    queryFn: async (): Promise<PickedLookup> => {
+      const lists = await Promise.all(lots.map((lotId) => readAll(`${warehousePath(warehouseId)}/inventory/balances${queryString({ lotId, includeEmpty: true })}`, balanceListSchema)));
+      return new Map(lists.flatMap((list) => list.items).map((balance) => [balance.id, balance.commitmentId !== null]));
+    },
+    placeholderData: keepPreviousData,
   });
 }
 

@@ -10,13 +10,14 @@ import { EmptyState, ErrorMessage, Notice } from '@/components/page';
 import { ToggleGroup } from '@/components/toggle-group';
 import { refreshAfterCommand } from '@/lib/refresh';
 import { cn } from '@/lib/utils';
-import { LOCATION_TYPE_LABELS, useSkus, useZones, warehouseKey } from '../setup/data';
-import { useActiveTasks, useAllLocations, useHeldStock, useOpenExceptions, useProductStock } from './data';
+import { LOCATION_TYPE_LABELS, useAllLocations, useSkus, useZones, warehouseKey } from '../setup/data';
+import { useActiveTasks, useHeldStock, useOpenExceptions, useProductStock } from './data';
 import { buildPlan, type PlanZone } from './layout';
-import { loadStep, loadText, units, utilization, zoneTotals, type LoadStep } from './load';
+import { loadStep, loadText, units, utilization, zoneTotals } from './load';
 import { LocationDrawer } from './LocationDrawer';
 import { LocationTable } from './LocationTable';
 import { exceptionsByPlace, tasksByPlace } from './marks';
+import { LOAD_LEGEND, STEP_CLASS } from './steps';
 
 const COLOURS = [
   { id: 'load', label: 'Utilization' },
@@ -26,28 +27,11 @@ const COLOURS = [
 ] as const;
 type Colour = (typeof COLOURS)[number]['id'];
 
-const STEP_CLASS: Record<LoadStep, string> = {
-  empty: 'bg-card',
-  low: 'bg-load-low',
-  medium: 'bg-load-medium',
-  high: 'bg-load-high',
-  near: 'border-amber-500 bg-amber-100',
-  over: 'border-red-500 bg-red-100',
-  unknown: 'load-unknown',
-};
 const MARKED = 'border-chart-available bg-load-medium';
 const HELD = 'border-red-400 bg-red-100';
 
 const LEGEND: Record<Colour, readonly (readonly [string, string])[]> = {
-  load: [
-    [STEP_CLASS.empty, 'Empty'],
-    [STEP_CLASS.low, 'Below 25%'],
-    [STEP_CLASS.medium, '25 to 49%'],
-    [STEP_CLASS.high, '50 to 84%'],
-    [STEP_CLASS.near, '85 to 100%'],
-    [STEP_CLASS.over, 'Above the limit'],
-    [STEP_CLASS.unknown, 'No limit, or load unknown'],
-  ],
+  load: LOAD_LEGEND,
   held: [
     ['bg-card', 'None'],
     [HELD, 'Held, rejected, damaged, restricted or unidentified goods'],
@@ -78,12 +62,12 @@ const sumByPlace = (balances: Balance[]): Map<string, number> => {
  * The configured zones and locations as a schematic, with live load, limits, held goods and work.
  * Read-only. Zone, place, colour and product are in the address, so a view can be shared.
  */
-export function FloorPlan({ warehouseId, timezone, compact = false }: { warehouseId: string; timezone?: string; /** Beside other panels: no table view. */ compact?: boolean }) {
+export function FloorPlan({ warehouseId, timezone }: { warehouseId: string; timezone?: string }) {
   const client = useQueryClient();
   const [params, setParams] = useSearchParams();
   const colour = COLOURS.find((option) => option.id === params.get('colour'))?.id ?? 'load';
   const skuId = params.get('sku') ?? '';
-  const asTable = !compact && params.get('view') === 'table';
+  const asTable = params.get('view') === 'table';
   const showInactive = params.get('inactive') === 'true';
   const set = (values: Record<string, string | null>) =>
     setParams(
@@ -188,7 +172,7 @@ export function FloorPlan({ warehouseId, timezone, compact = false }: { warehous
           </Button>
         ) : null}
         <div className="ml-auto flex items-center gap-2">
-          {compact ? null : <ToggleGroup label="Show as" options={[{ id: 'plan', label: 'Plan' }, { id: 'table', label: 'Table' }]} value={asTable ? 'table' : 'plan'} onChange={(value) => set({ view: value === 'table' ? 'table' : null })} />}
+          <ToggleGroup label="Show as" options={[{ id: 'plan', label: 'Plan' }, { id: 'table', label: 'Table' }]} value={asTable ? 'table' : 'plan'} onChange={(value) => set({ view: value === 'table' ? 'table' : null })} />
           <Button type="button" size="sm" variant="ghost" onClick={() => void refreshAfterCommand(client, warehouseKey(warehouseId))}>
             <Icon name="refresh" />
             Refresh
@@ -221,7 +205,7 @@ export function FloorPlan({ warehouseId, timezone, compact = false }: { warehous
           {areas.map((area) => (
             <div key={area.id} className={cn('min-w-0', areas.length === 1 ? 'col-span-full' : area.id === 'storage' ? 'md:col-span-2' : undefined)}>
               <h3 className="mb-1.5 text-xs font-medium text-muted-foreground">{area.label}</h3>
-              <div className={cn('grid gap-3', area.id === 'storage' && !zone && !compact && 'xl:grid-cols-2 xl:[&>:last-child:nth-child(odd)]:col-span-2')}>
+              <div className={cn('grid gap-3', area.id === 'storage' && !zone && 'xl:grid-cols-2 xl:[&>:last-child:nth-child(odd)]:col-span-2')}>
                 {area.zones.map((entry) => (
                   <ZoneBox key={entry.zone.id} entry={entry} onSelect={zone ? undefined : () => set({ zone: entry.zone.code })}>
                     {entry.aisles.map((aisle) => (

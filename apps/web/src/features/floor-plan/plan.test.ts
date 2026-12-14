@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildPlan } from './layout';
 import { loadStep, loadText, percentText, utilization, zoneTotals } from './load';
 import { exceptionsByPlace, tasksByPlace } from './marks';
+import { needsALook, zoneOverviews } from './zones';
 
 const zone = (code: string): Zone => ({ id: `zone-${code}`, code, name: code, locationCount: 0, version: 1 });
 const place = (zoneCode: string, code: string, over: Partial<Location> = {}, load: Partial<LocationLoad> = {}): Location => ({
@@ -101,5 +102,28 @@ describe('marks', () => {
     );
     expect(Object.fromEntries([...at].map(([place, items]) => [place, items.map((item) => item.id)]))).toEqual({ a: ['own', 'task'], b: ['goods'], c: ['task'] });
     expect(elsewhere.map((item) => item.id)).toEqual(['none']);
+  });
+});
+
+describe('zone overview', () => {
+  it('counts every location of a zone once, and each task and exception once', () => {
+    const locations = [
+      ...Array.from({ length: 247 }, (_, index) => place('A', `A-${index + 1}`, {}, { physicalUnits: 2, effectiveUnits: 2 })),
+      place('A', 'A-over', {}, { physicalUnits: 90, pendingIncomingUnits: 20, effectiveUnits: 110 }),
+      place('A', 'A-blocked', { blocked: true }, { unidentifiedUnits: 3, effectiveUnits: 3 }),
+      place('A', 'A-empty'),
+    ];
+    const task = { id: 't1' } as Task;
+    const exception = { id: 'e1' } as WarehouseException;
+    const [zoneA] = zoneOverviews(buildPlan([zone('A')], locations).areas, new Map([['id-A-1', [task]], ['id-A-2', [task]]]), new Map([['id-A-blocked', [exception]]]));
+    expect(zoneA).toMatchObject({ counts: { low: 247, over: 1, blocked: 1, empty: 1 }, stored: 584, onTheWay: 20, unidentified: 3, tasks: 1, exceptions: 1, fullest: { code: 'A-over' } });
+    expect(zoneA!.places).toHaveLength(250);
+    expect(needsALook(zoneA!)).toBe(true);
+  });
+
+  it('names no fullest place when nothing is stored or no limit is known', () => {
+    const [zoneA] = zoneOverviews(buildPlan([zone('A')], [place('A', 'A-1'), place('A', 'A-2', { unitCapacity: null }, { effectiveUnits: 5, physicalUnits: 5 })]).areas, new Map(), new Map());
+    expect(zoneA).toMatchObject({ counts: { empty: 1, unknown: 1 }, fullest: null });
+    expect(needsALook(zoneA!)).toBe(false);
   });
 });
