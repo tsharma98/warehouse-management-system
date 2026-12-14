@@ -191,6 +191,39 @@ Real PostgreSQL, a fixed clock at 2026-12-15T06:00Z, and the invariant oracle (`
 | 2026-12-14 | `2ec4ae4` + follow-up tree | Diff and secret checks, redone | `git diff --check`; over every added line since `525bf67` (61 files, committed and uncommitted): credential patterns, personal data, and each local `.env` value (8+ characters) reported by variable name only. The pattern was first checked against a synthetic positive | Pass | No credential pattern or personal data. `.env` values found only for non-secret settings (`NODE_ENV`, `SEED_WAREHOUSE_TIMEZONE`, `COMPOSE_PROJECT_NAME`); no password or database-URL value. So the pushed `2ec4ae4` contains none either |
 | — | — | Hosted smoke (Railway + Supabase) | — | **Not run (blocked)** | No hosting access/credentials provided; nothing deployed or created |
 
+### RESERVE-ADJUST — Codex implementation validation (2026-12-14)
+
+Tree: uncommitted `codex/reserve-adjust`, base `669eac3b7b2cf8e3614eb5e88179dd2cf8d02d48`. Worktree `/private/tmp/wms-reserve-adjust`. Commands below actually executed; `.local/pnpm` is an ignored wrapper selecting installed Node 24.24.0 and Corepack pnpm 10.34.10. No dependency or lockfile change. This is implementer validation, not independent approval.
+
+| Executed command | Actual result |
+|---|---|
+| `.local/pnpm install --frozen-lockfile` | Passed; existing pinned dependencies |
+| `.local/pnpm lint` | Passed, no lint errors |
+| `.local/pnpm typecheck` | Passed, including browser test TypeScript |
+| `.local/pnpm build` | Passed; SPA 489.89 kB / 146.33 kB gzip |
+| `.local/pnpm test` | 141 passed: contracts 51, API 59, web 31 |
+| `.local/pnpm test:integration` | 170 passed / 13 files, real PostgreSQL 17.12; includes 24 new slice cases and migration rollback/reapply/permission checks |
+| `.local/pnpm exec playwright test -c tests/e2e/reserve-adjust.playwright.config.ts` | Four Chromium tests passed against the production build on port 33209 |
+| `PATH="$PWD/.local:/Users/tanishksharma/.nvm/versions/node/v24.24.0/bin:$PATH" .local/pnpm test:provisioning` | 100 checks passed in disposable containers/random ports; managed-provider defaults revoked on new objects; simulation only |
+| `git diff --check` | Passed |
+| Python scan of all 26 then-changed/untracked source/doc files against private `.env` password values | No matches; `.env` and `.local` ignored. Not a general secret-scanner claim |
+
+Isolation: Docker project `codexreserveadjust`, host port 55479, databases `reserve_adjust_test` and `reserve_adjust_e2e`; no shared development resources reset or mutated. Main checkout remained clean. Browser data uses unique per-run codes. Existing inventory test changes are only the owner-approved real order/line fixture setup and cancellation lifecycle setup needed by the new FK/equation.
+
+Coverage:
+- **AT-06/07:** two concurrent 60-unit orders vs 100; full-order/multi-SKU insufficiency; repeated SKU aggregation; FIFO/FEFO; receiving/restricted/expired exclusion; warehouse lock barrier with separate observer connection.
+- **AT-08 (reservation portion):** lazy expired S→D; expired F retained and replacement held; blocked S retained on shortage then complete alternative replacement. Release/pick/dispatch portions remain OUTBOUND.
+- **AT-09:** 100 physical/80 reserved/loss 30 → 70 physical/70 S/10 D/0 available; oldest reservations protected; physical F loss paired with F→D; cost snapshot and immutable replacement lineage.
+- **AT-14/16:** exact loss retry once and changed-payload key conflict; create replay; stale order/balance refusal; simultaneous loss observations produce one applied/one stale; failed operation insertion rolls allocation back with unchanged movements/audit/operations.
+- **AT-15 (slice authorization):** workers and other-warehouse managers cannot create orders or mutate/read adjustments. Task-assignee acceptance remains in execution slices.
+- Physical gains violating placement remain recorded/restricted/blocked; unsupported started putaway/pick claims retain uncertainty and freeze source; unsafe reconciliation refused; corrected physical count closes only the slice exception without automatic acceptance or unblock.
+- Frozen inventory oracle plus `ORDER_INVARIANTS` checks ledger conservation, custody/backing, exact line equations and replacement lineage after slice integration scenarios. Deferred line equation rejects a tampered reserved quantity at COMMIT.
+- Browser: create repeated-line order → reserve → loss → new gain → replacement; stale edit/reload; committed gain with aborted response → reload/exact retry → no duplicate stock; physical violation → corrective loss → verified exception closure.
+
+Development failures were corrected and rerun: integration fixture dangling order-line references/lifecycle and unordered response assumptions; initial browser fixture used `scanIdentifiers` instead of `identifiers`; reconciliation selectors matched a transient status and the gain form's SKU options. The final four-browser run passed. Lint/typecheck caught a temporary malformed property during the reconciliation UI edit; final checks pass.
+
+Not claimed: full AT-01–24, full outbound recovery/released-task regeneration, integrated INBOUND behavior, CI, hosted Supabase validation, hardware scanning or representative throughput. Independent review remains pending. Integration obligations/limits: [RESERVE_ADJUST_CONTRACTS](RESERVE_ADJUST_CONTRACTS.md).
+
 ## Milestone 04 — planned adversarial validation (not executed)
 All AT-01–24 remain P0; retain existing test plan. Use isolated real PG, serial test groups, truncate/reseed; separate connections and barriers for concurrency, both execution orders.
 

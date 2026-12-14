@@ -36,6 +36,8 @@ describe('migrations', () => {
         'lots',
         'migrations',
         'operations',
+        'order_lines',
+        'orders',
         'sku_identifiers',
         'skus',
         'tasks',
@@ -53,6 +55,7 @@ describe('migrations', () => {
   it('revert the inventory core cleanly, keep foundation data, and re-apply it', async () => {
     await owner.query(`INSERT INTO wms.warehouses (code, name, timezone) VALUES ('UPGRADE', 'Existing warehouse', 'UTC')`);
     await owner.undoLastMigration({ transaction: 'all' });
+    await owner.undoLastMigration({ transaction: 'all' });
     const [tables] = await owner.query<{ n: number }[]>(
       `SELECT count(*)::int AS n FROM pg_tables WHERE schemaname = 'wms' AND tablename = ANY($1)`,
       [['zones', 'locations', 'skus', 'sku_identifiers', 'lots', 'inventory_balances', 'commitments', 'tasks', 'exceptions', 'inventory_movements']],
@@ -64,7 +67,7 @@ describe('migrations', () => {
     );
     expect(functions?.n).toBe(0);
 
-    expect(await runMigrations(owner)).toEqual(['InventoryCore1797292800000']);
+    expect(await runMigrations(owner)).toEqual(['InventoryCore1797292800000', 'ReserveAdjust1797465600000']);
     expect(await owner.query(`SELECT code FROM wms.warehouses WHERE code = 'UPGRADE'`)).toEqual([{ code: 'UPGRADE' }]);
     await owner.query(`DELETE FROM wms.warehouses WHERE code = 'UPGRADE'`);
   });
@@ -94,6 +97,8 @@ describe('migrations', () => {
       lots: 'SELECT,INSERT',
       migrations: '',
       operations: 'SELECT,INSERT',
+      orders: 'SELECT,INSERT,UPDATE',
+      order_lines: 'SELECT,INSERT,UPDATE',
       sku_identifiers: 'SELECT,INSERT,UPDATE',
       skus: 'SELECT,INSERT,UPDATE',
       tasks: 'SELECT,INSERT,UPDATE',

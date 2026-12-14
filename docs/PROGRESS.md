@@ -12,8 +12,8 @@ _Last updated: 2026-12-14 · Target Dec 15 · Deadline Dec 16_
 | Milestone 04 / DOC-004 | Owner-approved D-013–028, BP-01–32, groups A–G; two independent design reviews. DOC-004 is **committed and pushed**: on 2026-12-13 Claude Code verified with `git fetch` and `git ls-remote origin refs/heads/main` that remote `main` = local `main` = `40538b3c19d23254c6658fa514b418543fdb815a`. The earlier "not pushed" entry was stale. Local branch `claude/doc-004` points at the same commit (merged) |
 | FOUNDATION-001 (+ FIX-001) | **Accepted and merged**: PR #1 → `main` at `c83dbcf` (2026-12-14). Owner-reported evidence: both updated CI runs on `080275d` passed, and Codex's targeted revalidation passed (33 unit, 69 integration and adversarial, 4 E2E tests, 100 provisioning checks). D-029–D-031 accepted; D-032 provisional until actual hosted validation. History: first review FAIL on `522dbca` ([report](reviews/FOUNDATION_001_REVIEW_CODEX.md)), remediated by FIX-001 ([disposition](FOUNDATION_001_REVIEW_DISPOSITION.md)) |
 | FOUNDATION-002 | **Accepted and merged**: PR #2 → `main` at `525bf67` (owner-reported). Codex PASS on candidate `93893a7` ([report](reviews/FOUNDATION_002_REVIEW_CODEX.md)); both CI checks passed (owner-confirmed). D-033 accepted |
-| INV-CORE | Inventory engine and master data on `claude/inv-core` (worktree `../wms-inv-core`, base `525bf67`). **PR #3** (opened by the owner), not merged. CI on `2ec4ae4`: the pull_request run passed; the push run failed at E2E with the cause not visible (log needs authentication). A follow-up commit fixes an edit-flow race found while investigating. All local checks pass (TEST_PLAN §8). D-034 provisionally accepted pending independent validation; owner policies D-035 accepted and implemented. Contracts frozen in [INV_CORE_CONTRACTS.md](INV_CORE_CONTRACTS.md). Independent review and CI pending |
-| Application | Foundation plus INV-CORE: master data (zones, locations, SKUs) with manager setup screens, ledger-only inventory with receipt layers, commitments, task-derived claims, placement checks, warehouse-local expiry, an invariant oracle and read-only manager inventory views. No inbound, allocation, adjustment or outbound workflow yet |
+| INV-CORE | Merged into baseline `669eac3`. Owner reports independent PASS WITH NON-BLOCKING FINDINGS on `2ec4ae4`, no material defects and CI passed. D-034/D-035 accepted by owner for Milestone B; frozen contracts preserved |
+| Application | Foundation plus INV-CORE: master data (zones, locations, SKUs) with manager setup screens, ledger-only inventory with receipt layers, commitments, task-derived claims, placement checks, warehouse-local expiry, an invariant oracle and read-only manager inventory views. RESERVE-ADJUST now implemented on its isolated branch (below); INBOUND remains independently owned, OUTBOUND pending |
 
 ## Completed
 Product definition and architecture accepted; DOC-004 integrated the accepted [ARCHITECTURE](ARCHITECTURE.md), D-013–028, [REQUIREMENTS](REQUIREMENTS.md) §8, [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md), [handoff](MILESTONE_04_HANDOFF.md), [review disposition](ARCHITECTURE_REVIEW_DISPOSITION.md); original reviews in [reviews/](reviews/), task prompts in [handoffs/](handoffs/).
@@ -88,11 +88,11 @@ INV-CORE ([task](handoffs/INV_CORE_PROMPT.md)), Claude Code, committed with owne
 - No direct stock-editing endpoint exists. Stock enters only through workflow slices (INBOUND, RESERVE-ADJUST) via the primitives.
 
 ## Next actions
-1. Record CI for the follow-up commit on PR #3 in TEST_PLAN §8. If E2E fails again, read the job log (it needs authentication) to identify the test.
-2. Codex independently reviews INV-CORE (AGENTS §9): the database guarantees, the primitives against D-019–D-028 and D-035, the oracle, authorization and the test evidence. The owner decides on D-034 and merging.
-3. Owner: confirm the three readings Claude Code applied where D-035 is silent ([contracts §11](INV_CORE_CONTRACTS.md)).
-4. Once INV-CORE is merged, INBOUND and RESERVE-ADJUST start in parallel, each in its own worktree, using the migration ID blocks and module ownership in the contracts §10.
-5. Remove the merged `../wms-foundation-001` and `../wms-foundation-002` worktrees (AGENTS §10).
+1. Independent review of the uncommitted RESERVE-ADJUST implementation by an agent other than its implementer (AGENTS §9); see RESERVE_ADJUST_CONTRACTS.md and actual TEST_PLAN results.
+2. Continue independently owned INBOUND against frozen INV-CORE; integrate necessary registrations, migration ordering and task-reconciliation obligations from the slice handoffs.
+3. OUTBOUND subsequently implements release, picking, packing and dispatch, including atomic released-order task regeneration. RECOVERY owns cancellation and verified outbound recovery.
+4. Owner authorized the RESERVE-ADJUST candidate commit, push and PR for independent review on 2026-12-14. Merge remains unauthorized.
+5. Remove merged foundation worktrees only when their owners confirm they are no longer needed; preserve this uncommitted implementation worktree for review.
 6. Hosted smoke test once the owner supplies Railway/Supabase access through secure environment settings. Cover:
    - provisioning: run `provision-managed.sql`, `db:migrate` and `verify-provisioning.sql` as the real administrator, and review the advisories;
    - database: PG major, TLS verification, direct/session-pooler connectivity;
@@ -120,11 +120,19 @@ INV-CORE ([task](handoffs/INV_CORE_PROMPT.md)), Claude Code, committed with owne
 | AT-14 and AT-16 are proven only at kernel level, with test-only commands | **Partly done in INV-CORE**: proven for the zone, location and SKU commands (IT-C01). Each workflow slice proves them for its own commands |
 | No read-only REPEATABLE READ snapshot helper (ARCHITECTURE §4 reads) | **Done in INV-CORE** (`db/read-snapshot.ts`, IT-I09) |
 | No `Retry-After` header on the retryable 503 (the message says to retry with the same key) | Not scheduled. Add it only if a client needs it |
-| Client persistence of pending key and payload across reload, and retry of the confirmation only (ARCHITECTURE §4) | INV-CORE keeps the key in memory until the request settles, so it survives retries but not a reload. Persistence comes with the worker task UI (INBOUND) |
+| Client persistence of pending key and payload across reload, and retry of the confirmation only (ARCHITECTURE §4) | INV-CORE keeps the key in memory until the request settles, so it survives retries but not a reload. RESERVE-ADJUST now persists physical adjustment confirmations across reload; worker task persistence remains INBOUND |
 | FOUNDATION-001 CI and Codex revalidation results are owner-reported, not read by Claude Code | No action needed; recorded as owner-reported in TEST_PLAN §8 |
 | Hosted validation blocked (D-032 provisional) | Hosted smoke test, once access is provided |
 - **Managed provisioning is simulated only**:
   - Supabase's actual roles, default privileges and pooler are not modelled. Nor is whether its administrator can grant on the project database, or whether it logs DDL statements that contain passwords.
 - **Login lock wait**: login sets no lock timeout, so it waits while a user row is locked. The kernel's lock-timeout → 503 mapping applies only to commands; auth is unchanged (D-031, no auth hardening in FOUNDATION-002).
-- High schedule risk: all P0 business slices remain. Unknown-age adjustments and abnormal incomplete actual departure still need owner resolution before affected implementation. Safety/scanner hardware not validated. Preserve P0; no fabricated tests or compliance.
+- High schedule risk: remaining P0 workflow slices still require integration and validation. Unknown-age adjustment policy is resolved by accepted D-035 and implemented in RESERVE-ADJUST. Abnormal incomplete actual departure still needs owner resolution before affected implementation. Safety/scanner hardware not validated. Preserve P0; no fabricated tests or compliance.
 - Toolchain: Node 26 is now also LTS; Node 24 kept per architecture. pnpm 11/12, TypeScript 7 and other newer majors deliberately not adopted (D-029).
+
+## Milestone B — RESERVE-ADJUST (Codex)
+Base `669eac3` (merged INV-CORE), isolated worktree `/private/tmp/wms-reserve-adjust`, branch `codex/reserve-adjust`. Implementation and local validation complete; handoff accepted for independent review. Owner authorized candidate publication on 2026-12-14; independent review and merge remain pending.
+
+- Manager order creation/editing; atomic repeated-SKU FEFO/FIFO allocation; committed shortage holds; storage expiry revalidation; complete replacement with immutable lineage.
+- Authorized physical gains/losses, stale balance protection, cost snapshots, oldest-reservation preservation, truthful F→D loss, task invalidation/frozen uncertainty and verified exception closure. Manager screens include explicit retry across lost physical confirmations.
+- Frozen inventory and inbound/task implementation unchanged. Existing inventory tests received only owner-approved real order-line fixture changes. Shared files contain required registrations and test setup.
+- Handoff and integration obligations: [RESERVE_ADJUST_CONTRACTS](RESERVE_ADJUST_CONTRACTS.md). Actual validation: [TEST_PLAN §8](TEST_PLAN.md). Hosted validation and independent review remain separate.

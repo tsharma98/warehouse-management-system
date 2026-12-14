@@ -279,3 +279,11 @@ ChatGPT proposed architecture, owner revised Fastify/Drizzle to familiar Express
 - Not established: whether this race caused the CI failure. That stays open until a CI log is read.
 - Correction: the secret scans recorded for the first INV-CORE commit had examined no file. A zsh loop over an unsplit file list was the cause. They were redone correctly over every change since `main`, and the pattern was first checked against a synthetic positive. Result: clean. TEST_PLAN §8 marks the earlier result invalid instead of deleting it.
 - Reflection: Treating an unexplained single CI failure as a symptom rather than noise uncovered a lost-update path that the server's version check could not catch, because the client sent the newer version. This entry records activity, not measured productivity.
+
+### J-022 — RESERVE-ADJUST implementation (2026-12-14)
+- Tool: Codex, isolated `codex/reserve-adjust` worktree from merged INV-CORE `669eac3`.
+- Activity: read approved warehouse/order/adjustment rules and frozen inventory contracts; implemented manager order creation/edit, atomic full allocation, physical adjustments, loss reconciliation and replacement lineage with matching screens. Reused the command kernel and inventory primitives; no inbound/task implementation edits or new dependencies.
+- Validation: 141 unit, 170 PostgreSQL integration, four targeted Chromium workflow tests and 100 managed-provisioning simulation checks passed; lint/typecheck/build passed. Actual commands, scope and corrected development failures: TEST_PLAN §8.
+- Owner interaction: explicitly approved fixture-only changes to legacy inventory tests for the real order-line FK; no application policy invented. D-034/D-035 accepted by owner in milestone instruction.
+- Observation: browser tests verified a committed physical confirmation with its response deliberately aborted, then reload/retry without another movement. Reconciliation tests distinguish a verified count from unresolved started-work backing. Shared contracts and subsequent-slice obligations are recorded in RESERVE_ADJUST_CONTRACTS.md.
+- State: uncommitted, no push/merge; independent review and hosted validation remain separate. No productivity metrics or independent approval claimed.

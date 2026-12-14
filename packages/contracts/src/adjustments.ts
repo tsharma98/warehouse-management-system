@@ -1,0 +1,11 @@
+import { z } from 'zod';
+import { balanceSchema } from './inventory.js';
+const reason = z.string().trim().min(1).max(500);
+export const lossAdjustmentSchema = z.strictObject({ balanceId: z.uuid(), expectedVersion: z.int().min(0), quantity: z.int().positive().max(2147483647), reason });
+export const gainAdjustmentSchema = z.strictObject({ skuId: z.uuid(), locationId: z.uuid(), quantity: z.int().positive().max(2147483647), batchCode: z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9._/-]{0,63}$/).nullable(), expiryDate: z.iso.date().nullable(), receivedAt: z.iso.datetime().nullable(), discoveredAt: z.iso.datetime(), reason });
+export const adjustmentSchema = z.object({ movementId: z.uuid(), balanceId: z.uuid(), quantity: z.number(), direction: z.enum(['GAIN', 'LOSS']), frozen: z.boolean() });
+export const reconcileAdjustmentSchema = z.strictObject({ exceptionId: z.uuid(), balanceId: z.uuid(), expectedVersion: z.int().nonnegative(), observedQuantity: z.int().nonnegative(), reason });
+export type LossAdjustment = z.infer<typeof lossAdjustmentSchema>;
+export type GainAdjustment = z.infer<typeof gainAdjustmentSchema>;
+export const adjustmentHistorySchema = z.object({ items: z.array(z.object({ id: z.string(), type: z.string(), quantity: z.number(), reason: z.string().nullable(), unit_cost_snapshot: z.string().nullable() })), exceptions: z.array(z.object({ id: z.string(), balance_id: z.string(), observed: z.unknown(), balance: balanceSchema.pick({id:true,version:true,quantity:true,skuCode:true,locationCode:true,condition:true}) })) });
+export const adjustmentResolvedSchema = z.object({ resolved: z.boolean() });

@@ -1,3 +1,5 @@
+import { OrdersPage } from '@/features/orders/OrdersPage';
+import { AdjustmentsPage } from '@/features/adjustments/AdjustmentsPage';
 import { warehouseResponseSchema } from '@wms/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { Link, NavLink, Route, Routes } from 'react-router';
@@ -15,6 +17,8 @@ import { cn } from '@/lib/utils';
 import { SignOutButton } from './SignOutButton';
 
 const NAV = [
+  { to: '/manager/orders', label: 'Orders', end: false },
+  { to: '/manager/adjustments', label: 'Adjustments', end: false },
   { to: '/manager', label: 'Overview', end: true },
   { to: '/manager/inventory', label: 'Inventory', end: false },
   { to: '/manager/setup/locations', label: 'Locations', end: false },
@@ -76,6 +80,8 @@ export function ManagerShell({ me, membership }: ShellContext) {
 
         <main className="min-w-0 flex-1 p-6">
           <Routes>
+            <Route path="orders" element={<OrdersPage warehouseId={warehouseId} />} />
+            <Route path="adjustments" element={<AdjustmentsPage warehouseId={warehouseId} />} />
             <Route index element={<Overview warehouse={warehouse} />} />
             <Route path="inventory" element={<InventoryPage warehouseId={warehouseId} timezone={warehouse.data?.timezone} />} />
             <Route path="setup/zones" element={<ZonesPage warehouseId={warehouseId} />} />
