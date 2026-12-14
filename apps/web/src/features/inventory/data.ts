@@ -28,7 +28,7 @@ export interface StockTotals {
   other: number | null;
 }
 
-export function stockTotals(summary: InventorySummary): StockTotals {
+export function stockTotals(summary: Pick<InventorySummary, 'skus'>): StockTotals {
   const sum = (pick: (sku: InventorySummary['skus'][number]) => number) => summary.skus.reduce((total, sku) => total + pick(sku), 0);
   const totals = {
     physical: sum((sku) => sku.physical),

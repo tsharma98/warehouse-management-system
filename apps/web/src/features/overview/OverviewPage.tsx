@@ -1,54 +1,89 @@
-import { planningReportSchema, type InboundOrderSummary, type PlanningReport, type Task, type WarehouseResponse } from '@wms/contracts';
-import { useQuery } from '@tanstack/react-query';
+import type { InboundOrderSummary, PlanningReport, Task, WarehouseResponse } from '@wms/contracts';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Icon } from '@/components/icons';
-import { Meter, share, utilizationTone } from '@/components/meter';
-import { Badge, CodeLink, ErrorMessage, Loading, PageHeader, Panel, Person, textLink } from '@/components/page';
+import { Meter, share } from '@/components/meter';
+import { Badge, CodeLink, ErrorMessage, Loading, Notice, PageHeader, Panel, Person, textLink } from '@/components/page';
 import { Stat, StatGrid } from '@/components/stat';
-import { apiRequest } from '@/lib/api';
-import { humanize, ORDER_LABELS } from '@/lib/labels';
+import { ORDER_LABELS } from '@/lib/labels';
+import { useActiveTasks, useOpenExceptions } from '../floor-plan/data';
+import { FloorPlan } from '../floor-plan/FloorPlan';
 import { isOverdue, useInboundOrders } from '../inbound/data';
 import { stockTotals, useInventorySummary } from '../inventory/data';
 import { StockBreakdown } from '../inventory/StockBreakdown';
-import { ORDER_STAGES, useOrderCounts, type OrderCounts } from '../orders/data';
-import { Recommendations } from '../planning/Recommendations';
-import { byUtilization, highestUtilization } from '../planning/utilization';
-import { warehouseKey, warehousePath } from '../setup/data';
-import { EXCEPTION_TYPE_LABELS, formatDateTime, TASK_TYPE_LABELS, useExceptions, useTasks } from '../tasks/data';
+import { ORDER_STAGES, useOrderCounts, useOrders, type OrderCounts } from '../orders/data';
+import { useOverviewPlanning } from '../planning/data';
+import { WorkHours } from '../planning/WorkHours';
+import { TASK_TYPE_LABELS } from '../tasks/data';
+import { buildAttention } from './attention';
+import { AttentionList } from './AttentionList';
 
-/** What needs a manager's attention now: live figures that link to the screen where each is handled. */
+/**
+ * Control tower: where goods and problems are, what waits for a manager, and how the day stands.
+ * Every figure is a live read and links to its own screen. There is no overall score: it would
+ * hide the cause, and no approved rule defines one.
+ */
 export function OverviewPage({ warehouseId, warehouse }: { warehouseId: string; warehouse: WarehouseResponse | undefined }) {
-  const exceptions = useExceptions(warehouseId, { status: 'OPEN', limit: 5, offset: 0 });
-  const active = useTasks(warehouseId, { status: 'ACTIVE', limit: 200, offset: 0 });
-  const waiting = useTasks(warehouseId, { status: 'EXCEPTION', limit: 1, offset: 0 });
+  const exceptions = useOpenExceptions(warehouseId);
+  const active = useActiveTasks(warehouseId);
   const orders = useOrderCounts(warehouseId);
+  const held = useOrders(warehouseId, { held: true, limit: ATTENTION_ORDERS, offset: 0 });
+  const cancelling = useOrders(warehouseId, { lifecycle: 'CANCELLING', limit: ATTENTION_ORDERS, offset: 0 });
   const inbound = useInboundOrders(warehouseId, { state: 'OPEN', limit: 100, offset: 0 });
   const stock = useInventorySummary(warehouseId);
-  // Own cache key: the planning form must load its settings version fresh, not from this view.
-  const planning = useQuery({
-    queryKey: [...warehouseKey(warehouseId), 'overview-planning'],
-    queryFn: () => apiRequest(`${warehousePath(warehouseId)}/planning/report?historySource=REAL`, { schema: planningReportSchema }),
-  });
+  const planning = useOverviewPlanning(warehouseId);
 
   const totals = stock.data ? stockTotals(stock.data) : undefined;
+  const waiting = active.data?.items.filter((task) => task.status === 'EXCEPTION').length;
   const figure = (query: { isError: boolean }, value: number | undefined) => (query.isError ? <span className="text-base">Unavailable</span> : (value ?? '…'));
-  const attention = (value: number | undefined) => (value ? 'warn' : 'neutral');
+  const tone = (value: number | undefined) => (value ? 'warn' : 'neutral');
+
+  const attention = buildAttention({
+    tasks: active.data?.items,
+    exceptions: exceptions.data?.items,
+    orders: held.data && cancelling.data ? [...held.data.items, ...cancelling.data.items] : undefined,
+    planning: planning.data,
+  });
+  const reading = [active, exceptions, held, cancelling, planning].some((query) => query.isPending);
+  const moreOrders = Math.max(0, (held.data?.page.total ?? 0) - ATTENTION_ORDERS);
 
   return (
-    <div className="space-y-5">
-      <PageHeader title="Manager workspace" description={warehouse ? `${warehouse.name} · ${warehouse.timezone} · amounts in ${warehouse.currency}` : undefined} />
+    <div className="space-y-4">
+      <PageHeader title="Control tower" description={warehouse ? `${warehouse.name} · ${warehouse.timezone}${stock.data ? ` · business date ${stock.data.businessDate}` : ''}` : undefined} />
 
       <StatGrid>
-        <Stat label="Open exceptions" to="/manager/exceptions" icon="alert" tone={attention(exceptions.data?.page.total)} value={figure(exceptions, exceptions.data?.page.total)} />
-        <Stat label="Orders on hold" to="/manager/orders?held=true" icon="orders" tone={attention(orders.data?.held)} value={figure(orders, orders.data?.held)} note={orders.data ? `of ${orders.data.active} active orders` : undefined} />
-        <Stat label="Tasks waiting for a manager" to="/manager/tasks?status=EXCEPTION" icon="tasks" tone={attention(waiting.data?.page.total)} value={figure(waiting, waiting.data?.page.total)} note={active.data ? `of ${active.data.page.total} active` : undefined} />
+        <Stat label="Open exceptions" to="/manager/exceptions" icon="alert" tone={tone(exceptions.data?.total)} value={figure(exceptions, exceptions.data?.total)} />
+        <Stat label="Orders on hold" to="/manager/orders?held=true" icon="orders" tone={tone(orders.data?.held)} value={figure(orders, orders.data?.held)} note={orders.data ? `of ${orders.data.active} active orders` : undefined} />
+        <Stat label="Tasks waiting for a manager" to="/manager/tasks?status=EXCEPTION" icon="tasks" tone={tone(waiting)} value={figure(active, waiting)} note={active.data ? `of ${active.data.total} active` : undefined} />
         <Stat label="Reserved units without stock" to="/manager/orders" icon="box" tone={totals?.deficit ? 'bad' : 'neutral'} value={figure(stock, totals?.deficit)} />
       </StatGrid>
 
+      {/* On a narrow screen the list comes first: what to do matters more than where. */}
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <Panel title="Needs attention" description="Blocked work first, then limits, expiry and the forecast" className="xl:order-last">
+          <AttentionList items={attention.items} missing={attention.missing} loading={reading} timezone={warehouse?.timezone} />
+          {moreOrders > 0 ? (
+            <p className="pt-2 text-sm">
+              <Link className={textLink} to="/manager/orders?held=true">
+                {moreOrders} more orders on hold
+              </Link>
+            </p>
+          ) : null}
+        </Panel>
+        <Panel
+          title="Floor plan"
+          actions={
+            <Link className={`${textLink} text-sm`} to="/manager/floor-plan">
+              Open floor plan
+            </Link>
+          }
+        >
+          <FloorPlan compact warehouseId={warehouseId} timezone={warehouse?.timezone} />
+        </Panel>
+      </div>
+
       <Panel
         title="Stock position"
-        description={stock.data ? `Units on business date ${stock.data.businessDate}` : undefined}
         actions={
           <Link className={`${textLink} text-sm`} to="/manager/inventory">
             View inventory
@@ -58,7 +93,7 @@ export function OverviewPage({ warehouseId, warehouse }: { warehouseId: string; 
         <State query={stock}>
           {totals && stock.data ? (
             <div className="space-y-4">
-              <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-3 xl:grid-cols-4">
                 <Position label="Physical inventory" value={totals.physical} note="Identified goods in the building" />
                 <Position label="Available stock" value={totals.available} note="Can be reserved now" />
                 <Position label="Reserved stock" value={totals.reserved} note="In storage, promised to orders" />
@@ -70,51 +105,71 @@ export function OverviewPage({ warehouseId, warehouse }: { warehouseId: string; 
         </State>
       </Panel>
 
-      <div className="grid items-start gap-5 xl:grid-cols-2">
-        <Panel title="Order fulfilment" description="All orders by stage">
-          <State query={orders}>{orders.data ? <Fulfilment stages={orders.data.stages} /> : null}</State>
-        </Panel>
-        <Panel title="Inbound" description="Open expectations, earliest first">
-          <State query={inbound}>{inbound.data ? <InboundProgress orders={inbound.data.items} total={inbound.data.page.total} today={stock.data?.businessDate} /> : null}</State>
-        </Panel>
-        <Panel title="Workload" description={active.data && active.data.page.total > active.data.items.length ? `First ${active.data.items.length} of ${active.data.page.total} active tasks` : 'Active tasks by type and person'}>
-          <State query={active}>{active.data ? <Workload tasks={active.data.items} /> : null}</State>
-        </Panel>
-        <Panel title="Storage utilization" description="Fullest locations, including stock on its way there">
-          <State query={planning}>{planning.data ? <Utilization locations={planning.data.locations} /> : null}</State>
-        </Panel>
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="grid min-w-0 items-start gap-4 2xl:grid-cols-2">
+          <Panel title="Inbound" description="Open deliveries: still arriving first, then by date">
+            <State query={inbound}>{inbound.data ? <InboundProgress orders={inbound.data.items} total={inbound.data.page.total} today={stock.data?.businessDate} /> : null}</State>
+          </Panel>
+          <Panel title="Work now" description={active.data && !active.data.complete ? `First ${active.data.items.length} of ${active.data.total} active tasks` : 'Active tasks by type and person'}>
+            <State query={active}>{active.data ? <Workload tasks={active.data.items} /> : null}</State>
+          </Panel>
+        </div>
+        <div className="grid min-w-0 items-start gap-4 2xl:grid-cols-2">
+          <Panel title="Orders" description="All orders by stage">
+            <State query={orders}>{orders.data ? <Fulfilment stages={orders.data.stages} /> : null}</State>
+          </Panel>
+          <Panel
+            title="Workforce and shortage"
+            description={planning.data ? `Calculated for ${planning.data.workforce.planningDays} days from your planning settings` : 'Calculated from your planning settings'}
+            actions={
+              <Link className={`${textLink} text-sm`} to="/manager/planning">
+                Planning
+              </Link>
+            }
+          >
+            <State query={planning}>{planning.data ? <Outlook report={planning.data} /> : null}</State>
+          </Panel>
+        </div>
       </div>
+    </div>
+  );
+}
 
-      <div className="grid items-start gap-5 xl:grid-cols-[3fr_2fr]">
-        <Panel title="Recommendations" flush>
-          <State query={planning} padded>
-            {planning.data ? <Recommendations items={planning.data.recommendations} limit={5} /> : null}
-          </State>
-        </Panel>
-        <Panel title="Latest exceptions" flush>
-          <State query={exceptions} padded>
-            {exceptions.data?.items.length === 0 ? <p className="p-4 text-sm text-muted-foreground">No open exceptions.</p> : null}
-            <ul className="divide-y">
-              {exceptions.data?.items.map((item) => {
-                const origin = item.inboundOrder?.code ?? item.outboundOrder?.code ?? item.location?.code;
-                return (
-                  <li key={item.id} className="px-4 py-2.5 text-sm">
-                    <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-                      <span className="font-medium">{EXCEPTION_TYPE_LABELS[item.type] ?? humanize(item.type)}</span>
-                      <span className="text-xs text-muted-foreground">{formatDateTime(item.createdAt, warehouse?.timezone)}</span>
-                    </span>
-                    <span className="block text-[0.8125rem] text-muted-foreground">
-                      {origin ? <span className="font-mono">{origin}</span> : null}
-                      {origin && typeof item.observed?.note === 'string' ? ' · ' : null}
-                      {typeof item.observed?.note === 'string' ? item.observed.note : null}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </State>
-        </Panel>
-      </div>
+const ATTENTION_ORDERS = 50;
+
+/** Hours, people and shortage for the planning period. Without a forecast, one sentence says why. */
+function Outlook({ report }: { report: PlanningReport }) {
+  const { workforce, history } = report;
+  const short = report.forecast.filter((row) => Number(row.shortage ?? 0) > 0);
+  const waitingForStock = report.forecast.filter((row) => Number(row.unbackedBacklog) > 0);
+  return (
+    <div className="space-y-3 text-[0.8125rem]">
+      <WorkHours operations={workforce.operations} />
+      {workforce.requiredWorkers !== null ? (
+        <p>
+          <span className="font-semibold tabular-nums">{workforce.requiredWorkers}</span> {workforce.requiredWorkers === '1' ? 'person' : 'people'} needed, {workforce.availableWorkers ?? 'unknown'} planned.
+        </p>
+      ) : null}
+      {history.confidence === 'UNAVAILABLE' ? (
+        <Notice>
+          <p>No forecast, so required people and shortage are unavailable: order history covers {history.coveredDays} of {history.requestedDays} days.</p>
+        </Notice>
+      ) : short.length > 0 ? (
+        <ul aria-label="Projected shortage">
+          {short.map((row) => (
+            <li key={row.skuId}>
+              <span className="font-mono">{row.skuCode}</span>: <span className="font-semibold tabular-nums">{row.shortage}</span> short
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>No projected shortage.</p>
+      )}
+      {waitingForStock.map((row) => (
+        <p key={row.skuId}>
+          <span className="font-semibold tabular-nums">{row.unbackedBacklog}</span> units of <span className="font-mono">{row.skuCode}</span> ordered without reserved stock, {row.available} available.
+        </p>
+      ))}
     </div>
   );
 }
@@ -146,7 +201,7 @@ function Position({ label, value, note, warn = false }: { label: string; value: 
 /** A labelled horizontal bar on a common scale; the number is always printed. */
 function BarRow({ label, value, max, note }: { label: ReactNode; value: number; max: number; note?: ReactNode }) {
   return (
-    <li className="grid grid-cols-[6.5rem_minmax(0,1fr)_7.5rem] items-center gap-3 text-[0.8125rem]">
+    <li className="grid grid-cols-[5.5rem_minmax(0,1fr)_7rem] items-center gap-3 text-[0.8125rem]">
       <span className="truncate">{label}</span>
       <span aria-hidden="true" className="h-2 rounded-r bg-chart-available" style={{ width: `${share(value, max)}%`, minWidth: value > 0 ? 3 : 0 }} />
       <span className="text-right tabular-nums">
@@ -170,8 +225,8 @@ function Fulfilment({ stages }: { stages: OrderCounts['stages'] }) {
 }
 
 function InboundProgress({ orders, total, today }: { orders: InboundOrderSummary[]; total: number; today: string | undefined }) {
-  if (orders.length === 0) return <p className="text-sm text-muted-foreground">No open inbound expectations.</p>;
-  const sorted = [...orders].sort((a, b) => a.expectedDate.localeCompare(b.expectedDate) || a.code.localeCompare(b.code));
+  if (orders.length === 0) return <p className="text-sm text-muted-foreground">No open deliveries.</p>;
+  const sorted = [...orders].sort((a, b) => Number(a.remaining === 0) - Number(b.remaining === 0) || a.expectedDate.localeCompare(b.expectedDate) || a.code.localeCompare(b.code));
   return (
     <div className="space-y-2.5">
       <ul className="space-y-2.5">
@@ -194,7 +249,7 @@ function InboundProgress({ orders, total, today }: { orders: InboundOrderSummary
       </ul>
       {total > 5 ? (
         <Link className={`${textLink} text-sm`} to="/manager/inbound">
-          All {total} open expectations
+          All {total} open deliveries
         </Link>
       ) : null}
     </div>
@@ -235,36 +290,6 @@ function Workload({ tasks }: { tasks: Task[] }) {
             </li>
           ))}
       </ul>
-    </div>
-  );
-}
-
-function Utilization({ locations }: { locations: PlanningReport['locations'] }) {
-  const known = byUtilization(locations).filter((location) => highestUtilization(location) !== null);
-  const unknown = locations.length - known.length;
-  return (
-    <div className="space-y-2.5">
-      {known.length === 0 ? <p className="text-sm text-muted-foreground">No location has a capacity or weight limit with a known load.</p> : null}
-      <ul className="space-y-2.5">
-        {known.slice(0, 6).map((location) => {
-          const used = highestUtilization(location)!;
-          const byWeight = location.weightUtilizationPct !== null && Number(location.weightUtilizationPct) === used && used !== Number(location.unitUtilizationPct ?? -1);
-          return (
-            <li key={location.locationId} className="grid grid-cols-[6rem_1fr_7.5rem] items-center gap-3 text-[0.8125rem]">
-              <CodeLink to={`/manager/setup/locations/${location.locationId}`}>{location.code}</CodeLink>
-              <Meter value={used} total={100} tone={utilizationTone(used, 100)} label={`${location.code}: ${used}% of its ${byWeight ? 'weight' : 'unit'} limit`} />
-              <span className="text-right tabular-nums">
-                <span className="font-medium">{used}%</span> <span className="text-muted-foreground">{byWeight ? 'of weight' : 'of units'}</span>
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      {unknown > 0 ? (
-        <p className="text-xs text-muted-foreground">
-          {unknown} {unknown === 1 ? 'location has' : 'locations have'} no limit or an unknown load and {unknown === 1 ? 'is' : 'are'} not shown.
-        </p>
-      ) : null}
     </div>
   );
 }

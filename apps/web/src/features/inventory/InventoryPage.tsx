@@ -1,17 +1,22 @@
 import { balanceListSchema, lotListSchema, movementListSchema, movementTypeSchema, stockConditionSchema, type Balance, type Movement, type MovementType, type StockCondition } from '@wms/contracts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { Checkbox } from '@/components/field';
-import { Badge, ErrorMessage, Loading, Notice, PageHeader, Pager, textLink, Toolbar } from '@/components/page';
+import { Icon } from '@/components/icons';
+import { Badge, ErrorMessage, Loading, Notice, PageHeader, Pager, Panel, textLink, Toolbar } from '@/components/page';
 import { Stat, StatGrid } from '@/components/stat';
 import { Tabs } from '@/components/tabs';
+import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { EmptyRow, NumTD, QtyTD, Table, TBody, TD, TH, THead, TR } from '@/components/ui/table';
 import { apiRequest } from '@/lib/api';
 import { CONDITION_LABELS, CONDITION_TONES, MOVEMENT_LABELS, ORIGIN_LABELS, REASON_LABELS } from '@/lib/labels';
 import { stockTotals, useInventorySummary } from './data';
-import { queryString, useSkus, warehouseKey, warehousePath } from '../setup/data';
+import { StockBreakdown, StockSplit } from './StockBreakdown';
+import { ZoneDistribution } from './ZoneDistribution';
+import { useOverviewPlanning } from '../planning/data';
+import { queryString, useLocationDetail, useSkus, warehouseKey, warehousePath } from '../setup/data';
 
 const PAGE = 50;
 const TABS = [
@@ -27,18 +32,44 @@ type Tab = (typeof TABS)[number]['id'];
  * is deliberately nothing here that edits quantities.
  */
 export function InventoryPage({ warehouseId, timezone }: { warehouseId: string; timezone?: string }) {
-  const [tab, setTab] = useState<Tab>('stock');
+  const [params, setParams] = useSearchParams();
+  const tab: Tab = TABS.find((item) => item.id === params.get('tab'))?.id ?? 'stock';
+  // Links from the floor plan and the product rows open a list for one place or product.
+  const skuId = params.get('sku') ?? '';
+  const locationId = params.get('location') ?? undefined;
+  const open = (next: Record<string, string>) => setParams(next, { replace: true });
+  const place = locationId ? <PlaceFilter warehouseId={warehouseId} locationId={locationId} onClear={() => open({ tab, ...(skuId ? { sku: skuId } : {}) })} /> : null;
   return (
     <div className="space-y-4">
       <PageHeader title="Inventory" description="Every unit, movement and receipt. Read-only: stock changes only through recorded warehouse work and authorized adjustments." />
-      <Tabs label="Inventory views" idPrefix="" items={TABS} value={tab} onChange={setTab} />
+      <Tabs label="Inventory views" idPrefix="" items={TABS} value={tab} onChange={(next) => open(next === 'stock' ? {} : { tab: next })} />
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
         {tab === 'stock' ? <StockPosition warehouseId={warehouseId} /> : null}
-        {tab === 'balances' ? <Balances warehouseId={warehouseId} timezone={timezone} /> : null}
-        {tab === 'movements' ? <Movements warehouseId={warehouseId} timezone={timezone} /> : null}
+        {tab === 'balances' ? <Balances key={`${skuId}/${locationId}`} warehouseId={warehouseId} timezone={timezone} initialSkuId={skuId} locationId={locationId} place={place} /> : null}
+        {tab === 'movements' ? <Movements key={`${skuId}/${locationId}`} warehouseId={warehouseId} timezone={timezone} initialSkuId={skuId} locationId={locationId} place={place} /> : null}
         {tab === 'lots' ? <Lots warehouseId={warehouseId} timezone={timezone} /> : null}
       </div>
     </div>
+  );
+}
+
+interface ListProps {
+  warehouseId: string;
+  timezone?: string;
+  initialSkuId: string;
+  locationId: string | undefined;
+  place: ReactNode;
+}
+
+function PlaceFilter({ warehouseId, locationId, onClear }: { warehouseId: string; locationId: string; onClear: () => void }) {
+  const location = useLocationDetail(warehouseId, locationId);
+  return (
+    <span className="inline-flex items-center gap-1 rounded-md border border-input bg-card py-1 pl-3 pr-1 text-sm">
+      Only at <span className="font-mono font-medium">{location.data?.code ?? '…'}</span>
+      <Button type="button" variant="ghost" size="icon" className="size-9 sm:size-7" aria-label="Show every location" onClick={onClear}>
+        <Icon name="close" />
+      </Button>
+    </span>
   );
 }
 
@@ -58,6 +89,9 @@ function QueryState({ query, children }: { query: { isPending: boolean; isError:
 
 function StockPosition({ warehouseId }: { warehouseId: string }) {
   const summary = useInventorySummary(warehouseId);
+  // Only for the expiry note. Without it the table stays complete.
+  const planning = useOverviewPlanning(warehouseId);
+  const expiring = new Map(planning.data?.forecast.map((row) => [row.skuId, Number(row.nearExpiry)]));
   const totals = summary.data ? stockTotals(summary.data) : undefined;
   return (
     <QueryState query={summary}>
@@ -79,6 +113,12 @@ function StockPosition({ warehouseId }: { warehouseId: string }) {
               </p>
             </Notice>
           ) : null}
+          <div className="grid items-start gap-4 xl:grid-cols-2">
+            <Panel title="What the stock can be used for" description="Physical units by state">
+              <StockBreakdown totals={totals} />
+            </Panel>
+            <ZoneDistribution warehouseId={warehouseId} />
+          </div>
           <p className="text-sm text-muted-foreground">
             Business date <span className="font-medium text-foreground">{summary.data.businessDate}</span>. Stock expiring on or before this date is expired and not available.
           </p>
@@ -105,6 +145,14 @@ function StockPosition({ warehouseId }: { warehouseId: string }) {
                   <TD>
                     <span className="font-mono font-medium">{sku.skuCode}</span>
                     <span className="block text-xs text-muted-foreground">{sku.skuName}</span>
+                    {sku.physical > 0 ? (
+                      <>
+                        <StockSplit totals={stockTotals({ skus: [sku] })} label={`${sku.skuCode} by state`} />
+                        <Link className={`${textLink} text-xs`} to={`/manager/floor-plan?colour=product&sku=${sku.skuId}`} aria-label={`Where is ${sku.skuCode}?`}>
+                          Where is it?
+                        </Link>
+                      </>
+                    ) : null}
                   </TD>
                   <QtyTD value={sku.physical} className="font-medium" />
                   <QtyTD value={sku.eligible} />
@@ -113,7 +161,7 @@ function StockPosition({ warehouseId }: { warehouseId: string }) {
                   <QtyTD value={sku.fulfilmentCustody}>{sku.fulfilmentCustodyExpired > 0 ? <span className="block text-xs text-amber-800">{sku.fulfilmentCustodyExpired} expired</span> : null}</QtyTD>
                   <QtyTD value={sku.byCondition.PENDING_QC} />
                   <QtyTD value={sku.restricted} />
-                  <QtyTD value={sku.expired} className={sku.expired > 0 ? 'text-amber-800' : undefined} />
+                  <QtyTD value={sku.expired} className={sku.expired > 0 ? 'text-amber-800' : undefined}>{expiring.get(sku.skuId) ? <span className="block whitespace-nowrap text-xs text-amber-800">{expiring.get(sku.skuId)} within {planning.data?.settings.nearExpiryDays} days</span> : null}</QtyTD>
                   <QtyTD value={sku.frozen} className={sku.frozen > 0 ? 'text-amber-800' : undefined} />
                   <QtyTD value={sku.deficit} className={sku.deficit > 0 ? 'font-semibold text-red-700' : undefined} />
                 </TR>
@@ -155,12 +203,12 @@ function balanceStatus(balance: Balance): ReactNode {
   );
 }
 
-function Balances({ warehouseId, timezone }: { warehouseId: string; timezone?: string }) {
-  const [skuId, setSkuId] = useState('');
+function Balances({ warehouseId, timezone, initialSkuId, locationId, place }: ListProps) {
+  const [skuId, setSkuId] = useState(initialSkuId);
   const [condition, setCondition] = useState<StockCondition | ''>('');
   const [includeEmpty, setIncludeEmpty] = useState(false);
   const [offset, setOffset] = useState(0);
-  const filters = { skuId: skuId || undefined, condition: condition || undefined, includeEmpty: includeEmpty || undefined, limit: PAGE, offset };
+  const filters = { skuId: skuId || undefined, locationId, condition: condition || undefined, includeEmpty: includeEmpty || undefined, limit: PAGE, offset };
   const balances = useQuery({
     queryKey: [...warehouseKey(warehouseId), 'inventory', 'balances', filters],
     queryFn: () => apiRequest(`${warehousePath(warehouseId)}/inventory/balances${queryString(filters)}`, { schema: balanceListSchema }),
@@ -169,6 +217,7 @@ function Balances({ warehouseId, timezone }: { warehouseId: string; timezone?: s
   return (
     <div className="space-y-4">
       <Toolbar label="Filter balances">
+        {place}
         <SkuFilter
           warehouseId={warehouseId}
           value={skuId}
@@ -259,11 +308,11 @@ const endpoint = (side: Movement['source']) =>
     <span className="text-muted-foreground">—</span>
   );
 
-function Movements({ warehouseId, timezone }: { warehouseId: string; timezone?: string }) {
-  const [skuId, setSkuId] = useState('');
+function Movements({ warehouseId, timezone, initialSkuId, locationId, place }: ListProps) {
+  const [skuId, setSkuId] = useState(initialSkuId);
   const [type, setType] = useState<MovementType | ''>('');
   const [offset, setOffset] = useState(0);
-  const filters = { skuId: skuId || undefined, type: type || undefined, limit: PAGE, offset };
+  const filters = { skuId: skuId || undefined, locationId, type: type || undefined, limit: PAGE, offset };
   const movements = useQuery({
     queryKey: [...warehouseKey(warehouseId), 'inventory', 'movements', filters],
     queryFn: () => apiRequest(`${warehousePath(warehouseId)}/inventory/movements${queryString(filters)}`, { schema: movementListSchema }),
@@ -272,6 +321,7 @@ function Movements({ warehouseId, timezone }: { warehouseId: string; timezone?: 
   return (
     <div className="space-y-4">
       <Toolbar label="Filter movements">
+        {place}
         <SkuFilter
           warehouseId={warehouseId}
           value={skuId}

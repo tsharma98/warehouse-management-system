@@ -36,6 +36,11 @@
   --chart-demand: #e8712c;
   --chart-backlog: #9a5a1a;
   --chart-track: oklch(0.935 0.006 255);
+
+  /* Share of a location's limit: one hue, light to dark. Near and over a limit use the status tones. */
+  --load-low: oklch(0.955 0.022 255);
+  --load-medium: oklch(0.9 0.05 255);
+  --load-high: oklch(0.82 0.085 255);
 }
 
 @theme inline {
@@ -69,6 +74,9 @@
   --color-chart-demand: var(--chart-demand);
   --color-chart-backlog: var(--chart-backlog);
   --color-chart-track: var(--chart-track);
+  --color-load-low: var(--load-low);
+  --color-load-medium: var(--load-medium);
+  --color-load-high: var(--load-high);
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) + 2px);
@@ -106,4 +114,17 @@
     background-repeat: no-repeat;
     background-size: 1rem;
   }
+}
+
+/* Figures from a forecast: hatched, so that they never look like recorded stock or work. */
+@utility hatched {
+  background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.55) 0 3px, transparent 3px 7px);
+}
+/* A load that cannot be expressed as a share of a limit. */
+@utility load-unknown {
+  background-image: repeating-linear-gradient(135deg, var(--card) 0 5px, var(--secondary) 5px 10px);
+}
+/* A blocked place: takes no new goods. */
+@utility load-blocked {
+  background-image: repeating-linear-gradient(45deg, oklch(0.85 0.012 258) 0 3px, oklch(0.945 0.006 255) 3px 9px);
 }

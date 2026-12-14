@@ -13,7 +13,7 @@ test('manager signs in to the manager workspace and is kept out of the worker sh
 
   await signIn(page, seededAccount('manager'));
   await expect(page).toHaveURL(/\/manager$/);
-  await expect(page.getByRole('heading', { name: 'Manager workspace' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Control tower' })).toBeVisible();
   // Loaded from the manager-only warehouse endpoint.
   await expect(page.getByText(process.env.SEED_WAREHOUSE_TIMEZONE || 'Asia/Kolkata')).toBeVisible();
 

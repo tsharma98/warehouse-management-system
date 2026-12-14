@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { AdjustmentsPage } from '@/features/adjustments/AdjustmentsPage';
 import { AuditPage } from '@/features/audit/AuditPage';
 import type { ShellContext } from '@/features/auth/RequireRole';
+import { FloorPlanPage } from '@/features/floor-plan/FloorPlanPage';
 import { InboundOrderCreatePage } from '@/features/inbound/InboundOrderCreatePage';
 import { InboundOrderPage } from '@/features/inbound/InboundOrderPage';
 import { InboundOrdersPage } from '@/features/inbound/InboundOrdersPage';
@@ -150,6 +151,7 @@ export function ManagerShell({ me, membership }: ShellContext) {
             <Route path="orders/:orderId/edit" element={<OrderEditorPage warehouseId={warehouseId} />} />
             <Route path="adjustments" element={<AdjustmentsPage warehouseId={warehouseId} userId={me.user.id} timezone={warehouse.data?.timezone} />} />
             <Route index element={<OverviewPage warehouseId={warehouseId} warehouse={warehouse.data} />} />
+            <Route path="floor-plan" element={<FloorPlanPage warehouseId={warehouseId} timezone={warehouse.data?.timezone} />} />
             <Route path="inbound" element={<InboundOrdersPage warehouseId={warehouseId} />} />
             <Route path="inbound/new" element={<InboundOrderCreatePage warehouseId={warehouseId} />} />
             <Route path="inbound/:orderId" element={<InboundOrderPage warehouseId={warehouseId} userId={me.user.id} timezone={warehouse.data?.timezone} />} />

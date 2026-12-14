@@ -14,7 +14,13 @@ export interface NavSection {
 
 /** Manager navigation, grouped by the kind of work. */
 export const NAVIGATION: NavSection[] = [
-  { title: 'Workspace', items: [{ to: '/manager', label: 'Overview', icon: 'overview', end: true }] },
+  {
+    title: 'Workspace',
+    items: [
+      { to: '/manager', label: 'Overview', icon: 'overview', end: true },
+      { to: '/manager/floor-plan', label: 'Floor plan', icon: 'floorPlan' },
+    ],
+  },
   {
     title: 'Operations',
     items: [

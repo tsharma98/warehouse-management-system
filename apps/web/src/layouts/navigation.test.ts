@@ -6,7 +6,7 @@ describe('manager navigation', () => {
     expect(NAVIGATION.map((section) => section.title)).toEqual(['Workspace', 'Operations', 'Inventory', 'Planning', 'Warehouse setup', 'Administration']);
     const paths = NAVIGATION.flatMap((section) => section.items.map((item) => item.to));
     expect(new Set(paths).size).toBe(paths.length);
-    expect(paths).toHaveLength(13);
+    expect(paths).toHaveLength(14);
   });
 
   it('locates a page and its sub-pages without confusing neighbours', () => {

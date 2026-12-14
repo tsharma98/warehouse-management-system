@@ -6,7 +6,7 @@ import { MARK_TONES, type Tone } from './tone';
 
 /** A row of figures that belong together. */
 export function StatGrid({ children, className }: { children: ReactNode; className?: string }) {
-  return <dl className={cn('grid gap-3 sm:grid-cols-2 xl:grid-cols-4', className)}>{children}</dl>;
+  return <dl className={cn('grid grid-cols-2 gap-3 xl:grid-cols-4', className)}>{children}</dl>;
 }
 
 /**
@@ -15,7 +15,7 @@ export function StatGrid({ children, className }: { children: ReactNode; classNa
  */
 export function Stat({ label, value, note, to, tone = 'neutral', icon }: { label: string; value: ReactNode; note?: ReactNode; to?: string; tone?: Tone; icon?: IconName }) {
   return (
-    <div className={cn('relative rounded-lg border bg-card px-4 py-3 shadow-xs', tone === 'warn' && 'border-amber-300', tone === 'bad' && 'border-red-300', to && 'transition-colors focus-within:ring-2 focus-within:ring-ring hover:border-ring/60')}>
+    <div className={cn('relative rounded-lg border bg-card px-3 py-2.5 shadow-xs sm:px-4 sm:py-3', tone === 'warn' && 'border-amber-300', tone === 'bad' && 'border-red-300', to && 'transition-colors focus-within:ring-2 focus-within:ring-ring hover:border-ring/60')}>
       <dt className="flex items-center justify-between gap-2 text-[0.8125rem] text-muted-foreground">
         {to ? (
           // The whole tile is the link's target; its name stays the label.
@@ -29,7 +29,7 @@ export function Stat({ label, value, note, to, tone = 'neutral', icon }: { label
       </dt>
       <dd className="mt-0.5">
         <span className="text-2xl font-semibold tracking-tight">{value}</span>
-        {note ? <span className="ml-2 text-[0.8125rem] text-muted-foreground">{note}</span> : null}
+        {note ? <span className="block text-[0.8125rem] leading-5 text-muted-foreground sm:ml-2 sm:inline">{note}</span> : null}
       </dd>
     </div>
   );
