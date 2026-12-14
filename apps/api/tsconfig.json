@@ -4,5 +4,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["src", "migrations", "tests", "vitest.config.ts", "vitest.integration.config.ts"]
+  "include": ["src", "migrations", "scripts", "tests", "vitest.config.ts", "vitest.integration.config.ts"]
 }

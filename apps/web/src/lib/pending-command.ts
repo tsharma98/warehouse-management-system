@@ -3,6 +3,7 @@ import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import { ApiError, apiRequest, type Parser } from './api';
 import type { CommandRequest } from './command';
+import { refreshAfterCommand } from './refresh';
 
 /**
  * Reload-safe recovery for physical task commands (ARCHITECTURE §4, D-024/D-033). Before a command
@@ -115,7 +116,7 @@ export function usePendingCommand<T>(options: {
       setError(null);
       const parsed = schema.parse(response.result);
       setSettled({ label, outcome: response.outcome, result: parsed });
-      await queryClient.invalidateQueries({ queryKey: invalidate });
+      await refreshAfterCommand(queryClient, invalidate);
       return parsed;
     },
     [store, userId, scope, schema, queryClient, invalidate],

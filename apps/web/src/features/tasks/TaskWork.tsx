@@ -4,6 +4,7 @@ import {
   reportTaskExceptionSchema,
   type ConfirmTaskRequest,
   type OperationOutcome,
+  type StockCondition,
   type Task,
 } from '@wms/contracts';
 import { useState, type FormEvent, type ReactNode } from 'react';
@@ -12,6 +13,7 @@ import { Field } from '@/components/field';
 import { Badge, ErrorMessage, Loading } from '@/components/page';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { advanceOnEnter, QuantityField, ScanField } from '@/components/scan-field';
 import { fieldErrors, wholeNumber } from '@/lib/form-values';
 import { usePendingCommand } from '@/lib/pending-command';
@@ -288,17 +290,19 @@ function ConfirmForm({ task, base, command, locked }: { task: Task; base: string
           batchScan: lotHasBatch ? text('batch') || null : null,
           destinationLocationScan: text('destination'),
           ...(task.type==='STAGE'?{packageScan:text('package')}:{}),
-          ...(task.type==='RECOVERY'?{condition:text('condition')||'RESTRICTED',expiryDate:text('expiry')||null}:{}),
+          ...(task.type==='RECOVERY'?{condition:text('condition'),expiryDate:text('expiry')||null}:{}),
         };
     }
   }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (task.type === 'RECOVERY' && !text('condition')) return setErrors({ condition: 'Choose the condition you verified.' });
     const parsed = confirmTaskSchema.safeParse(body());
     if (!parsed.success) return setErrors(fieldErrors(parsed.error.issues));
     if (task.type === 'RECEIPT' && batchTracked && !text('batch').trim()) return setErrors({ batchCode: 'Enter the batch printed on the goods.' });
     if (task.type === 'RECEIPT' && expiryTracked && !text('expiry')) return setErrors({ expiryDate: 'Enter the expiry date printed on the goods.' });
+    if (task.type === 'RECOVERY' && expiryTracked && !text('expiry')) return setErrors({ expiryDate: 'Enter the expiry date printed on the goods.' });
     setErrors({});
     await command.run({ method: 'POST', path: `${base}/confirm`, body: parsed.data }, confirmLabel(parsed.data));
   }
@@ -321,7 +325,25 @@ function ConfirmForm({ task, base, command, locked }: { task: Task; base: string
         <ScanField id="scan-destination" label="Scan destination location" value={text('destination')} onChange={set('destination')} error={errors.destinationLocationScan} hint={task.destination ? `Take it to ${task.destination.locationCode}` : undefined} />
       ) : null}
       {task.type==='STAGE'&&<ScanField id="scan-package" label="Scan package" value={text('package')} onChange={set('package')} hint={task.outbound?.packageCode??undefined}/>}
-      {task.type==='RECOVERY'&&<><label className="block">Verified condition<select aria-label="Verified condition" value={text('condition')||'RESTRICTED'} onChange={e=>set('condition')(e.target.value)}><option>ACCEPTED</option><option>RESTRICTED</option><option>DAMAGED</option><option>REJECTED</option></select></label><Field id="recovery-expiry" label="Verified expiry date (leave empty for untracked goods)"><Input id="recovery-expiry" type="date" value={text('expiry')} onChange={e=>set('expiry')(e.target.value)}/></Field></>}
+      {task.type === 'RECOVERY' ? (
+        <>
+          <Field id="recovery-condition" label="Verified condition" error={errors.condition} hint={`The manager directed ${CONDITION_LABELS[(task.outbound?.recoveryCondition ?? 'RESTRICTED') as StockCondition].toLowerCase()}. If the goods differ, report a problem instead.`}>
+            <Select id="recovery-condition" value={text('condition')} onChange={(e) => set('condition')(e.target.value)}>
+              <option value="">Choose what you see…</option>
+              {(['ACCEPTED', 'RESTRICTED', 'DAMAGED', 'REJECTED'] as const).map((condition) => (
+                <option key={condition} value={condition}>
+                  {CONDITION_LABELS[condition]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          {expiryTracked ? (
+            <Field id="recovery-expiry" label="Verified expiry date" error={errors.expiryDate}>
+              <Input id="recovery-expiry" type="date" value={text('expiry')} onChange={(e) => set('expiry')(e.target.value)} />
+            </Field>
+          ) : null}
+        </>
+      ) : null}
       {task.type === 'QC' ? (
         <div className="grid grid-cols-3 gap-3">
           <QuantityField id="qc-accepted" label="Accepted" value={text('accepted')} onChange={set('accepted')} error={errors.accepted} />

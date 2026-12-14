@@ -17,7 +17,10 @@
     "test:e2e": "playwright test -c tests/e2e/playwright.config.ts",
     "test:provisioning": "bash infra/db/managed-sim.sh",
     "db:migrate": "pnpm --filter @wms/api db:migrate",
-    "db:seed": "pnpm --filter @wms/api db:seed"
+    "db:seed": "pnpm --filter @wms/api db:seed",
+    "demo": "pnpm --filter @wms/api demo",
+    "demo:setup": "pnpm --filter @wms/api demo:setup",
+    "demo:walkthrough": "pnpm --filter @wms/api demo:walkthrough"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

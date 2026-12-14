@@ -39,7 +39,7 @@ export function OverviewPage({ warehouseId, warehouse }: { warehouseId: string; 
         <Figure label="Tasks waiting for a manager" to="/manager/tasks" query={waiting} value={waiting.data?.page.total} note={active.data ? `of ${active.data.page.total} active tasks` : undefined} attention />
         <Figure label="Units in the warehouse" to="/manager/inventory" query={stock} value={total((sku) => sku.physical)} />
         <Figure label="Units available to reserve" to="/manager/inventory" query={stock} value={total((sku) => sku.available)} />
-        <Figure label="Units short for orders" to="/manager/orders" query={stock} value={total((sku) => sku.deficit)} attention />
+        <Figure label="Reserved units without stock" to="/manager/orders" query={stock} value={total((sku) => sku.deficit)} attention />
       </dl>
       <Card>
         <CardHeader>

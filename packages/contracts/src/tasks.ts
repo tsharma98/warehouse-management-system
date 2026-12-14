@@ -53,7 +53,7 @@ export const taskSchema = z.object({
       closedShort: z.int(),
     })
     .nullable(),
-  outbound: z.object({ orderId: z.uuid(), orderCode: z.string(), packageCode: z.string().nullable(), packageStatus: z.string().nullable(), recoveryPurpose: z.string().nullable(), lifecycle: z.string().optional(), holdReason: z.string().nullable().optional(), stopAcknowledged: z.boolean().optional() }).nullable().optional(),
+  outbound: z.object({ orderId: z.uuid(), orderCode: z.string(), packageCode: z.string().nullable(), packageStatus: z.string().nullable(), recoveryPurpose: z.string().nullable(), recoveryCondition: z.string().nullable().optional(), lifecycle: z.string().optional(), holdReason: z.string().nullable().optional(), stopAcknowledged: z.boolean().optional() }).nullable().optional(),
   planned: z.int(),
   confirmed: z.int(),
   closedShort: z.int(),

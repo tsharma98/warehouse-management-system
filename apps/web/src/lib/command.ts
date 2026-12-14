@@ -2,6 +2,7 @@ import { commandResponseSchema } from '@wms/contracts';
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { useState } from 'react';
 import { apiRequest, type Parser } from './api';
+import { refreshAfterCommand } from './refresh';
 
 /** One business command request (ARCHITECTURE §4): every POST/PUT carries an Idempotency-Key. */
 export interface CommandRequest {
@@ -54,7 +55,7 @@ export function useCommand<T>(schema: Parser<T>, invalidate: QueryKey) {
     mutationFn: (request: CommandRequest) => sendCommand(request, keys.keyFor(request), schema),
     onSuccess: async () => {
       keys.settle();
-      await queryClient.invalidateQueries({ queryKey: invalidate });
+      await refreshAfterCommand(queryClient, invalidate);
     },
   });
 }

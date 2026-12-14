@@ -5,6 +5,7 @@ import { useSession } from '@/features/auth/session';
 import { warehouseKey } from '@/features/setup/data';
 import { sendCommand, type CommandRequest } from '@/lib/command';
 import { ApiError } from '@/lib/api';
+import { refreshAfterCommand } from '@/lib/refresh';
 interface Pending {
     key: string;
     request: CommandRequest;
@@ -44,6 +45,6 @@ export function useAdjustmentCommand(warehouseId: string) {
                     clear();
                 throw e;
             }
-        }, onSuccess: async () => { clear(); await client.invalidateQueries({ queryKey: warehouseKey(warehouseId) }); } });
+        }, onSuccess: async () => { clear(); await refreshAfterCommand(client, warehouseKey(warehouseId)); } });
     return { ...mutation, pending, retry: () => pending ? mutation.mutateAsync(pending.request) : Promise.reject(new Error('No pending adjustment.')) };
 }

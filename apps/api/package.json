@@ -13,7 +13,10 @@
     "db:migrate": "tsx --conditions=@wms/source --env-file-if-exists=../../.env src/db/cli/migrate.ts",
     "db:seed": "tsx --conditions=@wms/source --env-file-if-exists=../../.env src/db/cli/seed.ts",
     "db:migrate:dist": "node --env-file-if-exists=../../.env dist/src/db/cli/migrate.js",
-    "db:seed:dist": "node --env-file-if-exists=../../.env dist/src/db/cli/seed.js"
+    "db:seed:dist": "node --env-file-if-exists=../../.env dist/src/db/cli/seed.js",
+    "demo": "tsx --conditions=@wms/source --env-file-if-exists=../../.env scripts/demo-serve.ts",
+    "demo:setup": "tsx --conditions=@wms/source --env-file-if-exists=../../.env scripts/demo.ts setup",
+    "demo:walkthrough": "tsx --conditions=@wms/source --env-file-if-exists=../../.env scripts/demo.ts walkthrough"
   },
   "dependencies": {
     "@node-rs/argon2": "2.2.2",
