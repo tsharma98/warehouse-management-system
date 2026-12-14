@@ -20,21 +20,21 @@ export function OrderProgress({ order, step }: { order: Order; step: FulfilmentS
   const reached = FULFILMENT_STEPS.indexOf(step);
   const cover = orderCover(order);
   return (
-    <section aria-label="Progress" className="space-y-4 rounded-lg border bg-card px-4 py-3.5 shadow-xs">
+    <section aria-label="Progress" className="@container space-y-4 rounded-lg border bg-card px-4 py-3.5 shadow-xs">
       <ol aria-label="Order progress" className="flex overflow-x-auto pb-0.5">
         {FULFILMENT_STEPS.map((name, index) => {
           const done = index <= reached;
           return (
-            <li key={name} aria-current={index === reached ? 'step' : undefined} className="flex min-w-max flex-1 items-center gap-2 last:flex-none max-md:gap-1.5">
+            <li key={name} aria-current={index === reached ? 'step' : undefined} className="flex min-w-max flex-1 items-center gap-2 last:flex-none @max-[50rem]:gap-1.5">
               <span className={cn('flex size-5 shrink-0 items-center justify-center rounded-full border text-[0.6875rem] font-semibold', done ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-card text-muted-foreground')}>
                 {done ? <Icon name="check" className="size-3" strokeWidth={3} /> : index + 1}
               </span>
-              {/* On a phone only the current step is written out; the others keep their name for screen readers. */}
-              <span className={cn('whitespace-nowrap text-[0.8125rem]', index === reached ? 'font-semibold' : done ? 'max-md:sr-only' : 'text-muted-foreground max-md:sr-only')}>
+              {/* In a narrow card only the current step is written out; the others keep their name for screen readers. */}
+              <span className={cn('whitespace-nowrap text-[0.8125rem]', index === reached ? 'font-semibold' : done ? '@max-[50rem]:sr-only' : 'text-muted-foreground @max-[50rem]:sr-only')}>
                 {name}
                 {done ? <span className="sr-only"> (done)</span> : null}
               </span>
-              {index < FULFILMENT_STEPS.length - 1 ? <span aria-hidden="true" className={cn('mx-2 h-px min-w-3 flex-1 max-md:mr-1.5 max-md:ml-0 max-md:min-w-1.5', index < reached ? 'bg-primary' : 'bg-border')} /> : null}
+              {index < FULFILMENT_STEPS.length - 1 ? <span aria-hidden="true" className={cn('mx-2 h-px min-w-3 flex-1 @max-[50rem]:mr-1.5 @max-[50rem]:ml-0 @max-[50rem]:min-w-1.5', index < reached ? 'bg-primary' : 'bg-border')} /> : null}
             </li>
           );
         })}

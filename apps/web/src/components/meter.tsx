@@ -46,7 +46,7 @@ export function SegmentedBar({ segments, label }: { segments: Segment[]; label: 
       <ul className="grid gap-x-6 gap-y-1.5 text-[0.8125rem] sm:grid-cols-2 xl:grid-cols-3">
         {segments.map((segment) => (
           <li key={segment.label} className="flex items-center gap-2">
-            <span aria-hidden="true" className={cn('size-2.5 rounded-sm', segment.color)} />
+            <span aria-hidden="true" className={cn('size-2.5 shrink-0 rounded-sm', segment.color)} />
             <span className="text-muted-foreground">{segment.label}</span>
             <span className="ml-auto font-medium tabular-nums">{segment.value}</span>
           </li>

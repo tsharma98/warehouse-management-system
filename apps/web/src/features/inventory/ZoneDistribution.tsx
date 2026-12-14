@@ -34,11 +34,11 @@ export function ZoneDistribution({ warehouseId }: { warehouseId: string }) {
           {rows.length === 0 ? <p className="text-muted-foreground">No zones yet.</p> : null}
           <ul aria-label="Physical units by zone" className="space-y-2">
             {rows.map(({ zone, stored, unidentified }) => (
-              <li key={zone.id} className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_8.5rem] items-center gap-3">
+              <li key={zone.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)_8.5rem]">
                 <Link to={`/manager/floor-plan?zone=${encodeURIComponent(zone.code)}`} className="truncate rounded-sm font-medium hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   {zone.name}
                 </Link>
-                <span aria-hidden="true" className="h-2 rounded-r bg-chart-available" style={{ width: `${share(stored, max)}%`, minWidth: stored > 0 ? 3 : 0 }} />
+                <span aria-hidden="true" className="h-2 rounded-r bg-chart-available max-sm:order-last max-sm:col-span-2" style={{ width: `${share(stored, max)}%`, minWidth: stored > 0 ? 3 : 0 }} />
                 <span className="text-right tabular-nums">
                   <span className="font-medium">{stored}</span>
                   {unidentified > 0 ? <span className="text-amber-800"> + {unidentified} unidentified</span> : null}

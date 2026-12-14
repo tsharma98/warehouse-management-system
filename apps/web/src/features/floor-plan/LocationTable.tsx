@@ -28,7 +28,7 @@ export function LocationTable({ locations, tasks, exceptions, onOpen }: { locati
         {locations.map((location) => (
           <TR key={location.id}>
             <TD>
-              <button type="button" onClick={() => onOpen(location.code)} className="rounded-sm font-mono font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <button type="button" onClick={() => onOpen(location.code)} className="whitespace-nowrap rounded-sm font-mono font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 {location.code}
               </button>
             </TD>

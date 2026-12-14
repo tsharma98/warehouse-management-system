@@ -41,7 +41,7 @@ export function NumTD({ className, ...props }: ComponentProps<'td'>) {
 /** Numeric cell where zero recedes, so the quantities that exist stand out when scanning a column. */
 export function QtyTD({ value, className, children }: { value: number | string; className?: string; children?: ReactNode }) {
   return (
-    <NumTD className={cn(String(value) === '0' ? 'text-muted-foreground/60' : undefined, className)}>
+    <NumTD className={cn(String(value) === '0' ? 'text-muted-foreground' : undefined, className)}>
       {value}
       {children}
     </NumTD>
