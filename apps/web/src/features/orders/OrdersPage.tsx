@@ -1,3 +1,5 @@
+import { OutboundPanel } from '../outbound/OutboundPanel';
+import { useSearchParams } from 'react-router';
 import { orderListSchema, orderSchema, type Order } from '@wms/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -12,8 +14,8 @@ type Line = {
     skuId: string;
     quantity: number;
 };
-export function OrdersPage({ warehouseId }: {
-    warehouseId: string;
+export function OrdersPage({ warehouseId, userId }: {
+    warehouseId: string; userId: string;
 }) {
     const base = warehousePath(warehouseId);
     const key = warehouseKey(warehouseId);
@@ -23,9 +25,11 @@ export function OrdersPage({ warehouseId }: {
     const [code, setCode] = useState('');
     const [lines, setLines] = useState<Line[]>([{ skuId: '', quantity: 1 }]);
     const [editing, setEditing] = useState<Order | null>(null);
-    const [selected, setSelected] = useState<string | null>(null);
+    const [params] = useSearchParams();
+    const [selected, setSelected] = useState<string | null>(params.get('order'));
     const [notice, setNotice] = useState('');
-    const current = query.data?.items.find(o => o.id === selected);
+    const selectedOrder = useQuery({ queryKey: [...key, 'order', selected], queryFn: () => apiRequest(`${base}/orders/${selected!}`, { schema: orderSchema }), enabled: selected !== null });
+    const current = selectedOrder.data ?? query.data?.items.find(o => o.id === selected);
     const send = async (method: 'POST' | 'PUT', path: string, body: unknown) => { const result = await mutation.mutateAsync({ method, path: base + path, body }); setSelected(result.id); setNotice(result.holdReason ?? 'Saved.'); return result; };
     return <div className="space-y-6"><PageHeader title="Orders" description="Reserve the complete order from eligible stock. Incomplete allocations are held without new partial reservations."/>
     <form className="space-y-3 rounded border p-4" onSubmit={e => { e.preventDefault(); void send(editing ? 'PUT' : 'POST', editing ? `/orders/${editing.id}/lines` : '/orders', editing ? { expectedVersion: editing.version, lines } : { code, lines }).then(() => { setEditing(null); setCode(''); setLines([{ skuId: '', quantity: 1 }]); }).catch(() => undefined); }}>
@@ -37,6 +41,7 @@ export function OrdersPage({ warehouseId }: {
     </form>
     {mutation.error && <ErrorMessage error={mutation.error}/>} {query.error && <ErrorMessage error={query.error}/>}{notice && <p role="status">{notice}</p>}
     <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th>Order</th><th>State</th><th>Hold</th><th>Actions</th></tr></thead><tbody>{query.data?.items.map(o => <tr key={o.id} className="border-b"><td><button className="underline" onClick={() => setSelected(o.id)}>{o.code}</button></td><td>{o.lifecycle}</td><td>{o.holdReason ?? '—'}</td><td className="flex gap-2 py-2">{o.lifecycle === 'OPEN' && <><Button size="sm" variant="outline" onClick={() => void apiRequest(`${base}/orders/${o.id}`, { schema: orderSchema }).then(fresh => { setEditing(fresh); setLines(fresh.lines.map(l => ({ skuId: l.skuId, quantity: l.quantity }))); }).catch(e => setNotice(e instanceof Error ? e.message : 'Unable to reload order.'))}>Edit</Button><Button size="sm" disabled={mutation.isPending} onClick={() => void send('POST', `/orders/${o.id}/reserve`, { expectedVersion: o.version }).catch(() => undefined)}>Allocate</Button></>}{o.lifecycle === 'RESERVED' && <Button size="sm" disabled={mutation.isPending} onClick={() => void send('POST', `/orders/${o.id}/reallocate`, { expectedVersion: o.version }).catch(() => undefined)}>Reallocate</Button>}<Button size="sm" variant="outline" disabled={mutation.isPending} onClick={() => void send('POST', `/orders/${o.id}/revalidate`, { expectedVersion: o.version }).catch(() => undefined)}>Revalidate</Button></td></tr>)}</tbody></table></div>
+    {current && <OutboundPanel key={current.id} warehouseId={warehouseId} userId={userId} order={current}/>}
     {current && <section className="space-y-3 rounded border p-4"><h2 className="font-semibold">{current.code} allocation and reconciliation</h2>{current.lines.map(l => <p key={l.id}>{l.skuCode}: requested {l.quantity}, storage {l.storage}, fulfilment {l.custody}, deficit {l.deficit}, invalid backing {l.invalidBacking}</p>)}<h3 className="font-semibold">Commitment lineage</h3>{current.commitments.map(c => <p key={c.id} className="break-all text-xs">{c.id} — S {c.s}, F {c.f}, D {c.d}, H {c.h}, R {c.r}; source {c.sourceBalanceId}; replaces {c.replacesCommitmentId ?? 'none'}</p>)}</section>}
   </div>;
 }

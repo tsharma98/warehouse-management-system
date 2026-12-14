@@ -439,3 +439,10 @@ The amendments D-010–D-012 supersede conflicting earlier scope exclusions only
   - the authorized adjustment command (RESERVE-ADJUST, FR-010).
 - **Readings where the policy is silent (Claude Code; owner to confirm):** only expiry-controlled SKUs may lack metadata, so batch-only SKUs still need their batch. Verified-expiry layers of unknown age are eligible and sort after known-age layers of the same expiry. Identification requires full BP-11 metadata.
 - **Consequences:** The contracts stay frozen for INBOUND and RESERVE-ADJUST. Changing any of these rules needs a new decision.
+
+### D-036 — Abnormal incomplete or identity-uncertain actual departure
+- **Status:** Open — owner decision required; no new policy approved.
+- **Date:** 2026-12-14
+- **Context:** OUTBOUND + RECOVERY implements D-022/ARCHITECTURE §3. The approved design explicitly leaves terminal treatment of incomplete or identity-uncertain actual departure to the owner.
+- **Current approved behavior:** Record a physical exception and block normal execution. Implementation retains last verified custody, records the observation, holds the order and refuses recovery/departure resolution while this exception is open. Verified complete departure uses the existing shared shipment/deduction guard.
+- **Owner question:** What verified reconciliation and terminal order/shipment treatment should represent goods that actually departed incompletely or whose identity cannot be established? No partial-shipment or automatic reversal policy is invented here. This does not block unrelated normal operations.

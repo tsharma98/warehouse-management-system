@@ -1,5 +1,5 @@
 # Implementation plan
-Owner-approved architecture; no implementation done. Critical path below; every slice includes API/UI where applicable, tests, PROGRESS and actual test results. Do not claim verified without execution. P1 only after P0 validated. Target Dec 15, deadline Dec 16, high risk; protect demo/validation time, report blockers early.
+Owner-approved architecture; current execution state is in PROGRESS.md. Critical path below; every slice includes API/UI where applicable, tests, PROGRESS and actual test results. Do not claim verified without execution. P1 only after P0 validated. Target Dec 15, deadline Dec 16, high risk; protect demo/validation time, report blockers early.
 
 | ID / depends on | Scope / owner | Acceptance / exclusions |
 |---|---|---|
@@ -9,8 +9,8 @@ Owner-approved architecture; no implementation done. Critical path below; every 
 | INV-CORE / 002 | Claude: master data, immutable layers, balances/ledger, claims/commitment schema and constraints, inventory primitives | AT-04/24, invariant oracle; expiry/date, null-safe uniqueness, capacity/weight/compatibility; no workflow bypass |
 | INBOUND / INV | Claude: expectation, assigned receipt, QC, putaway, discrepancies/unknown conversion, close/remove | AT-02/03/05/17/23; full inbound worker/manager UI, actual custody, concurrent source/destination claims |
 | RESERVE-ADJUST / INV + inbound test fixtures | Codex (owner-assigned Milestone B): full atomic allocation, FEFO/FIFO, loss/deficits, reallocation, stale adjustments | AT-06/07/09/16, actual loss/claims freeze; no partial allocation or invented age |
-| OUTBOUND / reserve | Claude: release, assigned start/pick/pack/stage/dispatch | AT-08/10/12/13/15/17, physical conservation and replay; no partial shipment |
-| RECOVERY / outbound | Claude: cancel, stop acknowledgement, exception resolution, expiry recovery/repack, actual complete departure reconciliation | AT-11/12/13, both race orders, no false reversal; escalate abnormal partial departure |
+| OUTBOUND / reserve | Codex (owner-authorized autonomous continuation): release, assigned start/pick/pack/stage/dispatch | AT-08/10/12/13/15/17, physical conservation and replay; no partial shipment |
+| RECOVERY / outbound | Codex (same authorization): cancel, stop acknowledgement, exception resolution, expiry recovery/repack, actual complete departure reconciliation | AT-11/12/13, both race orders, no false reversal; escalate abnormal partial departure |
 | PLAN-INTEL / stable inventory + order/demand/read contracts | Codex or separate Claude worktree: forecast/workforce/finance/intelligence and manager UI | AT-18/19/21/22, exact numeric, history coverage, no mutation; no ML/auto action |
 | UI / stable per-slice DTOs | separate worktree if helpful, otherwise slice authors | manager setup/operations and worker scan/retry flows, mobile; no invented API |
 | DEMO / all P0 | Claude integration; independent Codex review of Claude work, Claude reviews Codex work | AT-01–24, clean setup, hosted and local demo, seed through commands, actual test report |

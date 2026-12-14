@@ -137,7 +137,7 @@ export const revalidateOrderCommand: CommandDefinition<{
         await ctx.audit({ entityType: 'order', entityId: o.id, action: 'order.revalidate', before, after: result });
         return { outcome: held ? 'HELD' : 'APPLIED', result };
     } };
-function allocationCommand(replace: boolean): CommandDefinition<{
+export function allocationCommand(replace: boolean, releasedWork?: { prepare(ctx: CommandContext, order: Order): Promise<void>; complete(ctx: CommandContext, order: Order): Promise<void> }): CommandDefinition<{
     expectedVersion: number;
 }, Order> {
     return { name: replace ? 'order.reallocate' : 'order.reserve', roles: ['MANAGER'], async execute(ctx, p) {
@@ -146,8 +146,9 @@ function allocationCommand(replace: boolean): CommandDefinition<{
             if (replace ? !['RESERVED', 'RELEASED'].includes(before.lifecycle) : before.lifecycle !== 'OPEN')
                 throw new AppError(409, 'INVALID_TRANSITION', 'Order is not in the required lifecycle.');
             // Released task regeneration belongs to OUTBOUND. Do not mutate another slice's tasks.
-            if (before.lifecycle === 'RELEASED')
+            if (before.lifecycle === 'RELEASED' && !releasedWork)
                 throw new AppError(409, 'INVALID_TRANSITION', 'Released work requires the outbound reconciliation workflow.');
+            if (before.lifecycle === 'RELEASED') await releasedWork!.prepare(ctx,before);
             const o = await revalidateOrder(ctx, before.id);
             const [recovery] = await ctx.manager.query<unknown[]>(`SELECT 1 FROM wms.inventory_balances b JOIN wms.commitments c ON c.id=b.commitment_id JOIN wms.order_lines l ON l.id=c.order_line_id JOIN wms.lots lt ON lt.id=b.lot_id WHERE l.order_id=$1 AND b.quantity>0 AND (b.condition<>'ACCEPTED' OR lt.expiry_date<=$2::date OR EXISTS(SELECT FROM wms.exceptions e WHERE e.balance_id=b.id AND e.status='OPEN')) LIMIT 1`, [o.id, ctx.businessDate]);
             if (recovery) {
@@ -224,7 +225,8 @@ function allocationCommand(replace: boolean): CommandDefinition<{
                 await createCommitment(ctx, { orderLineId: step.lineId, sourceBalanceId: step.balanceId, quantity: step.quantity, replacesCommitmentId: step.oldId });
                 await assertBackingWithinStock(ctx, step.balanceId);
             }
-            await markOrder(ctx, o.id, null, 'RESERVED');
+            await markOrder(ctx, o.id, null, before.lifecycle === 'RELEASED' ? undefined : 'RESERVED');
+            if (before.lifecycle === 'RELEASED') await releasedWork!.complete(ctx, await orderWithEligibility(ctx,o.id));
             const result = await orderWithEligibility(ctx, o.id);
             await ctx.audit({ entityType: 'order', entityId: o.id, action: replace ? 'order.reallocate' : 'order.reserve', before, after: result });
             return { outcome: 'APPLIED', result };

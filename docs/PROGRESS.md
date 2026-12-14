@@ -16,7 +16,8 @@ _Last updated: 2026-12-14 · Target Dec 15 · Deadline Dec 16_
 | INBOUND | Pinned `b19e525` (PR #5), locally merged into Milestone B; independent review pending. [Slice handoff](INBOUND_CONTRACTS.md) |
 | RESERVE-ADJUST | Pinned `4cd8c85` (PR #4), locally merged after INBOUND; independent review pending. [Slice handoff](RESERVE_ADJUST_CONTRACTS.md) |
 | Milestone B integration | `codex/milestone-b-integration`: merge commits `1595de3`, `318ccb6`; 145 unit, 210 PostgreSQL integration, 13 browser tests pass. Seven production-handler cross-slice scenarios pass. Owner authorized local final commit and continuation on 2026-12-14; committed tree is the Milestone B acceptance candidate. No push or GitHub merge. [Evidence/handoff](MILESTONE_B_INTEGRATION.md) |
-| Application | Combined inbound receipt/QC/putaway/task workflows and manager orders/allocation/adjustment workflows; frozen INV-CORE unchanged |
+| Application | This continuation branch includes receiving through dispatch plus verified cancellation/recovery; frozen INV-CORE unchanged. Independent acceptance pending |
+| OUTBOUND + RECOVERY | Implemented and locally validated on separate `codex/outbound-recovery`: 150 unit, 240 PostgreSQL integration (30 new operational scenarios), 15 browser tests and 100 provisioning simulation checks pass. [Handoff](OUTBOUND_RECOVERY_HANDOFF.md) |
 
 ## Completed
 Product definition and architecture accepted; DOC-004 integrated the accepted [ARCHITECTURE](ARCHITECTURE.md), D-013–028, [REQUIREMENTS](REQUIREMENTS.md) §8, [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md), [handoff](MILESTONE_04_HANDOFF.md), [review disposition](ARCHITECTURE_REVIEW_DISPOSITION.md); original reviews in [reviews/](reviews/), task prompts in [handoffs/](handoffs/).
@@ -93,9 +94,9 @@ INV-CORE ([task](handoffs/INV_CORE_PROMPT.md)), Claude Code, committed with owne
 INBOUND takeover (2026-12-14): preserved Claude's migration, API, contracts, manager/worker screens, scan fields and existing tests. Completed source freeze/blocked-source checks, source-linked task discrepancies and persistent worker unexpected-intake recovery. Added six adjustment-compatibility regressions and extended the browser flow. No new policy/architecture decision or frozen-primitive edits; see [handoff](INBOUND_CONTRACTS.md) for API, evidence and limits.
 
 ## Next actions
-1. Independent review of the combined tree and seven cross-slice scenarios; this integration validation is implementation activity, not independent review.
+1. Independent review of preserved Milestone B `8317e23` and the separate OUTBOUND + RECOVERY implementation candidate. These are implementation/validation activities, not independent approvals.
 2. Preserve this committed Milestone B tree for independent validation. Owner authorized separate OUTBOUND + RECOVERY work from this candidate; push and GitHub merge remain prohibited.
-3. Owner authorized OUTBOUND + RECOVERY implementation in a separate worktree before returning; independent validation is not waived. PLAN-INTEL remains outside scope.
+3. OUTBOUND + RECOVERY is implemented and locally validated in the separate worktree. Owner acceptance and D-036 disposition remain open; PLAN-INTEL remains outside scope.
 4. Hosted smoke remains blocked on secure hosting access: actual managed provisioning, TLS/pooler, HTTPS/login, API-role isolation and proxy configuration. D-032 remains provisional.
 
 ## Risks / blockers
@@ -131,3 +132,11 @@ Base `669eac3` (merged INV-CORE), isolated worktree `/private/tmp/wms-reserve-ad
 - Authorized physical gains/losses, stale balance protection, cost snapshots, oldest-reservation preservation, truthful F→D loss, task invalidation/frozen uncertainty and verified exception closure. Manager screens include explicit retry across lost physical confirmations.
 - Frozen inventory and inbound/task implementation unchanged. Existing inventory tests received only owner-approved real order-line fixture changes. Shared files contain required registrations and test setup.
 - Handoff and integration obligations: [RESERVE_ADJUST_CONTRACTS](RESERVE_ADJUST_CONTRACTS.md). Actual validation: [TEST_PLAN §8](TEST_PLAN.md). Hosted validation and independent review remain separate.
+
+## OUTBOUND + RECOVERY autonomous continuation — implementation complete
+
+Owner authorized local commits and a separate implementation worktree on 2026-12-14. Milestone B acceptance candidate **8317e23ebb0a0b7d85adeed5b9214324c98f69df** is preserved on `codex/milestone-b-acceptance`; it is not independently accepted. Current continuation: `/private/tmp/wms-outbound-recovery`, `codex/outbound-recovery`, from that candidate. No push/main merge or original candidate modification.
+
+Implemented release/discrete pick claims; scan-validated partial picks and verified short resolution/replacement; immutable package sequences; capacity-claimed staging and unique complete dispatch; cancellation stop/assignee acknowledgement, verified manager reconciliation, physical recovery and repack; manager and worker forms using persistent exact-request retry. Migration IDs `1797552000000` (OUTBOUND), `1797638400000` (RECOVERY). Production inventory primitives remain unchanged. Final validation passes: **150 unit, 240 integration, 15 browser tests, 100 provisioning simulation checks**, frozen install, clean migration/rerun, lint/typecheck/build and private-schema verifier. New operational coverage includes expiry recovery/replacement/repack through dispatch, loss during started recovery, complete and unresolved actual departures, and both cancellation race orderings. See [TEST_PLAN §8](TEST_PLAN.md#8-validation-results-actual-runs-only). The local commit containing this handoff is the OUTBOUND + RECOVERY implementation candidate; independent review and owner acceptance remain pending.
+
+Open owner policy: incomplete/identity-uncertain actual departure has no approved terminal treatment. It is recorded as `ACTUAL_DEPARTURE_UNRESOLVED`, holds the order and blocks dependent recovery; no partial shipment or fictitious reversal. Normal lifecycle and verified complete departure continue under approved architecture.

@@ -10,3 +10,5 @@ export * from './tasks.js';
 
 export * from './orders.js';
 export * from './adjustments.js';
+
+export * from './outbound.js';

@@ -1,3 +1,4 @@
+import { PackageWork } from '../outbound/PackageWork';
 import {
   confirmTaskResultSchema,
   confirmTaskSchema,
@@ -141,6 +142,7 @@ function TaskSummary({ task }: { task: Task }) {
             <dd className="font-mono">{task.inbound.orderCode}</dd>
           </>
         ) : null}
+        {task.outbound&&<><dt className="text-muted-foreground">Order</dt><dd>{task.outbound.orderCode} · {task.outbound.packageCode}</dd></>}
         <dt className="text-muted-foreground">Quantity</dt>
         <dd>
           <span className="text-xl font-semibold tabular-nums" data-testid="remaining">
@@ -158,6 +160,7 @@ function TaskSummary({ task }: { task: Task }) {
 function Actions({ task, base, command, warehouseId }: { task: Task; base: string; command: PendingCommand; warehouseId: string }) {
   // Conflicting actions stay disabled while a command on this task is unresolved.
   const locked = command.pending !== null || command.busy;
+  if (task.outbound?.holdReason && task.type!=='RECOVERY' && task.status!=='EXCEPTION') return <Notice>{task.outbound.holdReason} A manager must reconcile this order before execution.</Notice>;
   if (task.status === 'OPEN') {
     return (
       <Button type="button" size="lg" className="w-full" disabled={locked} onClick={() => void command.run({ method: 'POST', path: `${base}/start`, body: {} }, 'Start task')}>
@@ -165,6 +168,7 @@ function Actions({ task, base, command, warehouseId }: { task: Task; base: strin
       </Button>
     );
   }
+  if (task.status === 'EXCEPTION' && task.outbound) return <div className="space-y-3"><Notice>Stopped pending manager verification. Do not continue normal work. Report any actual unrecorded movement to the manager.</Notice>{task.outbound.lifecycle==='CANCELLING'&&!task.outbound.stopAcknowledged&&<Button disabled={locked} onClick={()=>void command.run({method:'POST',path:`${base}/acknowledge-stop`,body:{noMovement:true,note:'Stopped; I confirm no unrecorded physical movement occurred.'}},'Acknowledge verified stop')}>Acknowledge stop: no unrecorded movement</Button>}</div>;
   if (task.status === 'EXCEPTION') {
     return (
       <Notice>
@@ -211,8 +215,13 @@ const confirmLabel = (body: ConfirmTaskRequest): string => {
       return `Receive ${body.quantity} units`;
     case 'QC':
       return `Inspect ${body.accepted + body.held + body.rejected} units (${body.accepted} accepted, ${body.held} held, ${body.rejected} rejected)`;
+    case 'PICK':
+    case 'STAGE':
+    case 'RECOVERY':
     case 'PUTAWAY':
       return `Put away ${body.quantity} units to ${body.destinationLocationScan.trim().toUpperCase()}`;
+    case 'PACK': return 'Verify and pack complete contents';
+    case 'DISPATCH': return 'Confirm actual handover';
   }
 };
 
@@ -249,12 +258,14 @@ function ConfirmForm({ task, base, command, locked }: { task: Task; base: string
         };
       default:
         return {
-          type: 'PUTAWAY',
+          type: task.type,
           quantity: number('quantity'),
           sourceLocationScan: text('location'),
           skuScan: text('sku'),
           batchScan: lotHasBatch ? text('batch') || null : null,
           destinationLocationScan: text('destination'),
+          ...(task.type==='STAGE'?{packageScan:text('package')}:{}),
+          ...(task.type==='RECOVERY'?{condition:text('condition')||'RESTRICTED',expiryDate:text('expiry')||null}:{}),
         };
     }
   }
@@ -269,11 +280,12 @@ function ConfirmForm({ task, base, command, locked }: { task: Task; base: string
     await command.run({ method: 'POST', path: `${base}/confirm`, body: parsed.data }, confirmLabel(parsed.data));
   }
 
+  if (task.type==='PACK'||task.type==='DISPATCH') return <PackageWork task={task} base={base} command={command} locked={locked}/>;
   const sourceHint = task.source ? `Go to ${task.source.locationCode}` : task.destination ? `Go to ${task.destination.locationCode}` : undefined;
   return (
     <form onSubmit={(e) => void submit(e)} onKeyDown={advanceOnEnter} className="space-y-4 rounded-lg border bg-card p-4" aria-label="Confirm task" noValidate>
       <h3 className="font-semibold">Confirm what you did</h3>
-      <ScanField id="scan-location" label={task.type === 'PUTAWAY' ? 'Scan source location' : 'Scan location'} value={text('location')} onChange={set('location')} error={errors.locationScan ?? errors.sourceLocationScan} hint={sourceHint} autoFocus />
+      <ScanField id="scan-location" label={['PUTAWAY','PICK','STAGE','RECOVERY'].includes(task.type) ? 'Scan source location' : 'Scan location'} value={text('location')} onChange={set('location')} error={errors.locationScan ?? errors.sourceLocationScan} hint={sourceHint} autoFocus />
       <ScanField id="scan-sku" label="Scan item (SKU or barcode)" value={text('sku')} onChange={set('sku')} error={errors.skuScan} />
       {task.type === 'RECEIPT' && batchTracked ? <ScanField id="scan-batch" label="Batch" value={text('batch')} onChange={set('batch')} error={errors.batchCode} /> : null}
       {task.type === 'RECEIPT' && expiryTracked ? (
@@ -282,9 +294,11 @@ function ConfirmForm({ task, base, command, locked }: { task: Task; base: string
         </Field>
       ) : null}
       {task.type !== 'RECEIPT' && lotHasBatch ? <ScanField id="scan-batch" label="Scan batch" value={text('batch')} onChange={set('batch')} error={errors.batchScan} /> : null}
-      {task.type === 'PUTAWAY' ? (
+      {['PUTAWAY','PICK','STAGE','RECOVERY'].includes(task.type) ? (
         <ScanField id="scan-destination" label="Scan destination location" value={text('destination')} onChange={set('destination')} error={errors.destinationLocationScan} hint={task.destination ? `Put away to ${task.destination.locationCode}` : undefined} />
       ) : null}
+      {task.type==='STAGE'&&<ScanField id="scan-package" label="Scan package" value={text('package')} onChange={set('package')} hint={task.outbound?.packageCode??undefined}/>}
+      {task.type==='RECOVERY'&&<><label className="block">Verified condition<select aria-label="Verified condition" value={text('condition')||'RESTRICTED'} onChange={e=>set('condition')(e.target.value)}><option>ACCEPTED</option><option>RESTRICTED</option><option>DAMAGED</option><option>REJECTED</option></select></label><Field id="recovery-expiry" label="Verified expiry date (leave empty for untracked goods)"><Input id="recovery-expiry" type="date" value={text('expiry')} onChange={e=>set('expiry')(e.target.value)}/></Field></>}
       {task.type === 'QC' ? (
         <div className="grid grid-cols-3 gap-3">
           <QuantityField id="qc-accepted" label="Accepted" value={text('accepted')} onChange={set('accepted')} error={errors.accepted} />

@@ -5,5 +5,8 @@ import { Inbound1797379200000 } from './1797379200000-Inbound.js';
 
 import { ReserveAdjust1797465600000 } from './1797465600000-ReserveAdjust.js';
 
+import { Outbound1797552000000 } from './1797552000000-Outbound.js';
+import { Recovery1797638400000 } from './1797638400000-Recovery.js';
+
 /** Explicit, ordered migration list (no glob loading, no synchronize). */
-export const MIGRATIONS = [FoundationSchema1797120000000, CommandKernel1797206400000, InventoryCore1797292800000, Inbound1797379200000, ReserveAdjust1797465600000];
+export const MIGRATIONS = [FoundationSchema1797120000000, CommandKernel1797206400000, InventoryCore1797292800000, Inbound1797379200000, ReserveAdjust1797465600000, Outbound1797552000000, Recovery1797638400000];

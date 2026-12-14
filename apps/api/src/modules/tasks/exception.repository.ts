@@ -154,13 +154,14 @@ export async function resolveTaskDiscrepancies(
 /** Exception DTO query; `$1` = warehouse id. */
 export const EXCEPTION_DTO_SQL = `
   SELECT e.id, e.type, e.status, e.task_id, t.type AS task_type, t.status AS task_status,
-         e.inbound_order_id, io.code AS inbound_order_code, e.location_id, l.code AS location_code,
+         e.order_id AS outbound_order_id,oo.code AS outbound_order_code,e.inbound_order_id, io.code AS inbound_order_code, e.location_id, l.code AS location_code,
          e.balance_id, bs.code AS balance_sku_code, b.condition AS balance_condition, b.quantity AS balance_quantity,
          bl.code AS balance_location_code,
          e.observed, e.unidentified_quantity, e.unidentified_identified, e.unidentified_removed, e.unidentified_remaining,
          e.arrival_at, e.resolution, e.resolved_by_user_id, ru.display_name AS resolved_by_name, e.resolved_at,
          e.created_at, e.version
     FROM wms.exceptions e
+    LEFT JOIN wms.orders oo ON oo.id=e.order_id
     LEFT JOIN wms.tasks t ON t.id = e.task_id
     LEFT JOIN wms.inbound_orders io ON io.id = e.inbound_order_id
     LEFT JOIN wms.locations l ON l.id = e.location_id
@@ -172,6 +173,7 @@ export const EXCEPTION_DTO_SQL = `
    WHERE e.warehouse_id = $1`;
 
 export interface ExceptionDtoRow {
+  outbound_order_id: string|null; outbound_order_code: string|null;
   id: string;
   type: string;
   status: 'OPEN' | 'RESOLVED';
@@ -207,6 +209,7 @@ export function toExceptionDto(row: ExceptionDtoRow): WarehouseException {
     type: row.type,
     status: row.status,
     task: row.task_id && row.task_type && row.task_status ? { id: row.task_id, type: row.task_type, status: row.task_status } : null,
+    outboundOrder: row.outbound_order_id ? {id:row.outbound_order_id,code:row.outbound_order_code!} : null,
     inboundOrder: row.inbound_order_id ? { id: row.inbound_order_id, code: row.inbound_order_code ?? '' } : null,
     location: row.location_id ? { id: row.location_id, code: row.location_code ?? '' } : null,
     balance:

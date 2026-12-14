@@ -271,6 +271,28 @@ Tree: baseline `669eac3`, pinned INBOUND `b19e525` merged as `1595de3`, then pin
 
 Cross-slice traceability: [Milestone B handoff](MILESTONE_B_INTEGRATION.md). Stock, task, exception and order transitions in the seven new scenarios use production HTTP handlers; no simulated losses/freezes/task cancellation. Frozen inventory oracle composes INBOUND_INVARIANTS and ORDER_INVARIANTS. Earlier standalone slice results above remain historical evidence.
 
+
+### OUTBOUND + RECOVERY — autonomous continuation (2026-12-14)
+
+Base `8317e23` (preserved Milestone B candidate); separate `codex/outbound-recovery` worktree `/private/tmp/wms-outbound-recovery`. Node **24.24.0**, pnpm **10.34.10**, PostgreSQL **17.12**. New isolated container `wms-outbound-recovery-pg`, loopback port **55490**, databases `outbound_recovery_test` / `outbound_recovery_e2e`, browser server **33490**. Existing development databases and candidates untouched. Scope/traceability: [OUTBOUND_RECOVERY_HANDOFF](OUTBOUND_RECOVERY_HANDOFF.md).
+
+| Actual command | Result |
+|---|---|
+| `pnpm install --frozen-lockfile` | Pass; no dependency/lockfile change |
+| `pnpm db:migrate` twice on the newly emptied isolated E2E schema | Seven migrations applied in timestamp order; immediate rerun applied none |
+| `pnpm lint`; `pnpm typecheck` | Pass on final source and added acceptance tests |
+| `pnpm build` | Pass; non-failing 576.01 kB JS bundle warning (165.45 kB gzip) |
+| `pnpm test` | **150 passed**: contracts 56, API 59, web 35 |
+| `pnpm test:integration` | **240 passed**, 17 files, 74.95 s; includes 30 new operational scenarios, clean migration/rerun, rollback/reapply and all prior-slice regressions |
+| `pnpm test:e2e` | **15 passed**, 20.8 s, all specs together against the final application |
+| `pnpm test:provisioning` | **100 checks passed**, minimal/broad non-superuser and local-superuser simulations; disposable containers removed by the script. Simulation only |
+| `infra/db/verify-provisioning.sql` on final isolated E2E schema | Pass: runtime roles, private schema/function grants, append-only package contents |
+| `git diff --check`; frozen production inventory/catalog/migration/contract path comparison to `8317e23` | Pass; frozen paths unchanged. Test-only `insertTask` fixture now derives the real owning order from its commitment |
+
+The new operational scenarios use actual receipt/QC/putaway, order, task, adjustment and recovery HTTP handlers and compose the frozen inventory oracle with INBOUND_INVARIANTS, ORDER_INVARIANTS and new OUTBOUND_INVARIANTS. They prove AT-01/08/10–17, including expired packed custody → restricted recovery → new receipt layer → replacement lineage → repick/repack/stage/dispatch; cancellation vs start and dispatch in both forced database-lock orders; source loss during started recovery; transactional failures after writes; append-only/scoped reference guards. New browser specs cover phone-sized partial pick/pack/stage/dispatch, aborted dispatch response followed by reload/exact retry, and cancellation with assignee stop acknowledgement, manager scanned reconciliation and physical recovery.
+
+Earlier development failures were corrected before final results: new snapshot operation FK shape, unused package-content fields on source reconciliation, stale manager display needing explicit refresh, a staging SQL string error and new-test lint/type issues. Final green results are actual reruns, not inferred from Milestone B. Hosted/scanner/throughput validation remains unexecuted; incomplete/identity-uncertain actual-departure terminal policy remains Open (D-036), with the affected order blocked. No independent review claimed.
+
 ## Milestone 04 — planned adversarial validation (not executed)
 All AT-01–24 remain P0; retain existing test plan. Use isolated real PG, serial test groups, truncate/reseed; separate connections and barriers for concurrency, both execution orders.
 

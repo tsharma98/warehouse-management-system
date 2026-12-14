@@ -1,3 +1,6 @@
+import { acknowledgeStopSchema } from '@wms/contracts';
+import { acknowledgeStopCommand } from '../recovery/recovery.commands.js';
+import { custody } from '../outbound/outbound.service.js';
 import {
   assignTaskSchema,
   cancelTaskSchema,
@@ -71,6 +74,17 @@ export function tasksRouter(
     res.json(task);
   });
 
+  router.get('/tasks/:taskId/package', ...member, async(req,res)=>{
+    const task = await readSnapshot(dataSource, async db=>{
+      const task=await findTaskDto(db,warehouseId(req),taskId(req));
+      const who=viewer(req);
+      if(!task||!task.outbound||(who.role!=='MANAGER'&&task.assignee?.userId!==who.userId))throw new AppError(404,'NOT_FOUND','Task not found.');
+      const rows=await custody({manager:db,warehouse:{id:warehouseId(req)}},task.outbound.orderId);
+      return {packageCode:task.outbound.packageCode,custody:rows.map(b=>({balanceId:b.id,commitmentId:b.commitment_id,lotId:b.lot_id,skuCode:b.sku_code,batchCode:b.batch_code,expiryDate:b.expiry_date,locationId:b.location_id,locationCode:b.location_code,condition:b.condition,quantity:b.quantity}))};
+    });res.json(task);
+  });
+
+  router.post('/tasks/:taskId/acknowledge-stop', ...member, commandHandler(runner,acknowledgeStopCommand,acknowledgeStopSchema,taskId));
   router.post('/tasks/:taskId/assign', ...member, commandHandler(runner, assignTaskCommand, assignTaskSchema, taskId));
   router.post('/tasks/:taskId/start', ...member, commandHandler(runner, startTaskCommand, startTaskSchema, taskId));
   router.post(

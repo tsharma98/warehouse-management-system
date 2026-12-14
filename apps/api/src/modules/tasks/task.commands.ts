@@ -1,3 +1,5 @@
+import { outboundStart, outboundReport, taskOrder, invalid } from '../outbound/outbound.service.js';
+import { afterOutboundConfirmation } from '../recovery/recovery.commands.js';
 import type {
   AssignTaskRequest,
   ConfirmTaskRequest,
@@ -91,7 +93,8 @@ export const startTaskCommand: CommandDefinition<Record<string, never>, Task> = 
     const task = await requireTask(ctx, ctx.target);
     requireAssignee(ctx, task);
     if (task.status !== 'OPEN') throw transition(`The task is ${task.status.toLowerCase().replace('_', ' ')}, not waiting to start.`);
-    if (task.sourceBalanceId) {
+    if (!(await outboundStart(ctx,task))) return { outcome: 'HELD', result: await requireTaskDto(ctx.manager,ctx.warehouse.id,task.id) };
+    if (task.sourceBalanceId && task.type !== 'RECOVERY') {
       if (task.type === 'QC' || task.type === 'PUTAWAY') await requireInboundSource(ctx, task.sourceBalanceId);
       const [source] = await ctx.manager.query<{ location_id: string }[]>(
         `SELECT location_id FROM wms.inventory_balances WHERE warehouse_id = $1 AND id = $2`,
@@ -119,6 +122,7 @@ export const cancelTaskCommand: CommandDefinition<{ reason: string }, Task> = {
     if (task.status !== 'OPEN') {
       throw transition('Only an unstarted task can be cancelled. Started work is reconciled through its exception or closed short.');
     }
+    if (await taskOrder(ctx,task)) throw invalid('Use the order reconciliation workflow to regenerate or stop outbound work.');
     if (task.type === 'RECEIPT') throw transition('A receipt task ends when its inbound expectation is closed (short if needed).');
     await ctx.manager.query(
       `UPDATE wms.tasks SET status = 'CANCELLED', version = version + 1, updated_at = $3 WHERE warehouse_id = $1 AND id = $2`,
@@ -161,7 +165,9 @@ export function confirmTaskCommand(handlers: TaskConfirmHandlers): CommandDefini
       if (task.status !== 'IN_PROGRESS') throw transition(`The task is already ${task.status.toLowerCase()}.`);
       const handler = handlers[task.type];
       if (!handler) throw transition(`${task.type} tasks cannot be confirmed yet.`);
+      if (!(await outboundStart(ctx,task))) return { outcome: 'HELD', result: { task: await requireTaskDto(ctx.manager,ctx.warehouse.id,task.id), movementIds: [], lotId: null } };
       const effects = await handler(ctx, task, payload);
+      await afterOutboundConfirmation(ctx,task);
       return {
         outcome: 'APPLIED',
         result: { task: await requireTaskDto(ctx.manager, ctx.warehouse.id, task.id), movementIds: effects.movementIds, lotId: effects.lotId },
@@ -196,6 +202,7 @@ export const reportTaskExceptionCommand: CommandDefinition<ReportTaskExceptionRe
       `UPDATE wms.tasks SET status = 'EXCEPTION', version = version + 1, updated_at = $3 WHERE warehouse_id = $1 AND id = $2`,
       [ctx.warehouse.id, task.id, ctx.now],
     );
+    await outboundReport(ctx,task);
     await auditTask(ctx, 'task.report-exception', task, { ...task, status: 'EXCEPTION' }, { note: payload.note });
     return { outcome: 'APPLIED', result: await requireTaskDto(ctx.manager, ctx.warehouse.id, task.id) };
   },
@@ -213,6 +220,7 @@ export const closeShortTaskCommand: CommandDefinition<{ reason: string }, Task> 
   reason: (payload) => payload.reason,
   async execute(ctx, payload) {
     const task = await requireTask(ctx, ctx.target);
+    if (await taskOrder(ctx,task)) throw invalid('Verify the outbound remainder through order task reconciliation.');
     if (task.status === 'OPEN') throw transition('The task has not started: cancel it instead.');
     if (task.status === 'IN_PROGRESS') throw transition('The remainder outcome is not verified: the assignee must report an exception first.');
     if (task.status !== 'EXCEPTION') throw transition(`The task is already ${task.status.toLowerCase()}.`);
@@ -261,6 +269,7 @@ export const resolveExceptionCommand: CommandDefinition<ResolveExceptionRequest,
 
     switch (exception.type) {
       case 'TASK_DISCREPANCY': {
+        if (exception.taskId && await taskOrder(ctx, await requireTask(ctx,exception.taskId))) throw invalid('Resolve outbound discrepancies through order task reconciliation.');
         if (payload.outcome !== 'RESUME') throw invalidOutcome('RESUME (or close the task short)');
         await resolveException(ctx, exception.id, { outcome: 'RESUME', reason: payload.reason });
         if (exception.taskId) {

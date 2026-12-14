@@ -105,7 +105,7 @@ BEGIN
     WHERE c.relnamespace = wms_oid AND a.grantee <> c.relowner
       AND NOT (a.grantee = 'wms_runtime'::regrole
                AND a.privilege_type = ANY (CASE WHEN c.relname IN ('operations', 'audit_events', 'lots',
-                                                                     'inventory_movements', 'inventory_balances')
+                                                                     'inventory_movements', 'inventory_balances', 'package_contents')
                                                 THEN ARRAY['SELECT', 'INSERT']
                                                 ELSE ARRAY['SELECT', 'INSERT', 'UPDATE'] END))
     UNION ALL
@@ -124,7 +124,7 @@ BEGIN
     SELECT format('append-only trigger on %s is missing, disabled or incomplete', c.oid::regclass)
     FROM pg_class c
     WHERE c.relnamespace = wms_oid AND c.relkind = 'r'
-      AND c.relname IN ('operations', 'audit_events', 'lots', 'inventory_movements')
+      AND c.relname IN ('operations', 'audit_events', 'lots', 'inventory_movements', 'package_contents')
       AND NOT EXISTS (
         SELECT FROM pg_trigger t JOIN pg_proc p ON p.oid = t.tgfoid
         WHERE t.tgrelid = c.oid AND NOT t.tgisinternal AND t.tgenabled IN ('O', 'A')

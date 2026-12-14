@@ -91,7 +91,7 @@ export function ManagerShell({ me, membership }: ShellContext) {
 
         <main className="min-w-0 flex-1 p-6">
           <Routes>
-            <Route path="orders" element={<OrdersPage warehouseId={warehouseId} />} />
+            <Route path="orders" element={<OrdersPage warehouseId={warehouseId} userId={me.user.id} />} />
             <Route path="adjustments" element={<AdjustmentsPage warehouseId={warehouseId} />} />
             <Route index element={<Overview warehouse={warehouse} />} />
             <Route path="inbound" element={<InboundOrdersPage warehouseId={warehouseId} />} />

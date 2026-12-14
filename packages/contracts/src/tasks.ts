@@ -53,6 +53,7 @@ export const taskSchema = z.object({
       closedShort: z.int(),
     })
     .nullable(),
+  outbound: z.object({ orderId: z.uuid(), orderCode: z.string(), packageCode: z.string().nullable(), packageStatus: z.string().nullable(), recoveryPurpose: z.string().nullable(), lifecycle: z.string().optional(), holdReason: z.string().nullable().optional(), stopAcknowledged: z.boolean().optional() }).nullable().optional(),
   planned: z.int(),
   confirmed: z.int(),
   closedShort: z.int(),
@@ -129,7 +130,12 @@ export const confirmPutawaySchema = z.strictObject({
   batchScan: scanSchema.nullable(),
   destinationLocationScan: scanSchema,
 });
-export const confirmTaskSchema = z.discriminatedUnion('type', [confirmReceiptSchema, confirmQcSchema, confirmPutawaySchema]);
+export const confirmPickSchema = confirmPutawaySchema.extend({ type: z.literal('PICK') });
+export const confirmStageSchema = confirmPutawaySchema.extend({ type: z.literal('STAGE'), packageScan: scanSchema });
+export const confirmRecoverySchema = confirmPutawaySchema.extend({ type: z.literal('RECOVERY'), condition: z.enum(['ACCEPTED','RESTRICTED','DAMAGED','REJECTED']), expiryDate: isoDateSchema.nullable() });
+export const contentScanSchema = z.strictObject({ balanceId: z.uuid(), quantity: positiveQuantitySchema, skuScan: scanSchema, batchScan: scanSchema.nullable() });
+export const confirmPackageSchema = z.strictObject({ type: z.enum(['PACK','DISPATCH']), packageScan: scanSchema, locationScan: scanSchema, destinationLocationScan: scanSchema.nullable(), contents: z.array(contentScanSchema).min(1).max(1000) });
+export const confirmTaskSchema = z.discriminatedUnion('type', [confirmReceiptSchema, confirmQcSchema, confirmPutawaySchema, confirmPickSchema, confirmStageSchema, confirmRecoverySchema, confirmPackageSchema]);
 export type ConfirmTaskRequest = z.infer<typeof confirmTaskSchema>;
 export type ConfirmReceiptRequest = z.infer<typeof confirmReceiptSchema>;
 export type ConfirmQcRequest = z.infer<typeof confirmQcSchema>;
@@ -158,6 +164,7 @@ export const exceptionSchema = z.object({
   status: z.enum(['OPEN', 'RESOLVED']),
   task: z.object({ id: z.uuid(), type: taskTypeSchema, status: taskStatusSchema }).nullable(),
   inboundOrder: z.object({ id: z.uuid(), code: z.string() }).nullable(),
+  outboundOrder: z.object({ id: z.uuid(), code: z.string() }).nullable().optional(),
   location: z.object({ id: z.uuid(), code: z.string() }).nullable(),
   /** Restricted custody created with the report (accepted unexpected goods of a known SKU). */
   balance: z

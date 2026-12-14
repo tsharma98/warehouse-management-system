@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { assignTaskSchema, reasonSchema, taskSchema, type Task } from '@wms/contracts';
 import { useState, type FormEvent } from 'react';
 import { ErrorMessage } from '@/components/page';
@@ -19,7 +20,7 @@ export function TaskActions({ warehouseId, task }: { warehouseId: string; task: 
     return (
       <div className="flex flex-wrap items-center gap-2">
         <AssignControl warehouseId={warehouseId} task={task} />
-        {task.type !== 'RECEIPT' ? (
+        {task.type !== 'RECEIPT' && !task.outbound ? (
           mode === 'cancel' ? (
             <ReasonForm warehouseId={warehouseId} task={task} action="cancel" label="Cancel task" onDone={() => setMode(null)} />
           ) : (
@@ -31,6 +32,7 @@ export function TaskActions({ warehouseId, task }: { warehouseId: string; task: 
       </div>
     );
   }
+  if (task.status === 'EXCEPTION' && task.outbound) return <Link className="underline" to={`/manager/orders?order=${task.outbound.orderId}`}>Verify outbound remainder and recovery</Link>;
   if (task.status === 'EXCEPTION') {
     return mode === 'close-short' ? (
       <ReasonForm warehouseId={warehouseId} task={task} action="close-short" label={`Close ${task.remaining} short`} onDone={() => setMode(null)} />

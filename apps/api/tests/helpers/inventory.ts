@@ -213,8 +213,9 @@ export async function insertTask(ctx: CommandContext, input: TestTaskInput): Pro
   const started = status !== 'OPEN' && status !== 'CANCELLED';
   const [row] = await ctx.manager.query<{ id: string }[]>(
     `INSERT INTO wms.tasks (warehouse_id, type, status, assignee_user_id, sku_id, lot_id, source_balance_id,
-                            destination_location_id, commitment_id, planned, confirmed, started_at, created_at, updated_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13) RETURNING id`,
+                            destination_location_id, commitment_id, planned, confirmed, started_at, created_at, updated_at, order_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13,
+       (SELECT l.order_id FROM wms.commitments c JOIN wms.order_lines l ON l.id=c.order_line_id WHERE c.id=$9)) RETURNING id`,
     [
       ctx.warehouse.id,
       input.type,
