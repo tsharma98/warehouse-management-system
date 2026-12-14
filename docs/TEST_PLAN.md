@@ -389,3 +389,26 @@ Isolated PostgreSQL 17.12 on **55493**, new review databases only; browser **331
 | Read-only provisioning verifier on review E2E schema; frozen-path comparison; diff whitespace check | Pass |
 
 New integration probes include downstream-finalization rollback/exact retry, loss replay/concurrency, remaining/uncertain custody, D-036 bypass refusals, STAGE unit/weight claim release, DISPATCH withdrawal/replacement and both start/cancel lock orders. Existing conservation oracles run after each. The 205-order probe intentionally asserts the observed list defect; its pass is evidence of the gap. No hosted, new CI, hardware, load or non-Chromium validation. Unchanged managed-provisioning simulation not rerun; earlier append-only setup flake not reproduced or diagnosed.
+
+### FRV-01/02/03 remediation — author validation (2026-12-14)
+
+Owner-authorized production remediation on `codex/final-review`, preserving review commit `d31d281`. This is **implementation-author evidence, not independent acceptance**. Scope, exact API/frontend contract and focused review requirements: [FINAL_REVIEW_REMEDIATION_HANDOFF](FINAL_REVIEW_REMEDIATION_HANDOFF.md). Original review/failure evidence remains unchanged.
+
+Node 24.24.0, pnpm 10.34.10, PostgreSQL 17.12. New disposable container `wms-frv-remediation-pg`, loopback **55493**; `frv_test`, `frv_e2e`, two `*_test_demo` safety/sentinel DBs, separate `frv_run_demo`. Browser **3314**, launcher **3315**, image rehearsal **3316**. No owner demo or Claude worktree/database was used. Removed the review-only `.env` and owned container/tmpfs data after validation; image resources self-cleaned and test/demo servers stopped. Existing 55492/55496 containers remained running.
+
+| Actually executed | Actual result |
+|---|---|
+| Initial typecheck/lint | Typecheck pass; lint failed on one unused import in the new safety test. Removed the import, then lint passed. No production-test failure hidden |
+| First targeted demo-safety, order-pagination, cancellation-safety suites | **63/63 passed**, 94.38 s. Subsequently tightened matching host spelling and added the real non-demo target case; both are included in the final full run |
+| Final `pnpm test` | **178 passed**: contracts 61, API 81, web 36 |
+| Final `pnpm lint`; `pnpm typecheck` | Both exit **0**, including all new/renamed regression files |
+| `pnpm build` | Exit **0**; bundle warning remains **598.36 kB JS / 172.11 kB gzip** |
+| Full `pnpm test:integration` | **334/334 passed**, 22 files, 303.45 s: baseline 270, promoted cancellation 11, pagination 23 and demo isolation 30 |
+| First full `pnpm test:e2e` after synchronization fix | **23/23 passed**, 41.6 s |
+| Strengthened recovery-withdrawal browser case, real replies held behind a barrier, `--repeat-each=3` | **3/3 passed**, 24.5 s. The helper is asserted not to finish while the replies are blocked; expected picked/storage quantities must then render before cancellation |
+| Final full `pnpm test:e2e` including that barrier | **23/23 passed**, 57.0 s |
+| Guarded `pnpm demo`, full `demo:walkthrough`, then `pnpm demo --keep` | Harness exit **0**, walkthrough passes; keep preserves the users/sessions fingerprint and skips reset/seed/setup. Harness intentionally terminated the two long-running pnpm wrappers with SIGTERM after checks; wrapper ELIFECYCLE output is from that stop, not a successful CLI-exit claim |
+| `REHEARSAL_PORT=3316 pnpm test:image` | Exit **0**: image/frozen build, unknown CA refusal, eight migrations then no-op, seed, 17 smoke checks, separate API-driven demo setup/walkthrough and graceful production SIGTERM |
+| Frozen inventory/catalog/migration/policy comparison from `d31d281`; preserved original review/evidence comparison; whitespace checks | Pass; original failure history unchanged. First staged whitespace check found one extra blank line at EOF in the extracted seed-input file; removed before final check/commit |
+
+Safety tests cover invalid runtime/migration inputs in initialization/reset/keep, both targets' existing users/sessions/schema marker unchanged, actual connected database mismatch, failure of the second connection, a real existing non-demo target, valid keep and isolated reset/seed. Pagination covers 0/1/200/205 rows and deterministic tied timestamps, filtered totals/held/cancelling/literal code search, invalid/repeated inputs, warehouse/worker/foreign access, older detail access and a read-only consistent snapshot across a concurrent insertion. The former R11 assertion expecting defective truncation is removed. No new hosted, CI, load, scanner or non-Chromium claim. No FA-09 optimization or policy change; D-036's inherited fail-closed tests pass. Manager pagination controls remain a product-UX integration obligation and require validation after integration.

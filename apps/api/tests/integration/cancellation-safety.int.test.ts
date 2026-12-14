@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { commandResponseSchema, orderListSchema, orderSchema, outboundDetailSchema, type ConfirmTaskRequest, type Order } from '@wms/contracts';
+import { commandResponseSchema, orderSchema, outboundDetailSchema, type ConfirmTaskRequest, type Order } from '@wms/contracts';
 import type { DataSource } from 'typeorm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { holdLock, lockWaiters, release, track } from '../helpers/locks.js';
@@ -10,8 +10,8 @@ import { expectInventoryInvariants } from '../helpers/inventory-oracle.js';
 import { ORDER_INVARIANTS } from '../helpers/orders-oracle.js';
 import { OUTBOUND_INVARIANTS } from '../helpers/outbound-oracle.js';
 
-/** Independent review-only probes for candidate 45daa6e. No production changes. */
-describe('independent final review probes', () => {
+/** Durable cancellation, replay and transaction regressions promoted from review commit d31d281. */
+describe('final cancellation safety regressions', () => {
   let db: DataSource;
   let owner: DataSource;
   let w: InboundWorld;
@@ -241,19 +241,6 @@ describe('independent final review probes', () => {
     expect(replay).toMatchObject({ replayed: true, operationId: first.operationId, outcome: 'HELD', result: first.result });
     expect(await owner.query("SELECT id FROM wms.audit_events WHERE action='order.revalidate'")).toHaveLength(1);
     expect((await current(o.id)).holdReason).toBeTruthy();
-  });
-  it('R11 evidence: order list ignores pagination and hides older orders beyond 200 (pre-existing Codex code)', async () => {
-    await owner.query(`INSERT INTO wms.orders(warehouse_id,code,demand_date,created_at,updated_at)
-      SELECT $1, 'REVIEW-' || n::text, '2026-12-15'::date,now(),now() FROM generate_series(1,205) n`, [w.fixtures.warehouseId]);
-    await owner.query(`INSERT INTO wms.order_lines(warehouse_id,order_id,sku_id,requested,position,created_at)
-      SELECT warehouse_id,id,$1,1,0,now() FROM wms.orders`, [w.rice.id]);
-    const response = await w.mgr.get('/orders?limit=1&offset=200');
-    expect(response.status).toBe(200);
-    const list = orderListSchema.parse(response.body);
-    expect(list.items).toHaveLength(200);
-    expect(await owner.query('SELECT id FROM wms.orders')).toHaveLength(205);
-    const body: unknown = response.body;
-    expect(body).not.toHaveProperty('page');
   });
 
 });

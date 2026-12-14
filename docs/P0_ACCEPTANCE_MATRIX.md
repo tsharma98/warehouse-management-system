@@ -1,5 +1,7 @@
 # P0 acceptance matrix
 
+Later checkpoint: [FRV remediation](FINAL_REVIEW_REMEDIATION_HANDOFF.md) addresses the acknowledged review findings, with author-run validation and independent acceptance pending. FRV-03 backend pagination is available; manager pagination controls remain a product-UX integration obligation. The matrix below records the original candidate's historical evidence, not acceptance of the later fixes or future UI.
+
 Code verified: `bb2dd36` on `claude/final-acceptance`, 2026-12-14, on one local machine (macOS, Docker PostgreSQL 17.12, Chromium). Commands and results: [TEST_PLAN.md](TEST_PLAN.md) §8, FINAL-ACCEPTANCE.
 
 **All 24 acceptance tests pass locally. None is independently accepted yet**, because the same agent wrote the last fixes and ran these checks. Hosted behaviour is not tested.

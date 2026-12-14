@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type Page, type APIRequestContext } from '@playwright/test';
+import { expect, test, type Page, type APIRequestContext, type Route } from '@playwright/test';
 import { commandResponseSchema, orderSchema, outboundDetailSchema, taskSchema, confirmTaskResultSchema, inboundOrderDetailSchema, inboundOrderSummarySchema, assigneeListSchema } from '../../packages/contracts/src/index.js';
 import { seededAccount, e2eOrigin } from './env.js';
 async function login(page: Page, role: 'manager' | 'worker') { const a = seededAccount(role); await page.goto('/login'); await page.getByLabel('Username').fill(a.username); await page.getByLabel('Password').fill(a.password); await page.getByRole('button', { name: 'Sign in' }).click(); await expect(page).toHaveURL(new RegExp(`/${role}$`)); }
@@ -63,7 +63,28 @@ async function fixture(page: Page) {
 }
 async function tasks(page: Page, f: Awaited<ReturnType<typeof fixture>>, type: string) { const d = outboundDetailSchema.parse(await (await page.request.get(`${f.base}/orders/${f.orderId}/outbound`)).json()); return d.tasks.filter(t => t.type === type && ['OPEN', 'IN_PROGRESS', 'EXCEPTION'].includes(t.status)); }
 async function waitTasks(page: Page, f: Awaited<ReturnType<typeof fixture>>, type: string) { await expect.poll(async () => (await tasks(page, f, type)).length).toBeGreaterThan(0); return tasks(page, f, type); }
-async function refresh(page: Page, f: Awaited<ReturnType<typeof fixture>>) { await page.getByRole('button', { name: 'Refresh order', exact: true }).click(); await expect(page.getByRole('region', { name: 'Outbound operations' })).toContainText('fulfilment and recovery'); await page.getByLabel('Execution assignee').selectOption(f.workerId); }
+async function refresh(page: Page, f: Awaited<ReturnType<typeof fixture>>, expectedCustody: number) {
+    const orderReply = page.waitForResponse(response => response.request().method() === 'GET' && new URL(response.url()).pathname === `${f.base}/orders/${f.orderId}`);
+    const outboundReply = page.waitForResponse(response => response.request().method() === 'GET' && new URL(response.url()).pathname === `${f.base}/orders/${f.orderId}/outbound`);
+    await page.getByRole('button', { name: 'Refresh order', exact: true }).click();
+    const [orderResponse, outboundResponse] = await Promise.all([orderReply, outboundReply]);
+    expect(orderResponse.ok()).toBe(true);
+    expect(outboundResponse.ok()).toBe(true);
+    const order = orderSchema.parse(await orderResponse.json());
+    const outbound = outboundDetailSchema.parse(await outboundResponse.json());
+    expect(order.lines[0]).toMatchObject({ quantity: 8, storage: 8 - expectedCustody, custody: expectedCustody, deficit: 0 });
+    await expect(page.getByRole('region', { name: 'Outbound operations' })).toContainText(order.lifecycle);
+    for (const line of order.lines) {
+        await expect(page.getByText(`${line.skuCode}: requested ${line.quantity}, storage ${line.storage}, fulfilment ${line.custody}, deficit ${line.deficit}, invalid backing ${line.invalidBacking}`, { exact: true })).toBeVisible();
+    }
+    for (const task of outbound.tasks) {
+        if (task.type === 'PICK' && task.status === 'COMPLETED') {
+            await expect(page.getByRole('region', { name: 'Outbound operations' })).toContainText('Pick · Completed · 0 remaining');
+        }
+    }
+    await page.getByLabel('Execution assignee').selectOption(f.workerId);
+}
+
 async function start(page: Page, id: string) { await page.goto(`/worker/tasks/${id}`); await page.getByRole('button', { name: 'Start task', exact: true }).click(); await expect(page.getByRole('form', { name: 'Confirm task' }).or(page.getByRole('form', { name: 'Verify package' }))).toBeVisible(); }
 async function move(page: Page, sku: string, source: string, destination: string, quantity: number) { await page.getByLabel('Scan source location').fill(source); await page.getByLabel('Scan item (SKU or barcode)').fill(sku); await page.getByLabel('Scan destination location').fill(destination); await page.getByLabel('Actual quantity').fill(String(quantity)); }
 async function scanPackage(page: Page, f: Awaited<ReturnType<typeof fixture>>, manager: Page) { const d = outboundDetailSchema.parse(await (await manager.request.get(`${f.base}/orders/${f.orderId}/outbound`)).json()); await page.getByLabel('Scan package', { exact: true }).fill(d.package!.code); await page.getByLabel('Scan package location').fill(d.custody[0]!.locationCode); for (const [i, b] of d.custody.entries()) {
@@ -83,7 +104,7 @@ test('real inbound stock → worker partial pick → pack → stage → dispatch
         await move(worker, f.sku.code, f.store.code, f.pack.code, 5);
         await worker.getByRole('button', { name: 'Confirm', exact: true }).click();
         await expect(worker.getByTestId('remaining')).toHaveText('0');
-        await refresh(page, f);
+        await refresh(page, f, 8);
         await page.getByRole('button', { name: 'Create packing task', exact: true }).click();
         const [pack] = await waitTasks(page, f, 'PACK');
         await start(worker, pack!.id);
@@ -132,7 +153,7 @@ test('cancellation after partial pick requires worker stop acknowledgement, mana
         await move(worker, f.sku.code, f.store.code, f.pack.code, 3);
         await worker.getByRole('button', { name: 'Confirm', exact: true }).click();
         await expect(worker.getByTestId('remaining')).toHaveText('5');
-        await refresh(page, f);
+        await refresh(page, f, 3);
         await expect(page.getByRole('region', { name: 'Outbound operations' })).toContainText('Pick · In progress · 5 remaining');
         await page.getByLabel('Operational reason').fill('Verified customer cancellation');
         await page.getByRole('button', { name: 'Request cancellation', exact: true }).click();
@@ -215,7 +236,26 @@ test('a manager withdraws a misdirected recovery task from the task list', async
         await move(worker, f.sku.code, f.store.code, f.pack.code, 8);
         await worker.getByRole('button', { name: 'Confirm', exact: true }).click();
         await expect(worker.getByTestId('remaining')).toHaveText('0');
-        await refresh(page, f);
+        // Hold real refreshed replies behind a barrier. The old static-heading helper returned
+        // early here; the fixed helper must wait before any version-dependent cancellation.
+        const gate = Promise.withResolvers<void>();
+        let repliesReady = 0, refreshFinished = false;
+        const pattern = new RegExp(`/orders/${f.orderId}(/outbound)?$`);
+        await page.route(pattern, async (route: Route) => {
+            const response = await route.fetch();
+            repliesReady += 1;
+            await gate.promise;
+            await route.fulfill({ response });
+        });
+        const pendingRefresh = refresh(page, f, 8).then(() => { refreshFinished = true; });
+        try {
+            await expect.poll(() => repliesReady).toBe(2);
+            expect(refreshFinished).toBe(false);
+        } finally {
+            gate.resolve();
+            await pendingRefresh;
+            await page.unroute(pattern);
+        }
         await page.getByLabel('Operational reason').fill('Customer cancelled');
         await page.getByRole('button', { name: 'Request cancellation', exact: true }).click();
         await expect(page.getByRole('region', { name: 'Outbound operations' })).toContainText('CANCELLING');

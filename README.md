@@ -2,7 +2,7 @@
 
 An end-to-end Warehouse Management System (WMS), built as an engineering assessment.
 
-> **Status (2026-12-14):** all P0 features are built, and all 24 P0 acceptance tests pass locally ([matrix](docs/P0_ACCEPTANCE_MATRIX.md)). The latest fixes still need independent review, and nothing is deployed yet. See the [final handoff](docs/FINAL_HANDOFF.md).
+> **Status (2026-12-14):** local P0 evidence is in the [matrix](docs/P0_ACCEPTANCE_MATRIX.md). The acknowledged final-review findings have a targeted [remediation checkpoint](docs/FINAL_REVIEW_REMEDIATION_HANDOFF.md); independent acceptance and manager pagination UI integration remain pending. Nothing is deployed.
 
 ## What it does
 **Managers** (desktop) set up zones, locations and products, plan deliveries and orders, assign work, resolve exceptions and see forecasts, staffing, cost estimates and advice. **Workers** (phone) follow a task queue and confirm each step by scanning or typing.
@@ -47,7 +47,7 @@ Both the product and the evidence of how AI was used to learn an unfamiliar doma
 ### First run
 ```sh
 cp .env.example .env            # then replace every change-me-* value (see below)
-docker compose up -d db         # creates roles wms_migrator / wms_runtime and DBs wms, wms_test, wms_e2e, wms_demo
+docker compose up -d db         # creates roles and app/test/demo databases, including two demo-isolation test DBs
 pnpm install --frozen-lockfile
 pnpm db:migrate                 # as wms_migrator; rerunning is a no-op
 pnpm db:seed                    # synthetic DEMO warehouse + manager/worker from SEED_* (no inventory)
@@ -79,7 +79,7 @@ The Compose project and volume are named `wms`, so all checkouts of this repo sh
 | `pnpm test:image` | Builds the production image and tests it against a disposable TLS database. Needs Docker and port 3300 (`REHEARSAL_PORT`) |
 | `pnpm test:provisioning` | Simulated managed-host provisioning check in disposable Docker containers (`infra/db/managed-sim.sh`; needs Docker, not `.env` databases) |
 
-The test helpers refuse to run unless the database name ends in `_test` / `_e2e` and the host is local. Each integration run drops and re-migrates the `wms` schema of its database, and tests truncate it between cases.
+The test helpers require local `_test` / `_e2e` targets. Demo-isolation regressions additionally require the dedicated `*_test_demo` URLs in `.env.example`, never the interactive demo database. Fresh Compose/CI instances provision them; existing test instances need `wms_isolation_test_demo` and `wms_sentinel_test_demo` provisioned on their own test server. Integration tests rebuild/truncate only their configured disposable schemas.
 
 ### Layout
 ```

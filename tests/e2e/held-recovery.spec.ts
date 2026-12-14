@@ -67,7 +67,7 @@ async function start(page: Page, id: string) { await page.goto(`/worker/tasks/${
 async function move(page: Page, sku: string, source: string, destination: string, quantity: number) { await page.getByLabel('Scan source location').fill(source); await page.getByLabel('Scan item (SKU or barcode)').fill(sku); await page.getByLabel('Scan destination location').fill(destination); await page.getByLabel('Actual quantity').fill(String(quantity)); }
 
 for (const recovery of ['Check status', 'Retry same request'] as const) {
-  test(`review: lost HELD pick response stays held after reload via ${recovery}`, async ({ page, browser }) => {
+  test(`lost HELD pick response stays held after reload via ${recovery}`, async ({ page, browser }) => {
     const f = await fixture(page);
     const context = await browser.newContext({ baseURL: e2eOrigin(), viewport: { width: 390, height: 844 } });
     const worker = await context.newPage();
@@ -94,7 +94,7 @@ for (const recovery of ['Check status', 'Retry same request'] as const) {
       await expect(worker.getByRole('alert')).toContainText(`Not recorded: Pick 3 units to ${f.pack.code}.`);
       await expect(worker.getByText(/: recorded\./)).toHaveCount(0);
       await expect(worker.getByTestId('remaining')).toHaveText('8');
-      await worker.getByLabel('What did you find?').fill('Independent held recovery probe: nothing moved');
+      await worker.getByLabel('What did you find?').fill('Held recovery regression: nothing moved');
       await worker.getByRole('button', { name: 'Report problem', exact: true }).click();
       await expect(worker.getByText('Stopped pending manager verification.')).toBeVisible();
       const detail = outboundDetailSchema.parse(await (await page.request.get(`${f.base}/orders/${f.orderId}/outbound`)).json());

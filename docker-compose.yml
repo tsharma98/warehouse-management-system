@@ -11,7 +11,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (copy .env.example)}
       WMS_MIGRATOR_PASSWORD: ${WMS_MIGRATOR_PASSWORD:?set WMS_MIGRATOR_PASSWORD in .env}
       WMS_RUNTIME_PASSWORD: ${WMS_RUNTIME_PASSWORD:?set WMS_RUNTIME_PASSWORD in .env}
-      WMS_DATABASES: wms wms_test wms_e2e wms_demo
+      WMS_DATABASES: wms wms_test wms_e2e wms_demo wms_isolation_test_demo wms_sentinel_test_demo
       WMS_PROVISION_SQL: /wms-db/provision.sql
     ports:
       # Bound to loopback only: the local database is never reachable from the network.

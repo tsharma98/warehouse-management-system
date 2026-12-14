@@ -1,6 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { demoDatabaseTargets, prepareLocalDemo } from './demo-database.js';
 
 /**
  * `pnpm demo`: one command from an empty demo database to a running, populated application.
@@ -29,13 +30,11 @@ async function healthy(): Promise<boolean> {
 
 async function main(): Promise<void> {
   if (!databaseUrl) throw new Error('DEMO_DATABASE_URL is required (see .env.example).');
+  demoDatabaseTargets(process.env);
   if (!existsSync(`${root}/dist/src/server.js`)) throw new Error('Run `pnpm build` first.');
   if (await healthy()) throw new Error(`Something is already running at ${url}. Stop it or set DEMO_PORT.`);
   const env: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: 'development', DATABASE_URL: databaseUrl, DATABASE_SSL: 'disable', PORT: port, APP_ORIGINS: url, TRUST_PROXY: '', DEMO_URL: url };
-  if (!keep) {
-    script('scripts/demo-reset.ts', [], env);
-    script('src/db/cli/seed.ts', [], env);
-  }
+  await prepareLocalDemo(env, keep);
   const server = spawn(process.execPath, ['dist/src/server.js'], { cwd: root, env, stdio: 'inherit' });
   server.once('exit', (code) => process.exit(code ?? 1));
   for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => server.kill(signal));

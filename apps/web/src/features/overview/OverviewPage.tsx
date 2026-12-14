@@ -18,12 +18,11 @@ export function OverviewPage({ warehouseId, warehouse }: { warehouseId: string; 
   const exceptions = useExceptions(warehouseId, { status: 'OPEN', ...ONE });
   const active = useTasks(warehouseId, { status: 'ACTIVE', ...ONE });
   const waiting = useTasks(warehouseId, { status: 'EXCEPTION', ...ONE });
-  const orders = useQuery({ queryKey: [...key, 'orders'], queryFn: () => apiRequest(`${root}/orders`, { schema: orderListSchema }) });
+  const orders = useQuery({ queryKey: [...key, 'orders-held-count'], queryFn: () => apiRequest(`${root}/orders?held=true&limit=1&offset=0`, { schema: orderListSchema }) });
   const stock = useQuery({ queryKey: [...key, 'inventory', 'summary'], queryFn: () => apiRequest(`${root}/inventory/summary`, { schema: inventorySummarySchema }) });
   // Own cache key: the planning form must load its settings version fresh, not from this view.
   const planning = useQuery({ queryKey: [...key, 'overview-planning'], queryFn: () => apiRequest(`${root}/planning/report?historySource=REAL`, { schema: planningReportSchema }) });
 
-  const openOrders = orders.data?.items.filter((order) => !['CANCELLED', 'DISPATCHED'].includes(order.lifecycle));
   const total = (pick: (sku: NonNullable<typeof stock.data>['skus'][number]) => number | string) =>
     stock.data?.skus.reduce((sum, sku) => sum + BigInt(pick(sku)), 0n).toString();
 
@@ -35,7 +34,7 @@ export function OverviewPage({ warehouseId, warehouse }: { warehouseId: string; 
       />
       <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <Figure label="Open exceptions" to="/manager/exceptions" query={exceptions} value={exceptions.data?.page.total} attention />
-        <Figure label="Orders on hold" to="/manager/orders" query={orders} value={openOrders?.filter((order) => order.holdReason).length} note={openOrders ? `of ${openOrders.length} open orders` : undefined} attention />
+        <Figure label="Orders on hold" to="/manager/orders" query={orders} value={orders.data?.page.total} attention />
         <Figure label="Tasks waiting for a manager" to="/manager/tasks" query={waiting} value={waiting.data?.page.total} note={active.data ? `of ${active.data.page.total} active tasks` : undefined} attention />
         <Figure label="Units in the warehouse" to="/manager/inventory" query={stock} value={total((sku) => sku.physical)} />
         <Figure label="Units available to reserve" to="/manager/inventory" query={stock} value={total((sku) => sku.available)} />

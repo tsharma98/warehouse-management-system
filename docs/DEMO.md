@@ -12,7 +12,7 @@ pnpm demo
 
 This empties the demo database, loads the data through the API and serves the app at http://localhost:3200. Sign in as `manager` or `worker` with the `SEED_*` passwords from `.env`. Use two browser profiles so that both can stay signed in. `Ctrl-C` stops it, and `pnpm demo --keep` restarts it without resetting.
 
-**Reset safety.** The reset works only on a local database whose name ends in `_demo`. It refuses every other name or host.
+**Reset safety.** Both `DEMO_DATABASE_URL` and `DEMO_MIGRATION_DATABASE_URL` must use the same local host, port and disposable database name ending in `_demo`; credentials may differ by role. Query options/fragments are refused. The launcher and reset verify the actual connected destinations before reset/seed. `--keep` requires both connections too and preserves users/sessions without seeding or setup. Use the same loopback spelling in both URLs (for example both `localhost`). The separately targeted hosted `demo:setup` below remains available. Details: [remediation handoff](FINAL_REVIEW_REMEDIATION_HANDOFF.md).
 
 **Older Docker volume?** Only new volumes contain `wms_demo`. To add it to an existing one, without changing other databases:
 
