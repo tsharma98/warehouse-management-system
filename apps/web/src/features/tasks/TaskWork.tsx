@@ -7,7 +7,7 @@ import {
   type StockCondition,
   type Task,
 } from '@wms/contracts';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { Field } from '@/components/field';
 import { Icon } from '@/components/icons';
@@ -22,6 +22,7 @@ import { fieldErrors, wholeNumber } from '@/lib/form-values';
 import { CONDITION_LABELS } from '@/lib/labels';
 import { usePendingCommand } from '@/lib/pending-command';
 import { PackageWork } from '../outbound/PackageWork';
+import { refusedScan } from './refused-scan';
 import { UnexpectedGoodsForm } from '../inbound/UnexpectedGoodsForm';
 import { warehouseKey, warehousePath } from '../setup/data';
 import { TASK_STATUS_LABELS, TASK_TYPE_ICONS, TASK_TYPE_LABELS, taskStatusTone, useTask } from './data';
@@ -50,19 +51,52 @@ export function TaskWork({ warehouseId, userId, taskId, backTo }: { warehouseId:
         <Icon name="arrowLeft" />
         Back to my tasks
       </Link>
-      {command.pending ? (
-        <PendingBanner size="lg" label={command.pending.label} state={command.state} busy={command.busy} error={command.error} onRetry={() => void command.retry()} onCheck={() => void command.check()} onDiscard={command.discard} />
-      ) : null}
-      {!command.pending && command.error ? <ErrorMessage error={command.error} /> : null}
-      {command.settled ? <Recorded settled={command.settled} /> : null}
       {task.isPending ? <Loading /> : null}
       {task.isError ? <ErrorMessage error={task.error} onRetry={() => void task.refetch()} /> : null}
+      {/* Directly above the form, so that the result and the next scan are on the screen together. */}
       {task.data ? (
         <>
           <TaskSummary task={task.data} />
+          <CommandResult command={command} />
           <Actions task={task.data} base={base} command={command} warehouseId={warehouseId} />
         </>
-      ) : null}
+      ) : (
+        <CommandResult command={command} />
+      )}
+    </div>
+  );
+}
+
+/**
+ * What happened to the last command: on its way, not confirmed yet, refused, or recorded. It shows
+ * the state of `usePendingCommand` and decides nothing. Every new result is scrolled into view,
+ * because *Confirm* is far below it. Focus follows only if the worker has not gone on to another field.
+ */
+function CommandResult({ command }: { command: PendingCommand }) {
+  const { pending, state, error, settled, busy } = command;
+  const area = useRef<HTMLDivElement>(null);
+  const sentFrom = useRef<Element | null>(null);
+
+  useEffect(() => {
+    if (!pending && !error && !settled) return;
+    area.current?.scrollIntoView({ block: 'start' });
+    if (state === 'sending') {
+      sentFrom.current = document.activeElement;
+      return;
+    }
+    const focused = document.activeElement;
+    if (focused === document.body || focused === sentFrom.current) {
+      // The refused entry if the answer names one, else the message. After a success the next form takes the focus.
+      const refused = document.querySelector<HTMLElement>('form[aria-label="Confirm task"] [aria-invalid="true"]');
+      (error && !pending && refused ? refused : area.current)?.focus({ preventScroll: !refused });
+    }
+  }, [pending, state, error, settled]);
+
+  return (
+    <div ref={area} tabIndex={-1} data-testid="command-result" className="scroll-mt-18 space-y-4 rounded-lg empty:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      {pending ? <PendingBanner size="lg" label={pending.label} state={state} busy={busy} error={error} onRetry={() => void command.retry()} onCheck={() => void command.check()} onDiscard={command.discard} /> : null}
+      {!pending && error ? <ErrorMessage error={error} /> : null}
+      {settled ? <Recorded settled={settled} /> : null}
     </div>
   );
 }
@@ -291,6 +325,8 @@ function ConfirmForm({ task, base, command, locked }: { task: Task; base: string
   const batchTracked = task.sku?.batchTracked ?? false;
   const expiryTracked = task.sku?.expiryTracked ?? false;
   const lotHasBatch = task.lot?.batchCode != null;
+  /** The entry that the server refused, until it is changed. */
+  const refused = command.pending ? {} : refusedScan(command.error, { location: text('location'), destination: text('destination'), sku: text('sku'), batch: text('batch') });
 
   function body(): unknown {
     switch (task.type) {
@@ -345,17 +381,17 @@ function ConfirmForm({ task, base, command, locked }: { task: Task; base: string
   return (
     <form onSubmit={(e) => void submit(e)} onKeyDown={advanceOnEnter} className="space-y-5 rounded-lg border bg-card p-4 shadow-xs" aria-label="Confirm task" noValidate>
       <h3 className="text-base font-semibold">Confirm what you did</h3>
-      <ScanField id="scan-location" label={moves ? 'Scan source location' : 'Scan location'} expected={task.source?.locationCode ?? task.destination?.locationCode} value={text('location')} onChange={set('location')} error={errors.locationScan ?? errors.sourceLocationScan} hint={sourceHint} autoFocus />
-      <ScanField id="scan-sku" label="Scan item (SKU or barcode)" value={text('sku')} onChange={set('sku')} error={errors.skuScan} />
+      <ScanField id="scan-location" label={moves ? 'Scan source location' : 'Scan location'} expected={task.source?.locationCode ?? task.destination?.locationCode} value={text('location')} onChange={set('location')} error={errors.locationScan ?? errors.sourceLocationScan ?? refused.location} hint={sourceHint} autoFocus />
+      <ScanField id="scan-sku" label="Scan item (SKU or barcode)" value={text('sku')} onChange={set('sku')} error={errors.skuScan ?? refused.sku} />
       {task.type === 'RECEIPT' && batchTracked ? <ScanField id="scan-batch" label="Batch" value={text('batch')} onChange={set('batch')} error={errors.batchCode} /> : null}
       {task.type === 'RECEIPT' && expiryTracked ? (
         <Field id="expiry" label="Expiry date" error={errors.expiryDate}>
           <Input id="expiry" type="date" value={text('expiry')} onChange={(e) => set('expiry')(e.target.value)} />
         </Field>
       ) : null}
-      {task.type !== 'RECEIPT' && lotHasBatch ? <ScanField id="scan-batch" label="Scan batch" value={text('batch')} onChange={set('batch')} error={errors.batchScan} /> : null}
+      {task.type !== 'RECEIPT' && lotHasBatch ? <ScanField id="scan-batch" label="Scan batch" value={text('batch')} onChange={set('batch')} error={errors.batchScan ?? refused.batch} /> : null}
       {moves ? (
-        <ScanField id="scan-destination" label="Scan destination location" expected={task.destination?.locationCode} value={text('destination')} onChange={set('destination')} error={errors.destinationLocationScan} hint={task.destination ? `Take it to ${task.destination.locationCode}` : undefined} />
+        <ScanField id="scan-destination" label="Scan destination location" expected={task.destination?.locationCode} value={text('destination')} onChange={set('destination')} error={errors.destinationLocationScan ?? refused.destination} hint={task.destination ? `Take it to ${task.destination.locationCode}` : undefined} />
       ) : null}
       {task.type === 'STAGE' ? <ScanField id="scan-package" label="Scan package" value={text('package')} onChange={set('package')} error={errors.packageScan} hint={task.outbound?.packageCode ? `Expected ${task.outbound.packageCode}` : undefined} /> : null}
       {task.type === 'RECOVERY' ? (
