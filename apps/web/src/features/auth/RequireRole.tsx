@@ -1,5 +1,5 @@
 import type { MeResponse, Membership, Role } from '@wms/contracts';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { FullPageStatus } from '@/components/FullPageStatus';
 import { Button } from '@/components/ui/button';
@@ -35,7 +35,8 @@ export function RequireRole({ role, children }: { role: Role; children: (context
   const membership = primaryMembership(me);
   if (!membership) return <NoWarehouseAccess />;
   if (membership.role !== role) return <Navigate to={homePathFor(membership.role)} replace />;
-  return children({ me, membership });
+  // Another user may sign in from another tab: nothing the previous one had open carries over.
+  return <Fragment key={me.user.id}>{children({ me, membership })}</Fragment>;
 }
 
 export function NoWarehouseAccess() {

@@ -4,7 +4,8 @@ import { ApiError, apiRequest } from '@/lib/api';
 
 export const sessionQueryKey = ['auth', 'me'] as const;
 
-async function fetchSession(): Promise<MeResponse | null> {
+/** Asks the server who is signed in now, whatever this tab still shows. */
+export async function fetchSession(): Promise<MeResponse | null> {
   try {
     return await apiRequest('/api/v1/auth/me', { schema: meResponseSchema });
   } catch (error) {

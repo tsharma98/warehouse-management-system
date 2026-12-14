@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { balanceListSchema, commandResponseSchema, exceptionListSchema, exceptionSchema, inboundOrderSummarySchema, movementListSchema, orderSchema, outboundDetailSchema, type Order } from '../../packages/contracts/src/index.js';
-import { e2eOrigin, seededAccount } from './env.js';
+import { e2eOrigin, secondManager, seededAccount } from './env.js';
 
 /**
  * A manager command whose answer is lost must be settled, never repeated as a new one. Each test
@@ -58,6 +58,11 @@ async function loseAnswers(page: Page, pattern: string) {
   return { sent, restore: () => void (lost = false) };
 }
 const banner = (page: Page, label: string) => page.getByRole('alert').filter({ hasText: `Not confirmed yet: ${label}` });
+/** The banner text also changes while a retry is on its way, so first wait until no command is saved any more. */
+async function expectSettled(page: Page, pending: Locator) {
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('wms.pending-command')))).toEqual([]);
+  await expect(pending).toHaveCount(0);
+}
 /** The retry must be the very same request: same key, same payload. */
 function expectSameRequestTwice(sent: { key: string | undefined; body: string | null }[]) {
   expect(sent).toHaveLength(2);
@@ -147,7 +152,7 @@ test('identification and removal are settled once, and a pending one blocks both
   await expect(card.getByRole('button', { name: 'Remove units…' })).toBeDisabled();
   removal.restore();
   await pendingRemoval.getByRole('button', { name: 'Retry same request' }).click();
-  await expect(pendingRemoval).toHaveCount(0);
+  await expectSettled(page, pendingRemoval);
   expectSameRequestTwice(removal.sent);
   expect((await exceptions(page, f, inbound.id)).find((item) => item.id === reported.id)!.unidentified).toMatchObject({ identified: 2, removed: 1, remaining: 2 });
 });
@@ -172,7 +177,7 @@ test('restricted goods removed with a lost answer leave once, from either page',
   await expect(card.getByRole('button', { name: 'Remove goods…' })).toBeDisabled();
   removal.restore();
   await pending.getByRole('button', { name: 'Retry same request' }).click();
-  await expect(pending).toHaveCount(0);
+  await expectSettled(page, pending);
   await expect(card.getByRole('button', { name: 'Remove goods…' })).toBeEnabled();
   expectSameRequestTwice(removal.sent);
   const balances = balanceListSchema.parse(await read(page, `${f.base}/inventory/balances?skuId=${f.sku.id}`)).items;
@@ -241,7 +246,7 @@ test('an unresolved order command blocks header and fulfilment actions in both d
   for (const name of ['Revalidate', 'Reallocate', 'Release order', 'Request cancellation']) await expect(button(name)).toBeDisabled();
   revalidate.restore();
   await pendingCheck.getByRole('button', { name: 'Retry same request' }).click();
-  await expect(pendingCheck).toHaveCount(0);
+  await expectSettled(page, pendingCheck);
   expectSameRequestTwice(revalidate.sent);
   expect((await orderOf(page, f, order.id)).version).toBe(order.version + 1);
 
@@ -255,7 +260,7 @@ test('an unresolved order command blocks header and fulfilment actions in both d
   for (const name of ['Revalidate', 'Create packing task', 'Replace backing and regenerate picks']) await expect(button(name)).toBeDisabled();
   release.restore();
   await pendingRelease.getByRole('button', { name: 'Retry same request' }).click();
-  await expect(pendingRelease).toHaveCount(0);
+  await expectSettled(page, pendingRelease);
   await expect(button('Revalidate')).toBeEnabled();
   expectSameRequestTwice(release.sent);
   const outbound = outboundDetailSchema.parse(await read(page, `${f.base}/orders/${order.id}/outbound`));
@@ -279,7 +284,7 @@ test('an allocation lost in the order list is settled on the order, not repeated
   await expect(page.getByRole('button', { name: 'Revalidate', exact: true })).toBeDisabled();
   allocation.restore();
   await pending.getByRole('button', { name: 'Retry same request' }).click();
-  await expect(pending).toHaveCount(0);
+  await expectSettled(page, pending);
   await expect(page.getByTestId('order-status')).toHaveText('Reserved');
   expectSameRequestTwice(allocation.sent);
   expect((await orderOf(page, f, order.id)).lines[0]).toMatchObject({ quantity: 5, storage: 5 });
@@ -329,4 +334,191 @@ test('inventory tabs and their panel reference each other', async ({ page }) => 
   const tab = page.getByRole('tab', { name: 'Balances' });
   await expect(tab).toBeFocused();
   await expect(page.getByRole('tabpanel', { name: 'Balances' })).toHaveAttribute('id', (await tab.getAttribute('aria-controls'))!);
+});
+
+/**
+ * Regression tests for the final release revalidation (RV-01 to RV-04): what may settle an
+ * unresolved command, and what may not.
+ */
+const recorded = (page: Page) => page.getByRole('status').filter({ hasText: 'recorded.' });
+const physical = async (page: Page, f: Fixture) => balanceListSchema.parse(await read(page, `${f.base}/inventory/balances?skuId=${f.sku.id}`)).items.reduce((sum, balance) => sum + balance.quantity, 0);
+
+/** Accepted extra units: stock grows at once, so a repeated report shows as false inventory. */
+async function reportAccepted(page: Page, f: Fixture, quantity: number) {
+  await page.getByRole('button', { name: 'Report unexpected goods…' }).click();
+  const drawer = page.getByRole('dialog', { name: 'Unexpected goods', exact: true });
+  await drawer.getByLabel('What happened?').selectOption('ACCEPTED');
+  await drawer.getByLabel('Quantity', { exact: true }).fill(String(quantity));
+  await drawer.getByLabel('Scan item').fill(f.sku.code);
+  await drawer.getByRole('button', { name: 'Report unexpected goods', exact: true }).click();
+}
+async function loseReport(page: Page, f: Fixture, quantity: number) {
+  const inbound = await expectation(page, f);
+  const net = await loseAnswers(page, '**/unexpected-goods');
+  await page.goto(`/manager/inbound/${inbound.id}`);
+  await reportAccepted(page, f, quantity);
+  await expect(banner(page, `Report ${quantity} unexpected units`)).toBeVisible();
+  return { ...net, url: `/manager/inbound/${inbound.id}` };
+}
+/** What another tab of the same browser does: the session cookie is shared. */
+async function switchUser(context: BrowserContext, account: { username: string; password: string } | null) {
+  const headers = { Origin: e2eOrigin() };
+  expect((await context.request.post('/api/v1/auth/logout', { headers })).ok()).toBe(true);
+  if (account) expect((await context.request.post('/api/v1/auth/login', { data: account, headers })).ok()).toBe(true);
+}
+
+test('RV-01: a retry refused before the key lookup keeps the command, and it is recorded once', async ({ page }) => {
+  const f = await fixture(page);
+  const { sent, restore } = await loseReport(page, f, 5);
+  const pending = banner(page, 'Report 5 unexpected units');
+  const refuse = (status: number, code: string) =>
+    page.route('**/unexpected-goods', (route) => route.fulfill({ status, json: { error: { code, message: `Refused: ${code}` }, requestId: 'test' } }), { times: 1 });
+  for (const [status, code] of [[401, 'UNAUTHENTICATED'], [403, 'FORBIDDEN'], [403, 'ORIGIN_REJECTED'], [404, 'NOT_FOUND'], [400, 'VALIDATION_FAILED']] as const) {
+    await refuse(status, code);
+    await pending.getByRole('button', { name: 'Retry same request' }).click();
+    await expect(pending).toContainText(`Refused: ${code}`);
+    await expect(page.getByRole('button', { name: 'Report unexpected goods…' })).toBeDisabled();
+  }
+  await page.reload();
+  restore();
+  await pending.getByRole('button', { name: 'Retry same request' }).click();
+  await expect(recorded(page)).toBeVisible();
+  expectSameRequestTwice(sent);
+  expect(await physical(page, f)).toBe(5);
+});
+
+test('RV-01: a command survives an ended session and is settled after signing in again', async ({ page, context }) => {
+  const f = await fixture(page);
+  const { sent, restore, url } = await loseReport(page, f, 5);
+  await switchUser(context, null);
+  restore();
+  await banner(page, 'Report 5 unexpected units').getByRole('button', { name: 'Retry same request' }).click();
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  expect(sent).toHaveLength(1);
+
+  const account = seededAccount('manager');
+  await page.getByLabel('Username').fill(account.username);
+  await page.getByLabel('Password').fill(account.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/manager/);
+  await page.goto(url);
+  await expect(page.getByRole('button', { name: 'Report unexpected goods…' })).toBeDisabled();
+  await banner(page, 'Report 5 unexpected units').getByRole('button', { name: 'Retry same request' }).click();
+  await expect(recorded(page)).toBeVisible();
+  expectSameRequestTwice(sent);
+  expect(await physical(page, f)).toBe(5);
+});
+
+for (const action of ['Retry same request', 'Check status'] as const) {
+  test(`RV-02: a saved command is never used as another manager: ${action}`, async ({ page, context }) => {
+    const f = await fixture(page);
+    const { sent, restore, url } = await loseReport(page, f, 5);
+    const pending = banner(page, 'Report 5 unexpected units');
+    await switchUser(context, secondManager());
+    restore();
+    await pending.getByRole('button', { name: action }).click();
+    // The page now belongs to the second manager, who has nothing pending and can work.
+    await expect(page.getByRole('button', { name: 'Report unexpected goods…' })).toBeEnabled();
+    await expect(pending).toHaveCount(0);
+    expect(sent).toHaveLength(1);
+    expect(await physical(page, f)).toBe(5);
+
+    // The author finds it unresolved and settles it.
+    await switchUser(context, seededAccount('manager'));
+    await page.goto(url);
+    await pending.getByRole('button', { name: 'Retry same request' }).click();
+    await expect(recorded(page)).toBeVisible();
+    expectSameRequestTwice(sent);
+    expect(await physical(page, f)).toBe(5);
+  });
+}
+
+test('RV-02: a new command from a tab that still shows the previous manager is not sent', async ({ page, context }) => {
+  const f = await fixture(page);
+  const inbound = await expectation(page, f);
+  const { sent } = await loseAnswers(page, '**/unexpected-goods');
+  await page.goto(`/manager/inbound/${inbound.id}`);
+  await expect(page.getByRole('button', { name: 'Report unexpected goods…' })).toBeEnabled();
+  await switchUser(context, secondManager());
+  await reportAccepted(page, f, 5);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Report unexpected goods…' })).toBeEnabled();
+  expect(sent).toHaveLength(0);
+  expect(await physical(page, f)).toBe(0);
+});
+
+for (const action of ['Check status', 'Retry same request'] as const) {
+  test(`RV-03: settling an old command in one tab keeps the newer one of another tab: ${action}`, async ({ page, context }) => {
+    const f = await fixture(page);
+    const { sent, restore, url } = await loseReport(page, f, 5);
+    const other = await context.newPage();
+    await other.goto(url);
+    await expect(banner(other, 'Report 5 unexpected units')).toBeVisible();
+
+    // This tab settles the old report; its next one is lost.
+    await page.bringToFront();
+    restore();
+    await banner(page, 'Report 5 unexpected units').getByRole('button', { name: 'Retry same request' }).click();
+    await expect(recorded(page)).toBeVisible();
+    const { restore: restoreNewer } = await loseAnswers(page, '**/unexpected-goods');
+    await reportAccepted(page, f, 3);
+    await expect(banner(page, 'Report 3 unexpected units')).toBeVisible();
+
+    await other.bringToFront();
+    await banner(other, 'Report 5 unexpected units').getByRole('button', { name: action }).click();
+    if (action === 'Check status') await expect(recorded(other)).toBeVisible();
+    else await expect(banner(other, 'Report 3 unexpected units')).toContainText('was already settled in another tab');
+
+    await page.bringToFront();
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Report unexpected goods…' })).toBeDisabled();
+    restoreNewer();
+    await banner(page, 'Report 3 unexpected units').getByRole('button', { name: 'Retry same request' }).click();
+    await expect(recorded(page)).toBeVisible();
+    expectSameRequestTwice(sent);
+    expect(await physical(page, f)).toBe(8);
+  });
+}
+
+test('RV-04: a gain whose answer was lost cannot be entered again in another tab', async ({ page, context }) => {
+  const f = await fixture(page);
+  const fill = async (tab: Page, quantity: number) => {
+    const dialog = tab.getByRole('dialog', { name: 'New adjustment' });
+    await dialog.getByLabel('Adjustment type').selectOption('GAIN');
+    await dialog.getByLabel('Adjustment SKU').selectOption(f.sku.id);
+    await dialog.getByLabel('Actual location').selectOption(f.store.id);
+    await dialog.getByLabel('Actual discovery time').fill('2026-01-01T10:00');
+    await dialog.getByLabel('Adjustment quantity').fill(String(quantity));
+    await dialog.getByLabel('Adjustment reason').fill('Eight units found');
+  };
+  const open = async (tab: Page) => {
+    await tab.goto('/manager/adjustments');
+    await tab.getByRole('button', { name: 'New adjustment' }).click();
+  };
+  // One tab has its form open before the loss, another is opened afterwards.
+  const early = await context.newPage();
+  await open(early);
+  await fill(early, 9);
+  await page.bringToFront();
+  const { sent, restore } = await loseAnswers(page, '**/inventory/adjustments/gain');
+  await open(page);
+  await fill(page, 8);
+  await page.getByRole('button', { name: 'Record adjustment' }).click();
+  await expect(banner(page, 'Physical gain of 8 units')).toBeVisible();
+
+  const late = await context.newPage();
+  await late.goto('/manager/adjustments');
+  await expect(banner(late, 'Physical gain of 8 units')).toBeVisible();
+  await expect(late.getByRole('button', { name: 'New adjustment' })).toBeDisabled();
+  await early.bringToFront();
+  await early.getByRole('button', { name: 'Record adjustment' }).click();
+  await expect(banner(early, 'Physical gain of 8 units')).toBeVisible();
+  expect(await physical(page, f)).toBe(8);
+
+  await page.bringToFront();
+  restore();
+  await page.getByRole('button', { name: 'Retry pending confirmation' }).click();
+  await expect(page.getByRole('status')).toHaveText('Pending confirmation resolved.');
+  expectSameRequestTwice(sent);
+  expect(await physical(page, f)).toBe(8);
 });

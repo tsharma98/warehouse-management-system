@@ -148,7 +148,7 @@ export function ManagerShell({ me, membership }: ShellContext) {
             <Route path="orders/new" element={<OrderEditorPage warehouseId={warehouseId} />} />
             <Route path="orders/:orderId" element={<OrderPage warehouseId={warehouseId} userId={me.user.id} timezone={warehouse.data?.timezone} />} />
             <Route path="orders/:orderId/edit" element={<OrderEditorPage warehouseId={warehouseId} />} />
-            <Route path="adjustments" element={<AdjustmentsPage warehouseId={warehouseId} timezone={warehouse.data?.timezone} />} />
+            <Route path="adjustments" element={<AdjustmentsPage warehouseId={warehouseId} userId={me.user.id} timezone={warehouse.data?.timezone} />} />
             <Route index element={<OverviewPage warehouseId={warehouseId} warehouse={warehouse.data} />} />
             <Route path="inbound" element={<InboundOrdersPage warehouseId={warehouseId} />} />
             <Route path="inbound/new" element={<InboundOrderCreatePage warehouseId={warehouseId} />} />

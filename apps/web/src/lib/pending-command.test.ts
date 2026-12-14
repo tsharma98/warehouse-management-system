@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from './api';
-import { isOutcomeUnknown, PendingCommandStore, type KeyValueStorage } from './pending-command';
+import { isOutcomeUnknown, PendingCommandStore, provesNotRecorded, type KeyValueStorage } from './pending-command';
 
 class MemoryStorage implements KeyValueStorage {
   readonly items = new Map<string, string>();
@@ -46,9 +46,20 @@ describe('PendingCommandStore', () => {
     expect(() => store.begin('u1', 'task-1', confirm(41), 'changed')).toThrow(/still pending/);
     expect(store.get('u2', 'task-1')).toBeNull();
     expect(store.begin('u1', 'task-2', confirm(41), 'other task').key).toBe('key-2');
-    store.clear('u1', 'task-1');
+    store.clear('u1', 'task-1', 'key-1');
     expect(store.get('u1', 'task-1')).toBeNull();
     expect(store.begin('u1', 'task-1', confirm(41), 'new change').key).toBe('key-3');
+  });
+
+  it('settling an old command keeps a newer one that another tab saved', () => {
+    const storage = new MemoryStorage();
+    const ids = sequence();
+    const [first, second] = [new PendingCommandStore(storage, ids, clock), new PendingCommandStore(storage, ids, clock)];
+    const old = first.begin('u1', 'custody:w', confirm(5), 'old');
+    second.clear('u1', 'custody:w', old.key);
+    const newer = second.begin('u1', 'custody:w', confirm(7), 'newer');
+    first.clear('u1', 'custody:w', old.key);
+    expect(first.get('u1', 'custody:w')).toEqual(newer);
   });
 
   it('ignores unreadable records', () => {
@@ -69,5 +80,15 @@ describe('isOutcomeUnknown', () => {
     expect(isOutcomeUnknown(new TypeError('parse failed'))).toBe(true);
     expect(isOutcomeUnknown(new ApiError(409, 'IDENTITY_MISMATCH', 'wrong scan'))).toBe(false);
     expect(isOutcomeUnknown(new ApiError(403, 'FORBIDDEN', 'not yours'))).toBe(false);
+  });
+});
+
+describe('provesNotRecorded', () => {
+  it('only a business refusal made after the key lookup settles a lost command', () => {
+    expect(provesNotRecorded(new ApiError(409, 'INVALID_TRANSITION', 'already completed'))).toBe(true);
+    for (const [status, code] of [[401, 'UNAUTHENTICATED'], [403, 'FORBIDDEN'], [403, 'ORIGIN_REJECTED'], [404, 'NOT_FOUND'], [400, 'VALIDATION_FAILED'], [409, 'IDEMPOTENCY_CONFLICT'], [409, 'UNEXPECTED_RESPONSE'], [503, 'SERVICE_UNAVAILABLE'], [0, 'NETWORK_ERROR']] as const) {
+      expect(provesNotRecorded(new ApiError(status, code, 'refused')), code).toBe(false);
+    }
+    expect(provesNotRecorded(new TypeError('parse failed'))).toBe(false);
   });
 });

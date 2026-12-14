@@ -5,6 +5,7 @@ import { CommandDialog } from '@/components/command-dialog';
 import { Field } from '@/components/field';
 import { Icon } from '@/components/icons';
 import { Badge, Code, ErrorMessage, Loading, Notice, PageHeader, Panel } from '@/components/page';
+import { PendingBanner } from '@/components/pending-banner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -14,17 +15,19 @@ import { formatDateTime } from '@/features/tasks/data';
 import { apiRequest } from '@/lib/api';
 import { useCommand } from '@/lib/command';
 import { CONDITION_LABELS } from '@/lib/labels';
-import { useAdjustmentCommand } from './useAdjustmentCommand';
+import { useAdjustmentCommand, type AdjustmentCommand } from './useAdjustmentCommand';
 
 /** Verified physical gains and losses, the reconciliations they require, and their history. */
-export function AdjustmentsPage({ warehouseId, timezone }: { warehouseId: string; timezone?: string }) {
+export function AdjustmentsPage({ warehouseId, userId, timezone }: { warehouseId: string; userId: string; timezone?: string }) {
   const base = warehousePath(warehouseId);
   const history = useQuery({ queryKey: [...warehouseKey(warehouseId), 'adjustments'], queryFn: () => apiRequest(`${base}/inventory/adjustments`, { schema: adjustmentHistorySchema }) });
-  const change = useAdjustmentCommand(warehouseId);
+  const change = useAdjustmentCommand(warehouseId, userId);
   const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState<{ text: string; warn: boolean } | null>(null);
-  // Sent, but the answer never arrived: only the recorded request may be repeated.
-  const unresolved = change.pending !== null && !change.isPending;
+  const recover = async (action: () => Promise<unknown>) => {
+    setOpen(false);
+    if (await action()) setNotice({ text: 'Pending confirmation resolved.', warn: false });
+  };
   const cases = history.data?.exceptions ?? [];
 
   return (
@@ -35,10 +38,10 @@ export function AdjustmentsPage({ warehouseId, timezone }: { warehouseId: string
         actions={
           <Button
             type="button"
-            disabled={change.pending !== null || change.isPending}
+            disabled={change.pending !== null}
             onClick={() => {
               setNotice(null);
-              change.reset();
+              change.dismissError();
               setOpen(true);
             }}
           >
@@ -47,39 +50,30 @@ export function AdjustmentsPage({ warehouseId, timezone }: { warehouseId: string
           </Button>
         }
       />
-      {unresolved ? (
-        <Notice
-          tone="warn"
-          role="alert"
-          title="Not confirmed yet: a physical adjustment"
-          actions={
-            <Button
-              type="button"
-              onClick={() =>
-                void change
-                  .retry()
-                  .then(() => {
-                    setOpen(false);
-                    setNotice({ text: 'Pending confirmation resolved.', warn: false });
-                  })
-                  .catch(() => undefined)
-              }
-            >
-              Retry pending confirmation
-            </Button>
-          }
+      {change.pending && (change.unresolved || !open) ? (
+        <PendingBanner
+          label={change.pending.label}
+          state={change.state}
+          busy={change.busy}
+          error={change.error}
+          retryLabel="Retry pending confirmation"
+          onRetry={() => void recover(change.retry)}
+          onCheck={() => void recover(change.check)}
+          onDiscard={() => {
+            setOpen(false);
+            change.discard();
+          }}
         >
-          <p>No answer was received, so it may or may not have been recorded. Retry sends exactly the same request: it is recorded at most once. Do not repeat the physical action.</p>
-          {change.error ? <p>{change.error.message}</p> : null}
-        </Notice>
+          <p>Do not repeat the physical action.</p>
+        </PendingBanner>
       ) : null}
-      {change.error && !unresolved && !open ? <ErrorMessage error={change.error} /> : null}
+      {change.rejected && !open ? <ErrorMessage error={change.error} /> : null}
       {notice ? (
         <Notice tone={notice.warn ? 'warn' : 'good'} role="status">
           <p>{notice.text}</p>
         </Notice>
       ) : null}
-      {open && !unresolved ? (
+      {open && !change.unresolved ? (
         <AdjustmentDialog
           warehouseId={warehouseId}
           command={change}
@@ -169,7 +163,7 @@ function History({ warehouseId, timezone, items }: { warehouseId: string; timezo
   );
 }
 
-function AdjustmentDialog({ warehouseId, command, onClose, onRecorded }: { warehouseId: string; command: ReturnType<typeof useAdjustmentCommand>; onClose: () => void; onRecorded: (frozen: boolean) => void }) {
+function AdjustmentDialog({ warehouseId, command, onClose, onRecorded }: { warehouseId: string; command: AdjustmentCommand; onClose: () => void; onRecorded: (frozen: boolean) => void }) {
   const base = warehousePath(warehouseId);
   const key = warehouseKey(warehouseId);
   const balances = useQuery({ queryKey: [...key, 'adjustment-balances'], queryFn: () => apiRequest(`${base}/inventory/balances?limit=200`, { schema: balanceListSchema }) });
@@ -196,13 +190,12 @@ function AdjustmentDialog({ warehouseId, command, onClose, onRecorded }: { wareh
       body = { skuId, locationId, quantity: Number(quantity), reason, batchCode: batch || null, expiryDate: expiry || null, receivedAt: received ? new Date(received).toISOString() : null, discoveredAt: new Date(discovered).toISOString() };
     }
     void command
-      .mutateAsync({ method: 'POST', path: `${base}/inventory/adjustments/${direction.toLowerCase()}`, body })
-      .then((result) => onRecorded(result.frozen))
-      .catch(() => undefined);
+      .run({ method: 'POST', path: `${base}/inventory/adjustments/${direction.toLowerCase()}`, body }, `Physical ${direction.toLowerCase()} of ${quantity} units`)
+      .then((result) => (result ? onRecorded(result.frozen) : undefined));
   }
 
   return (
-    <CommandDialog nativeValidation title="New adjustment" description="Only for a difference you verified physically." submitLabel="Record adjustment" danger={direction === 'LOSS'} command={command} onClose={onClose} onSubmit={submit}>
+    <CommandDialog nativeValidation title="New adjustment" description="Only for a difference you verified physically." submitLabel="Record adjustment" danger={direction === 'LOSS'} command={command.dialog} onClose={onClose} onSubmit={submit}>
       {[balances, locations, skus].map((query, index) => (query.isError ? <ErrorMessage key={index} error={query.error} onRetry={() => void query.refetch()} /> : null))}
       <Field id="adjustment-type" label="Adjustment type">
         <Select id="adjustment-type" value={direction} onChange={(event) => setDirection(event.target.value as typeof direction)}>

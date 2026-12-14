@@ -27,6 +27,11 @@ export function seededAccount(role: 'manager' | 'worker'): { username: string; p
   return { username: process.env[`${prefix}_USERNAME`] || role, password };
 }
 
+/** Another manager of the seeded warehouse, with the first one's password. Only the browser test setup creates it. */
+export function secondManager(): { username: string; password: string } {
+  return { username: 'second-manager', password: seededAccount('manager').password };
+}
+
 /** Origin of the E2E server: port E2E_PORT (default 3100), so separate worktrees can run side by side. */
 export function e2eOrigin(): string {
   return `http://localhost:${process.env.E2E_PORT || '3100'}`;

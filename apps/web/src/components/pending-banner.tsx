@@ -15,6 +15,7 @@ export function PendingBanner({
   error,
   size = 'default',
   children,
+  retryLabel = 'Retry same request',
   discardLabel = 'Discard',
   onRetry,
   onCheck,
@@ -26,6 +27,7 @@ export function PendingBanner({
   error: unknown;
   size?: 'default' | 'lg';
   children?: ReactNode;
+  retryLabel?: string;
   discardLabel?: string;
   onRetry: () => void;
   onCheck: () => void;
@@ -39,7 +41,7 @@ export function PendingBanner({
       actions={
         <>
           <Button type="button" size={size} disabled={busy} onClick={onRetry}>
-            Retry same request
+            {retryLabel}
           </Button>
           <Button type="button" size={size} variant="outline" disabled={busy} onClick={onCheck}>
             Check status

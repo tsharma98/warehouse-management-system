@@ -2,6 +2,7 @@ import { planningSettingsSchema, updatePlanningSettingsSchema, type PlanningSett
 import { useState, type FormEvent } from 'react';
 import { Field, FieldGroup } from '@/components/field';
 import { ErrorMessage, Notice } from '@/components/page';
+import { PendingBanner } from '@/components/pending-banner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { usePendingCommand } from '@/lib/pending-command';
@@ -60,9 +61,12 @@ export function SettingsForm({ initial, warehouseId, userId }: { initial: Planni
     const parsed = updatePlanningSettingsSchema.safeParse({ ...values, expectedVersion: version });
     if (!parsed.success) return setError(parsed.error.issues.map((issue) => `${LABELS.get(issue.path.join('.')) ?? issue.path.join('.')}: ${issue.message}`).join('; '));
     const next = await save.run({ method: 'POST', path: `${warehousePath(warehouseId)}/planning/settings`, body: parsed.data }, 'Save planning settings');
-    if (next) setDraft(next);
+    adopt(next);
   }
 
+  const adopt = (saved: PlanningSettings | null) => {
+    if (saved) setDraft(saved);
+  };
   const change = (key: SettingKey, value: string) => setDraft({ ...draft, [key]: value === '' ? null : NUMERIC.includes(key) ? Number(value) : value });
 
   return (
@@ -90,19 +94,16 @@ export function SettingsForm({ initial, warehouseId, userId }: { initial: Planni
       ) : null}
       {save.error && !save.pending ? <ErrorMessage error={save.error} /> : null}
       {save.pending ? (
-        <Notice
-          tone="warn"
-          role="alert"
-          title={save.busy ? 'Saving planning settings…' : 'Not confirmed yet: planning settings'}
-          actions={
-            <Button type="button" disabled={save.busy} onClick={() => void save.retry().then((result) => result && setDraft(result))}>
-              Retry pending settings
-            </Button>
-          }
-        >
-          <p>Retry sends exactly the same saved request: it is applied at most once.</p>
-          {save.error ? <p>{save.error instanceof Error ? save.error.message : 'Unable to save settings.'}</p> : null}
-        </Notice>
+        <PendingBanner
+          label={save.pending.label}
+          state={save.state}
+          busy={save.busy}
+          error={save.error}
+          retryLabel="Retry pending settings"
+          onRetry={() => void save.retry().then(adopt)}
+          onCheck={() => void save.check().then(adopt)}
+          onDiscard={save.discard}
+        />
       ) : null}
       {save.settled ? (
         <Notice tone="good" role="status">
