@@ -28,6 +28,18 @@ async function warehouseIdOf(request: APIRequestContext): Promise<string> {
   return warehouseId;
 }
 
+/**
+ * Simulates the user returning to the tab: TanStack Query refetches stale queries on
+ * `visibilitychange`. Resolves once a GET whose path ends with `pathSuffix` has been answered.
+ */
+async function returnToTab(page: Page, pathSuffix: string) {
+  const refetched = page.waitForResponse(
+    (response) => response.request().method() === 'GET' && new URL(response.url()).pathname.endsWith(pathSuffix),
+  );
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
+  await refetched;
+}
+
 /** A business command sent with the browser session, as the SPA sends it (Origin + Idempotency-Key). */
 function command(request: APIRequestContext, method: 'post' | 'put', path: string, data: object) {
   return request[method](path, { data, headers: { Origin: ORIGIN, 'Idempotency-Key': randomUUID() } });
@@ -123,7 +135,7 @@ test('manager configures a zone, a location with limits and spatial metadata, an
   await expect(page.getByRole('button', { name: /adjust|edit stock|set quantity/i })).toHaveCount(0);
 });
 
-test('a stale edit is refused, and reloading shows the other change before saving again', async ({ page }) => {
+test('a stale edit keeps the input through a background refresh, is refused, and reloading shows the other change', async ({ page }) => {
   await signIn(page, 'manager');
   const warehouseId = await warehouseIdOf(page.request);
   const base = `/api/v1/warehouses/${warehouseId}`;
@@ -146,6 +158,7 @@ test('a stale edit is refused, and reloading shows the other change before savin
 
   await page.goto(`/manager/setup/locations/${locationId}`);
   await expect(page.getByLabel('Unit capacity')).toHaveValue('50');
+  await page.getByLabel('Unit capacity').fill('60');
   // Another manager blocks the location meanwhile.
   const concurrent = await command(page.request, 'put', `${base}/locations/${locationId}`, {
     type: 'STORAGE',
@@ -159,7 +172,11 @@ test('a stale edit is refused, and reloading shows the other change before savin
   });
   expect(concurrent.status()).toBe(200);
 
-  await page.getByLabel('Unit capacity').fill('60');
+  // A background refresh sees the newer version: the edit in progress and its version are kept.
+  await returnToTab(page, `/locations/${locationId}`);
+  await expect(page.getByRole('status').filter({ hasText: 'newer version' })).toBeVisible();
+  await expect(page.getByLabel('Unit capacity')).toHaveValue('60');
+  await expect(page.getByLabel('Blocked')).not.toBeChecked();
   await page.getByRole('button', { name: 'Save changes' }).click();
   const alert = page.getByRole('alert');
   await expect(alert).toContainText('Reload to see the latest version');
@@ -169,6 +186,28 @@ test('a stale edit is refused, and reloading shows the other change before savin
   await page.getByLabel('Unit capacity').fill('60');
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page).toHaveURL(/\/manager\/setup\/locations$/);
+});
+
+test('a zone rename started before a concurrent rename is refused, not saved over it', async ({ page }) => {
+  await signIn(page, 'manager');
+  const warehouseId = await warehouseIdOf(page.request);
+  const base = `/api/v1/warehouses/${warehouseId}`;
+  const created = await command(page.request, 'post', `${base}/zones`, { code: `R${RUN}`, name: `Racking ${RUN}` });
+  expect(created.status()).toBe(201);
+  const zoneId = ((await created.json()) as { result: { id: string } }).result.id;
+
+  await page.goto('/manager/setup/zones');
+  await page.getByRole('button', { name: `Rename zone R${RUN}` }).click();
+  await page.getByLabel(`New name for zone R${RUN}`).fill(`Mine ${RUN}`);
+  const theirs = await command(page.request, 'put', `${base}/zones/${zoneId}`, { name: `Theirs ${RUN}`, expectedVersion: 1 });
+  expect(theirs.status()).toBe(200);
+  await returnToTab(page, '/zones');
+
+  await page.getByRole('button', { name: 'Save' }).click();
+  const alert = page.getByRole('alert');
+  await expect(alert).toContainText('Reload to see the latest version');
+  await alert.getByRole('button', { name: 'Reload' }).click();
+  await expect(page.getByRole('row').filter({ hasText: `R${RUN}` })).toContainText(`Theirs ${RUN}`);
 });
 
 test('a worker can neither open manager setup nor call its commands or inventory reads', async ({ page }) => {

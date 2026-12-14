@@ -1,7 +1,8 @@
 import { createZoneSchema, updateZoneSchema, zoneSchema, type Zone } from '@wms/contracts';
+import { useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Field } from '@/components/field';
-import { ErrorMessage, Loading, PageHeader } from '@/components/page';
+import { ErrorMessage, isStale, Loading, PageHeader } from '@/components/page';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -106,12 +107,15 @@ function CreateZoneForm({ warehouseId }: { warehouseId: string }) {
 
 function RenameZoneRow({ warehouseId, zone, onDone }: { warehouseId: string; zone: Zone; onDone: () => void }) {
   const [name, setName] = useState(zone.name);
+  // The version the rename started from: a background refresh must not turn it into an overwrite.
+  const [baseVersion] = useState(zone.version);
   const [error, setError] = useState<string>();
   const rename = useCommand(zoneSchema, warehouseKey(warehouseId));
+  const queryClient = useQueryClient();
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const parsed = updateZoneSchema.safeParse({ name, expectedVersion: zone.version });
+    const parsed = updateZoneSchema.safeParse({ name, expectedVersion: baseVersion });
     if (!parsed.success) return setError(fieldErrors(parsed.error.issues).name);
     rename.mutate({ method: 'PUT', path: `${warehousePath(warehouseId)}/zones/${zone.id}`, body: parsed.data }, { onSuccess: onDone });
   }
@@ -134,7 +138,17 @@ function RenameZoneRow({ warehouseId, zone, onDone }: { warehouseId: string; zon
         </form>
         {rename.isError ? (
           <div className="mt-2">
-            <ErrorMessage error={rename.error} />
+            <ErrorMessage
+              error={rename.error}
+              onRetry={
+                isStale(rename.error)
+                  ? () => {
+                      void queryClient.invalidateQueries({ queryKey: warehouseKey(warehouseId) });
+                      onDone();
+                    }
+                  : undefined
+              }
+            />
           </div>
         ) : null}
       </TD>

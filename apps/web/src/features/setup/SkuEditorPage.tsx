@@ -2,13 +2,13 @@ import { createSkuSchema, skuSchema, updateSkuSchema, type Sku } from '@wms/cont
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Checkbox, Field } from '@/components/field';
-import { ErrorMessage, isStale, Loading, PageHeader } from '@/components/page';
+import { ErrorMessage, isStale, Loading, NewerVersionNotice, PageHeader } from '@/components/page';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useCommand } from '@/lib/command';
 import { fieldErrors, gramsToKg, joinList, kgToGrams, optionalText, splitList } from '@/lib/form-values';
-import { useSkuDetail, warehouseKey, warehousePath } from './data';
+import { useEditBaseline, useSkuDetail, warehouseKey, warehousePath } from './data';
 
 const LIST_PATH = '/manager/setup/skus';
 
@@ -16,14 +16,17 @@ const LIST_PATH = '/manager/setup/skus';
 export function SkuEditorPage({ warehouseId }: { warehouseId: string }) {
   const { skuId } = useParams();
   const sku = useSkuDetail(warehouseId, skuId);
+  const edit = useEditBaseline(sku.data);
   if (skuId && sku.isPending) return <Loading />;
   if (sku.isError) return <ErrorMessage error={sku.error} onRetry={() => void sku.refetch()} />;
   return (
+    // The form edits the version it started from; only Reload (after a conflict) moves to the latest.
     <SkuForm
-      key={sku.data ? `${sku.data.id}:${sku.data.version}` : 'new'}
+      key={edit.baseline ? `${edit.baseline.id}:${edit.baseline.version}` : 'new'}
       warehouseId={warehouseId}
-      initial={sku.data}
-      onReload={() => void sku.refetch()}
+      initial={edit.baseline}
+      latest={sku.data}
+      onReload={() => void sku.refetch().then(({ data }) => data && edit.reset(data))}
     />
   );
 }
@@ -40,7 +43,7 @@ interface FormState {
   active: boolean;
 }
 
-function SkuForm({ warehouseId, initial, onReload }: { warehouseId: string; initial?: Sku; onReload: () => void }) {
+function SkuForm({ warehouseId, initial, latest, onReload }: { warehouseId: string; initial?: Sku; latest?: Sku; onReload: () => void }) {
   const navigate = useNavigate();
   const [state, setState] = useState<FormState>(() => ({
     code: initial?.code ?? '',
@@ -96,6 +99,7 @@ function SkuForm({ warehouseId, initial, onReload }: { warehouseId: string; init
           </Button>
         }
       />
+      {initial && latest && latest.version !== initial.version ? <NewerVersionNotice what="SKU" onReload={onReload} /> : null}
       <form onSubmit={submit} noValidate className="space-y-6">
         <Card>
           <CardHeader>

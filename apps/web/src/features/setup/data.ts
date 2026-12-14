@@ -7,6 +7,7 @@ import {
   type LocationType,
 } from '@wms/contracts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { apiRequest } from '@/lib/api';
 
 /** Every query of one warehouse lives under this key; commands refresh it after success. */
@@ -86,3 +87,15 @@ export const LOCATION_TYPE_LABELS: Record<LocationType, string> = {
   STAGING: 'Staging',
   QUARANTINE: 'Quarantine',
 };
+
+/**
+ * The record an edit started from. A background refetch (window focus, invalidation) must not
+ * replace it: the form would drop the user's input, and a save would carry the newer
+ * `expectedVersion`, overwriting a change the user never saw. Only an explicit reload (after
+ * STALE_VERSION) moves it forward; another record id starts over.
+ */
+export function useEditBaseline<T extends { id: string; version: number }>(latest: T | undefined) {
+  const [baseline, setBaseline] = useState<T | undefined>(latest);
+  if (latest?.id !== baseline?.id) setBaseline(latest);
+  return { baseline: latest?.id === baseline?.id ? baseline : latest, reset: setBaseline };
+}

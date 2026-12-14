@@ -11,14 +11,14 @@ import {
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Checkbox, Field } from '@/components/field';
-import { ErrorMessage, isStale, Loading, PageHeader } from '@/components/page';
+import { ErrorMessage, isStale, Loading, NewerVersionNotice, PageHeader } from '@/components/page';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { useCommand } from '@/lib/command';
 import { fieldErrors, formatKg, gramsToKg, joinList, kgToGrams, optionalText, splitList, wholeNumber } from '@/lib/form-values';
-import { LOCATION_TYPE_LABELS, useLocationDetail, useZones, warehouseKey, warehousePath } from './data';
+import { LOCATION_TYPE_LABELS, useEditBaseline, useLocationDetail, useZones, warehouseKey, warehousePath } from './data';
 
 const LIST_PATH = '/manager/setup/locations';
 const SPATIAL_FIELDS = ['x', 'y', 'z', 'width', 'height', 'depth', 'aisle', 'rack', 'level'] as const satisfies readonly (keyof Spatial)[];
@@ -39,18 +39,20 @@ export function LocationEditorPage({ warehouseId }: { warehouseId: string }) {
   const { locationId } = useParams();
   const location = useLocationDetail(warehouseId, locationId);
   const zones = useZones(warehouseId);
+  const edit = useEditBaseline(location.data);
 
   if ((locationId && location.isPending) || zones.isPending) return <Loading />;
   if (location.isError) return <ErrorMessage error={location.error} onRetry={() => void location.refetch()} />;
   if (zones.isError) return <ErrorMessage error={zones.error} onRetry={() => void zones.refetch()} />;
-  // Keyed by version: a reload after a conflict starts again from the latest saved configuration.
+  // The form edits the version it started from; only Reload (after a conflict) moves to the latest.
   return (
     <LocationForm
-      key={location.data ? `${location.data.id}:${location.data.version}` : 'new'}
+      key={edit.baseline ? `${edit.baseline.id}:${edit.baseline.version}` : 'new'}
       warehouseId={warehouseId}
       zones={zones.data.items}
-      initial={location.data}
-      onReload={() => void location.refetch()}
+      initial={edit.baseline}
+      latest={location.data}
+      onReload={() => void location.refetch().then(({ data }) => data && edit.reset(data))}
     />
   );
 }
@@ -81,7 +83,19 @@ function initialState(location: Location | undefined, zones: Zone[]): FormState 
   };
 }
 
-function LocationForm({ warehouseId, zones, initial, onReload }: { warehouseId: string; zones: Zone[]; initial?: Location; onReload: () => void }) {
+function LocationForm({
+  warehouseId,
+  zones,
+  initial,
+  latest,
+  onReload,
+}: {
+  warehouseId: string;
+  zones: Zone[];
+  initial?: Location;
+  latest?: Location;
+  onReload: () => void;
+}) {
   const navigate = useNavigate();
   const [state, setState] = useState(() => initialState(initial, zones));
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -142,7 +156,8 @@ function LocationForm({ warehouseId, zones, initial, onReload }: { warehouseId: 
           </Button>
         }
       />
-      {initial ? <LoadCard location={initial} /> : null}
+      {initial && latest && latest.version !== initial.version ? <NewerVersionNotice what="location" onReload={onReload} /> : null}
+      {latest ? <LoadCard location={latest} /> : null}
       <form onSubmit={submit} noValidate className="space-y-6">
         <Card>
           <CardHeader>

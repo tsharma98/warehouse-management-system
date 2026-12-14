@@ -268,3 +268,14 @@ ChatGPT proposed architecture, owner revised Fastify/Drizzle to familiar Express
   - The local databases held an earlier revision of the uncommitted migration, so moving them needed a one-time placeholder in the scratch refresh script.
 - Validation (actual results in [TEST_PLAN.md](TEST_PLAN.md) §8): 132 unit, 146 integration and 7 E2E tests pass; 100 simulated provisioning checks pass; lint, typecheck and build pass.
 - Reflection: Independent checks (the oracle, the provisioning verifier) caught both issues that typecheck, lint and the feature tests did not. This entry records activity, not measured productivity.
+
+### J-021 — INV-CORE CI failure investigation and edit-flow fix (2026-12-14)
+- Tool / model: Claude Code (Claude Opus 5.5), on PR #3 (`claude/inv-core`).
+- Observation: on `2ec4ae4`, the push-event CI run failed at E2E and the pull_request run passed. Claude Code read only public API data; the job log needs authentication.
+- Approach:
+  1. Tried to reproduce: an empty E2E database in CI mode with UTC and a C locale, then 12 repeated runs. All passed.
+  2. Reviewed the new E2E flows for timing races. This found a real defect: editors reset on background refetch, and zone rename could overwrite a concurrent rename.
+  3. Fixed it, wrote E2E tests that force the refetch deterministically, and confirmed that both tests fail against the old code (3 of 3 runs) and pass with the fix (5 of 5 runs).
+- Not established: whether this race caused the CI failure. That stays open until a CI log is read.
+- Correction: the secret scans recorded for the first INV-CORE commit had examined no file. A zsh loop over an unsplit file list was the cause. They were redone correctly over every change since `main`, and the pattern was first checked against a synthetic positive. Result: clean. TEST_PLAN §8 marks the earlier result invalid instead of deleting it.
+- Reflection: Treating an unexplained single CI failure as a symptom rather than noise uncovered a lost-update path that the server's version check could not catch, because the client sent the newer version. This entry records activity, not measured productivity.

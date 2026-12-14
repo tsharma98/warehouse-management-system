@@ -37,6 +37,21 @@ export function ErrorMessage({ error, onRetry }: { error: unknown; onRetry?: () 
   );
 }
 
+/**
+ * Shown while editing when a background refresh found a newer saved version. The form keeps the
+ * user's input and its original version, so saving is refused (STALE_VERSION) until they reload.
+ */
+export function NewerVersionNotice({ what, onReload }: { what: string; onReload: () => void }) {
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-3 rounded-md border border-amber-500/50 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+      <span>Someone saved a newer version of this {what} while you were editing. Reload to see it; your unsaved changes will be discarded.</span>
+      <Button type="button" size="sm" variant="outline" onClick={onReload}>
+        Reload
+      </Button>
+    </div>
+  );
+}
+
 export function Loading() {
   return (
     <p role="status" className="text-sm text-muted-foreground">
