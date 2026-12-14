@@ -475,4 +475,15 @@ Claude Code, branch `claude/release-integration`, code `33ef0d0`. Node 24.24.0, 
 - `pending-recovery.spec.ts` (12): based on Codex's reproducers. The server commits, then the answer is dropped. Five units stay five after staying on the page, navigation and reload. Removal, identification, a second tab, orders in both directions and the order list are covered. Cancellation is checked with lost and with returned goods.
 - `command-kernel.int.test.ts`: the deadlock test is now two tests with a fixed victim. They passed 25 of 25 repeats on an idle machine and 15 of 15 under CPU load. Removing the production mapping makes the test fail, as it should. The old version failed in 2 of 8 full runs on `claude/product-ux`; that record stands.
 
-**Not run:** hosted checks, scanner hardware, screen readers, other browsers, load. CI runs after the branch is pushed; its result is on the pull request.
+**Not run:** hosted checks, scanner hardware, screen readers, other browsers, load. 
+**CI:** GitHub Actions passed on `b619d80`, the first push of this branch: lint, typecheck, build, unit, integration, provisioning and browser tests ([run](https://github.com/tsharma98/warehouse-management-system/actions/runs/49364574294)).
+
+**Codex's original UX probes** on `33ef0d0`: 2 control probes passed; 7 defect probes failed, as expected after the corrections. What each failure proves: [handoff](RELEASE_INTEGRATION_HANDOFF.md).
+
+### Release convergence — documentation consolidation (2026-12-15)
+
+Existing `codex/ux-review` checkpoint `991df71`; source review/report `277ec3f` remains unchanged. Owner authorizes publishing this existing branch. Earlier standards checkpoint `7dc4a2af761d399ea959f6586f2b016ae1b1ad8f` (from `b3b0119`) is preserved locally; only adapted recommendations and unchanged historical evidence are copied here. No formatter package/config/script, application, test, migration or policy change is imported.
+
+Actual checks: current documentation links resolve; 14 copied historical evidence logs and the original standards handoff match `7dc4a2a` byte-for-byte; the original UX report/evidence and application/config/test paths are unchanged from `991df71`; `git diff --check` passes. No application suites rerun for this documentation-only update. UX results remain 179 unit / 270 integration / 27 browser plus 8+1 focused probes against `8d80cc0`. Historical engineering 178/334/23 results belong to its different b3b0119-based checkpoint, including recorded setup/debug failures, and are not consolidated-candidate acceptance.
+
+[Convergence provenance/remaining work](RELEASE_CONVERGENCE_CODEX.md), [engineering historical evidence and future scope](ENGINEERING_STANDARDS_HANDOFF.md). Ordinary non-force branch publication and exact remote-head verification are authorized; final publication SHA is reported at completion. Integrated-candidate UX revalidation and open-PR incorporation checks remain outstanding, with Claude owning consolidated release completion/PR preparation.

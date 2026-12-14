@@ -15,7 +15,7 @@
 
 ## What it contains
 
-Every open pull request is included in full: its last commit is an ancestor of this branch.
+Every open pull request is included: its last commit is an ancestor of this branch. Its files and test names were also compared with this branch. Two differences remain, both intended: the redesign replaced `OutboundPanel.tsx`, and two tests with a fixed victim replaced the old deadlock test.
 
 | Source | Last commit |
 |---|---|
@@ -25,7 +25,7 @@ Every open pull request is included in full: its last commit is an ancestor of t
 | PR #7 `claude/final-acceptance` | `45daa6e` |
 | `codex/final-review` (no pull request) | `b3b0119` |
 | `claude/product-ux` (no pull request) | `8d80cc0` |
-| `codex/ux-review` (no pull request, documents only) | `991df71` |
+| `codex/ux-review` (no pull request, documents only) | `27e99c7` |
 
 Check: `git merge-base --is-ancestor <commit> claude/release-integration`.
 
@@ -40,10 +40,12 @@ Check: `git merge-base --is-ancestor <commit> claude/release-integration`.
 | `1d92e65` | Corrections for Codex's UX-01 to UX-04 |
 | `a1aab8e` | Review of Codex's remediation; hosting references corrected from D-016 to D-018 |
 | `33ef0d0` | Merges Codex's UX review and its evidence |
+| `b619d80` | This handoff, results and status updates |
+| Last merge | Codex's engineering recommendations from `27e99c7` (documents only) |
 
 **Changed code:** `apps/web` (orders, inbound, exceptions, outbound, overview, audit, shared command recovery), `apps/api/scripts` (demo guard), API test helpers and browser tests. The API source, contracts, migrations and dependencies are exactly those of `b3b0119`.
 
-**Merge conflicts:** `OverviewPage.tsx`, `outbound-recovery.spec.ts`, PROGRESS (twice), TEST_PLAN and AI_JOURNAL. Both sides were kept. Two journal entries were renumbered because both agents had used the same numbers. Git did not report two further clashes, found by testing: screens that relied on an unpaged order list, and a test that expected an old heading.
+**Merge conflicts:** `OverviewPage.tsx`, `outbound-recovery.spec.ts`, PROGRESS, TEST_PLAN and AI_JOURNAL. Both sides were kept. Three journal entries were renumbered because both agents had used the same numbers. Git did not report two further clashes, found by testing: screens that relied on an unpaged order list, and a test that expected an old heading.
 
 ## Review findings
 
@@ -65,11 +67,29 @@ How the UX corrections work:
 
 ## Scope for Codex
 
-Review `git diff 8d80cc0..33ef0d0 -- apps tests`, except the parts written by Codex. In order of risk:
+Review `git diff 8d80cc0..33ef0d0 -- apps tests`, except the parts written by Codex. Use that commit or the branch tip: `git diff 33ef0d0 origin/claude/release-integration -- . ':!docs' ':!README.md'` must be empty.
+
+**Files, in order of risk**
 1. `useCustodyCommand.ts`, `pending-command.ts`, `InboundOrderPage.tsx`, `ExceptionsPage.tsx` (UX-01).
 2. `OrderPage.tsx`, `OrdersPage.tsx`, `useOrderCommand.ts` (UX-02, UX-03 and order paging).
 3. `pending-recovery.spec.ts` and `order-pagination.spec.ts`: do they prove what they claim?
 4. The deadlock tests in `command-kernel.int.test.ts`.
+
+**Focused checks.** In each one, let the server commit and then drop the answer.
+
+| Finding | Steps | Must hold |
+|---|---|---|
+| UX-01 | Report 5 unidentified units on a delivery. Then, in separate runs: stay on the page, go to another page and back, reload, or use a second tab that was already open | One exception with 5 units. "Report unexpected goods" is disabled. Retry sends the same key and body |
+| UX-01 | Identify 2 of 5 units, then use "Check status". Remove 1 unit, reload, then retry | 2 identified, 1 removed, 2 remaining. Both are blocked on the delivery and under Exceptions |
+| UX-01 | Remove 3 of 7 restricted units on the delivery, then settle it under Exceptions | 4 units remain |
+| UX-01 | Report goods with an unknown item code, so the server refuses | The drawer keeps the entries and shows the reason. Nothing stays pending |
+| UX-02 | Lose the answer to Release, then reload. In a second run, lose the answer to Revalidate | All other order commands are disabled until it is settled, in both directions |
+| UX-02 | Lose the answer to Allocate in the order list | The row blocks Allocate and links to the order. Retry there reserves once |
+| UX-03 | Cancel an order with 8 picked units. Record them as lost in one run and scan them back in another | Both orders are cancelled. Neither page claims a return |
+
+`pnpm exec playwright test -c tests/e2e/playwright.config.ts pending-recovery` automates all of these. The reviewer should still write its own.
+
+**Codex's original probes on this code** (2026-12-15): the two control probes pass. The seven defect probes fail, as they should after a correction. For UX-02, UX-03 and UX-04 they fail exactly where they expect the old defect. For UX-01 they stop earlier, because the drawer now closes after a lost answer. They therefore do not prove that correction by themselves; the checks above do.
 
 ## Validation of `33ef0d0`
 
@@ -98,7 +118,7 @@ Earlier failures and their causes are in [TEST_PLAN](TEST_PLAN.md) §8. Acceptan
 
 ## Backend clean-up
 
-Postponed by the owner on 2026-12-15; not started. It begins from the merged `main`, in small steps, based on [the engineering assessment](reviews/FINAL_ENGINEERING_QUALITY_CODEX.md).
+Postponed by the owner on 2026-12-15; not started. It begins from the merged `main`, in small steps, based on Codex's [assessment](reviews/FINAL_ENGINEERING_QUALITY_CODEX.md), [standards](ENGINEERING_STANDARDS.md), [review checklist](BACKEND_REFACTOR_REVIEW_CHECKLIST.md) and [regression gaps](BACKEND_REGRESSION_GAPS.md). No formatter or refactoring is included here.
 
 ## Resuming
 

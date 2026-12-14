@@ -374,3 +374,10 @@ _Numbered J-029 on `codex/ux-review`; renumbered here because J-029 and J-030 we
   - A failing browser test looked random, but the page snapshot showed the cause: a label I had added matched two fields.
 - Validation: [TEST_PLAN.md](TEST_PLAN.md) §8.
 - Reflection: The agent that wrote the corrections also tested them, so an independent check is still needed.
+
+### J-033 — Release convergence documentation and UX branch publication (2026-12-15)
+- Numbering: written as J-031 on `codex/ux-review`; renumbered here because J-031 and J-032 were already taken.
+- Codex, owner's updated convergence assignment. Existing UX review/evidence `277ec3f`, continuation `991df71` and verdict remain intact. The earlier standards branch `7dc4a2a` was created before this strategy update; it is preserved locally without deletion, reactivation or publication. No new development branch or PR is created.
+- Adapted engineering standards, formatting recommendations, cleanup sequence, review checklist and conditional regression gates into documentation on the existing UX branch. Preserved prior raw validation logs and original handoff with exact source attribution; no formatter tooling/dependency or backend implementation was imported. Next backend milestone starts from accepted consolidated main.
+- Verified current local links, unchanged UX source/report/evidence, and byte-identical copied historical evidence. Application suites were not repeated for documentation. Local integration commit `33ef0d0` contains `991df71` and `b3b0119` by Git ancestry only; behavior/all-PR incorporation is not independently accepted.
+- Owner explicitly authorizes ordinary publication of `codex/ux-review`, superseding the earlier no-push handoff for that action. [Convergence handoff and exact remaining work](RELEASE_CONVERGENCE_CODEX.md). No force-push, branch deletion, main merge, deployment or PR closure authorized.

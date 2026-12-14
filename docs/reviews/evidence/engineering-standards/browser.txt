@@ -1,0 +1,40 @@
+
+> wms@ test:e2e <worktree>
+> playwright test -c tests/e2e/playwright.config.ts
+
+[WebServer] (node:62735) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:62748) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+{"level":"info","time":"2026-12-14T18:27:57.450Z","message":"migrations applied","applied":["FoundationSchema1797120000000","CommandKernel1797206400000","InventoryCore1797292800000","Inbound1797379200000","ReserveAdjust1797465600000","Outbound1797552000000","Recovery1797638400000","PlanIntel1797724800000"]}
+{"level":"info","time":"2026-12-14T18:27:58.541Z","message":"demo data seeded","warehouseCode":"ENGINEERING","users":[{"username":"engineering-manager","role":"MANAGER"},{"username":"engineering-worker","role":"WORKER"}]}
+
+Running 23 tests using 1 worker
+
+(node:62839) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [chromium] › tests/e2e/auth.spec.ts:10:1 › manager signs in to the manager workspace and is kept out of the worker shell (1.4s)
+  ✓   2 [chromium] › tests/e2e/auth.spec.ts:29:1 › worker signs in on a phone-sized screen and sees only their task queue (641ms)
+  ✓   3 [chromium] › tests/e2e/auth.spec.ts:51:1 › a wrong password shows a generic error and no session is created (365ms)
+  ✓   4 [chromium] › tests/e2e/auth.spec.ts:59:1 › the session cookie is HttpOnly, SameSite=Lax and Secure in production mode (800ms)
+  ✓   5 [chromium] › tests/e2e/held-recovery.spec.ts:70:3 › lost HELD pick response stays held after reload via Check status (3.5s)
+  ✓   6 [chromium] › tests/e2e/held-recovery.spec.ts:70:3 › lost HELD pick response stays held after reload via Retry same request (2.8s)
+  ✓   7 [chromium] › tests/e2e/inbound.spec.ts:53:1 › inbound: expectation → scanned receipt with a lost response recovered after reload → QC → directed putaway (6.2s)
+  ✓   8 [chromium] › tests/e2e/outbound-recovery.spec.ts:94:1 › real inbound stock → worker partial pick → pack → stage → dispatch with lost-response reload recovery (5.9s)
+  ✓   9 [chromium] › tests/e2e/outbound-recovery.spec.ts:146:1 › cancellation after partial pick requires worker stop acknowledgement, manager verification and scanned recovery (6.6s)
+  ✓  10 [chromium] › tests/e2e/outbound-recovery.spec.ts:194:1 › a held pick is never shown as recorded and the worker can still report it; the manager sees and audits it (3.2s)
+  ✓  11 [chromium] › tests/e2e/outbound-recovery.spec.ts:229:1 › a manager withdraws a misdirected recovery task from the task list (4.5s)
+  ✓  12 [chromium] › tests/e2e/planning.spec.ts:12:1 › manager configures assumptions and sees explainable forecast, workforce, finance and linked recommendations (1.5s)
+  ✓  13 [chromium] › tests/e2e/planning.spec.ts:45:1 › stale planning form preserves input and refuses overwrite; missing history remains explicit (1.1s)
+  ✓  14 [chromium] › tests/e2e/planning.spec.ts:61:1 › worker cannot read planning or financial endpoints or open the manager centre (485ms)
+  ✓  15 [chromium] › tests/e2e/planning.spec.ts:63:1 › lost planning settings response survives reload and exact retry (977ms)
+  ✓  16 [chromium] › tests/e2e/reserve-adjust.spec.ts:48:1 › manager gains, reserves repeated lines, records loss and replaces deficits with lineage (2.3s)
+  ✓  17 [chromium] › tests/e2e/reserve-adjust.spec.ts:82:1 › stale order edit is refused and explicit reload permits a fresh edit (1.7s)
+  ✓  18 [chromium] › tests/e2e/reserve-adjust.spec.ts:100:1 › lost physical confirmation survives reload and retries the same operation once (1.4s)
+  ✓  19 [chromium] › tests/e2e/reserve-adjust.spec.ts:117:1 › manager corrects an accountable physical violation and closes its verified exception (1.6s)
+  ✓  20 [chromium] › tests/e2e/setup-inventory.spec.ts:48:1 › manager configures a zone, a location with limits and spatial metadata, and a SKU, then views inventory (3.2s)
+  ✓  21 [chromium] › tests/e2e/setup-inventory.spec.ts:138:1 › a stale edit keeps the input through a background refresh, is refused, and reloading shows the other change (1.3s)
+  ✓  22 [chromium] › tests/e2e/setup-inventory.spec.ts:191:1 › a zone rename started before a concurrent rename is refused, not saved over it (1.5s)
+  ✓  23 [chromium] › tests/e2e/setup-inventory.spec.ts:213:1 › a worker can neither open manager setup nor call its commands or inventory reads (897ms)
+
+  23 passed (1.0m)

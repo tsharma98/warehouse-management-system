@@ -1,0 +1,11 @@
+apps/api/src/modules/catalog/catalog.repository.ts
+[error] apps/api/src/modules/planning/planning.report.ts: TypeError: Do not know how to serialize a BigInt
+[error]     at JSON.stringify (<anonymous>)
+[error]     at stringify3 (file://<worktree>/node_modules/.pnpm/prettier@3.10.3/node_modules/prettier/internal/legacy-cli.mjs:6446:38)
+[error]     at format3 (file://<worktree>/node_modules/.pnpm/prettier@3.10.3/node_modules/prettier/internal/legacy-cli.mjs:6447:17)
+[error]     at async formatFiles (file://<worktree>/node_modules/.pnpm/prettier@3.10.3/node_modules/prettier/internal/legacy-cli.mjs:6629:18)
+[error]     at async main (file://<worktree>/node_modules/.pnpm/prettier@3.10.3/node_modules/prettier/internal/legacy-cli.mjs:7017:5)
+[error]     at async Module.run (file://<worktree>/node_modules/.pnpm/prettier@3.10.3/node_modules/prettier/internal/legacy-cli.mjs:6960:5)
+packages/contracts/src/catalog.ts
+apps/web/src/features/auth/LoginPage.tsx
+eslint.config.js

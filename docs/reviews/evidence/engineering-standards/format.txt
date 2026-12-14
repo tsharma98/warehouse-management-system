@@ -1,0 +1,9 @@
+
+> wms@ format <worktree>
+> prettier --write .prettierrc.json package.json docs/ENGINEERING_STANDARDS.md docs/BACKEND_REFACTOR_REVIEW_CHECKLIST.md docs/BACKEND_REGRESSION_GAPS.md
+
+.prettierrc.json 11ms (unchanged)
+package.json 2ms (unchanged)
+docs/ENGINEERING_STANDARDS.md 70ms (unchanged)
+docs/BACKEND_REFACTOR_REVIEW_CHECKLIST.md 27ms (unchanged)
+docs/BACKEND_REGRESSION_GAPS.md 15ms (unchanged)

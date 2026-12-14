@@ -2,6 +2,8 @@
 
 The assigned source review is complete. **Verdict: FAIL.** Continue from the [review report](PRODUCT_UX_REVIEW_CODEX.md), which contains severity-ranked findings, source line references, reproductions, test evidence and coverage limits.
 
+**2026-12-15 convergence update:** the owner now explicitly authorizes publication of the existing `codex/ux-review` branch and defers backend cleanup until accepted consolidated main. This supersedes the earlier no-push instruction below for that branch publication only. No new development branch, force-push, branch deletion, PR closure or main merge is authorized. The original source report/evidence remains unchanged. Current commit provenance and remaining work: [Codex convergence handoff](../RELEASE_CONVERGENCE_CODEX.md).
+
 ## Exact state
 
 - Review branch/worktree: `codex/ux-review`, `/Users/tanishksharma/Documents/Buncha/wms-ux-review`.
@@ -39,6 +41,6 @@ Follow-up verification: working tree was clean at the evidence commit; source ca
 2. Review the corrections against UX-01–03 and the accepted requirements. Do not implement in Claude's concurrent worktree. The original task remains review-only; the follow-up autonomy instruction authorizes corrections within that boundary, not application changes.
 3. Provision fresh disposable resources and build the new candidate. The report describes how to restore the probe source/config from `.txt` evidence into `.local`; remove/archive those temporary TypeScript files after execution so repository lint does not include files outside its tsconfig.
 4. Change defect reproducer assertions to require prevention, then rerun affected checks plus relevant regression suites. Record actual results, any failures and remaining coverage limits. Check pagination/counts without duplicating Claude's assignment.
-5. Commit review documents/evidence locally, report exact commits, and leave the checkout clean. Do not push, merge remotely, deploy or incur charges.
+5. Commit review documents/evidence, publish the existing UX review branch with an ordinary non-force push under the owner's updated instruction, verify the exact remote head, and leave the checkout clean. Claude owns the consolidated release PR; do not open another PR, merge into main, deploy or incur charges.
 
 Remaining blocker: required corrections and independent validation of the actual integrated release candidate. This source review establishes neither hosted readiness nor acceptance of unreviewed integration changes.
