@@ -392,3 +392,50 @@ The amendments D-010–D-012 supersede conflicting earlier scope exclusions only
     - a read-only REPEATABLE READ snapshot helper;
     - a `Retry-After` header;
     - client-side persistence of pending keys.
+- **Status note (2026-12-14):** Codex's independent review of `93893a7` passed with no material findings ([report](reviews/FOUNDATION_002_REVIEW_CODEX.md)); FOUNDATION-002 was merged through PR #2 (owner-reported).
+
+### D-034 — INV-CORE inventory implementation conventions
+- **Status:** **Provisionally accepted** (owner, 2026-12-14), pending independent validation. Proposed by Claude Code in INV-CORE, 2026-12-14.
+- **Date:** 2026-12-14
+- **Context:** ARCHITECTURE §2–§5 and D-019–D-028 fix the inventory model. INBOUND and RESERVE-ADJUST will build on it in parallel, so the implementation choices below need to be fixed now. They implement the accepted model and add no business policy. The full contract is in [INV_CORE_CONTRACTS.md](INV_CORE_CONTRACTS.md).
+- **Decision:**
+  - **Ledger-only stock.** The runtime role may INSERT balances, always empty (trigger), but cannot UPDATE them. A movement INSERT applies its quantity to both endpoints through the SECURITY DEFINER trigger `apply_inventory_movement`, and `quantity >= 0` rejects over-withdrawal (INV-01). The ledger projection therefore equals the balances by construction, and a balance's version counts its movements.
+  - **Warehouse ownership in keys.** Every table carries `warehouse_id`, and references are composite FKs `(x_id, warehouse_id)`, or `(x_id, lot_id)` where both movement endpoints, the commitment source and custody must hold the same lot. Primitives also return 404 for another warehouse's ids.
+  - **Commitment custody at COMMIT.** A deferred constraint trigger checks F = Σ balances with that `commitment_id`, so a command records the movement and the bucket change in either order. Commitment identity and Q are immutable, and rows are never deleted.
+  - **Claims derived from tasks.** There is no claims table. Claiming statuses are OPEN, IN_PROGRESS and EXCEPTION; remaining = planned − confirmed − closed_short. Every task type except PICK holds an independent source claim. Frozen = the balance is referenced by an OPEN exception.
+  - **Placement.** `assertPlacement` has two modes. NEW_CLAIM adds the quantity. CONFIRM adds nothing net and rejects a location already over a limit. Unidentified goods count as occupancy, as another SKU in STORAGE, and as unknown weight.
+  - **Exceptions table now.** A minimal `exceptions` table, with a format-checked `type` label, unidentified-custody counters and a no-resolve-with-custody check, is created in INV-CORE because frozen balances, unknown occupancy and IDENTIFICATION movements depend on it. Workflow slices own the labels and the resolution commands.
+  - **Ledger as physical audit.** Movements (with operation, actor and time) are the audit trail of physical changes. `audit_events` record master-data, commitment, task and exception changes.
+  - **Identifiers and numbers.** Codes and identifiers are stored upper-case, and scans are matched after trim + upper-case. An active identifier never equals a SKU code. Updates are full replacements with `expectedVersion` (409 STALE_VERSION); codes cannot change. Quantities and grams are checked safe integers; money and metres are exact decimal strings.
+  - **Reads.** Manager-only. Each multi-query view runs in one `REPEATABLE READ READ ONLY` snapshot (`readSnapshot`), on the business date of the read instant in the warehouse's time zone. Reads compute expired and frozen state and never write.
+  - **Parallel work.** Migration ID blocks and module ownership are in [INV_CORE_CONTRACTS.md](INV_CORE_CONTRACTS.md) §10.
+- **Rationale:** Each rule that one row or one reference can express is enforced by the database, so a later workflow handler cannot silently create, lose or misattribute stock. Cross-row rules (eligibility, claims, capacity and weight with pending work) run under the warehouse lock and are checked by the invariant oracle. Deriving claims from tasks avoids a second copy of claim state that could drift.
+- **Consequences:**
+  - Workflow slices change stock only through the primitives (§3 of the contracts page), and must pair every F change with its movement.
+  - No endpoint edits stock directly.
+  - The three open readings (blocked-location eligibility, unidentified goods in STORAGE, unknown-age gains) are settled by the owner in D-035.
+
+### D-035 — INV-CORE business-policy dispositions
+- **Status:** **Accepted** (owner, 2026-12-14, [handoff](handoffs/INV_CORE_PUBLICATION_PROMPT.md)). Implemented in INV-CORE by Claude Code.
+- **Date:** 2026-12-14
+- **Context:** INV-CORE raised three readings for the owner (D-034, [contracts](INV_CORE_CONTRACTS.md) §11). This also resolves the open unknown-receipt-age item in REQUIREMENTS §8 and ARCHITECTURE §2.
+- **Decision (owner policy):**
+  1. **Blocked locations** prohibit new putaway and new allocation. Existing physical stock and commitments remain accountable. Affected commitments require controlled operational resolution.
+  2. **Unidentified goods** follow BP-14 and accepted clarification A. A placeholder representation is permissible only for restricted unidentified custody, with:
+     - occupancy accounted for;
+     - no normal allocation;
+     - unknown-weight handling under BP-01;
+     - manager identification;
+     - atomic conversion preserving the original arrival age.
+  3. **Positive adjustments with unknown receipt age** use distinct adjustment-origin provenance. They record the actual discovery time without inventing an original receipt age. Expiry-controlled goods without verified mandatory metadata remain restricted. Eligible non-expiry-controlled unknown-age layers sort after known-age layers, with deterministic tie-breaking.
+- **Implementation in INV-CORE (minimal):**
+  - Policy 1: eligibility reason LOCATION_BLOCKED; placement already refused blocked destinations.
+  - Policy 2: unidentified goods stay exception custody, which is never a balance; that representation was already in place. Added `identifyUnidentified`, which is manager-only and converts atomically into RESTRICTED custody with the exact arrival time. The database repeats the arrival-time and restricted-custody rules.
+  - Policy 3: `lots.origin` and `discovered_at`, with `received_at` nullable only for ADJUSTMENT layers; `createAdjustmentLayer`; eligibility reason MISSING_METADATA; allocation order `received_at NULLS LAST, discovered_at NULLS LAST, balance id`.
+  - Details: [INV_CORE_CONTRACTS.md](INV_CORE_CONTRACTS.md) §2, §3, §6 and §11.
+- **Left to consuming slices:**
+  - stopping normal work from blocked sources, and resolving affected commitments (RESERVE-ADJUST, OUTBOUND, RECOVERY);
+  - the manager-only identification command and its UI (INBOUND);
+  - the authorized adjustment command (RESERVE-ADJUST, FR-010).
+- **Readings where the policy is silent (Claude Code; owner to confirm):** only expiry-controlled SKUs may lack metadata, so batch-only SKUs still need their batch. Verified-expiry layers of unknown age are eligible and sort after known-age layers of the same expiry. Identification requires full BP-11 metadata.
+- **Consequences:** The contracts stay frozen for INBOUND and RESERVE-ADJUST. Changing any of these rules needs a new decision.

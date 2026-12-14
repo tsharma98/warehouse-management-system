@@ -222,3 +222,49 @@ ChatGPT proposed architecture, owner revised Fastify/Drizzle to familiar Express
   - IT-K01–K05 and UT-K01–K03;
   - D-033, proposed here and later accepted by the owner, subject to the replay and authorization contracts.
 - Reflection: Mutation checks showed which assertions carry each guarantee. For example, the clock-after-lock rule is tested only through a lock-wait barrier. This entry records activity, not measured productivity.
+
+### J-018 — FOUNDATION-002 independent review and acceptance (2026-12-14)
+- Tool / model: Codex, as independent reviewer; acceptance by the project owner. Claude Code recorded this entry from Codex's preserved report and the [INV-CORE handoff](handoffs/INV_CORE_PROMPT.md). It took no part in the review.
+- Method (from the report): reproduced the full suites on candidate `93893a7` and added two temporary targeted tests. A migration probe covered apply, rerun, rollback and re-upgrade with existing foundation data. The implementer's mutation evidence was inspected, not rerun.
+- Result: **PASS**, with no material defect. Results: 71 unit tests; 100 integration tests plus Codex's 2; lint, typecheck and build pass. Codex listed non-blocking obligations for INV-CORE: deferred operation FKs, audit and conservation evidence, and `ctx.now`/`businessDate` for expiry. As reported by the owner, both CI checks passed, D-033 was accepted and PR #2 was merged as `525bf67`.
+- Artefact: [reviews/FOUNDATION_002_REVIEW_CODEX.md](reviews/FOUNDATION_002_REVIEW_CODEX.md) (unchanged). The review-only probes were not copied into the repository.
+
+### J-019 — INV-CORE inventory engine and master data (2026-12-14)
+- Tool / model: Claude Code (Claude Opus 5.5), the implementer, in worktree `../wms-inv-core` on `claude/inv-core` from `525bf67`.
+- Goal: implement the shared inventory core from [handoffs/INV_CORE_PROMPT.md](handoffs/INV_CORE_PROMPT.md) without the inbound, allocation or outbound workflows, then document stable contracts for two parallel agents.
+- Approach:
+  1. Ran the baseline integration suite against a separate PostgreSQL in its own Compose project and port: 100 passed. The shared database was not touched.
+  2. Put every rule that one row or reference can express into the database: ledger-only balances, composite warehouse FKs, deferred operation FKs, and a custody check at COMMIT. Cross-row rules (eligibility, claims, placement) run under the warehouse lock.
+  3. Wrote an invariant oracle and asserted it after every mutating scenario. Tested concurrency with lock-wait barriers.
+- Learned / corrected (found by the new tests, all fixed):
+  - A PL/pgSQL `CASE` over `NEW.field` fails when the field does not exist on one of the trigger's tables; IF/ELSE does not.
+  - TypeORM returns `[rows, count]` for `UPDATE … RETURNING`. It silently gave an audit row a null entity id, so updates are now re-read.
+  - A count query bound an unused parameter, so `/lots` returned 500.
+  - A review of the grants found that the runtime role could insert a balance already holding stock, bypassing the ledger. An INSERT guard closed it, and a test covers it.
+  - Re-running E2E on the persisted database failed 2 tests: fixed zone names collided with the previous run's rows. Names now carry the per-run suffix; two consecutive runs pass.
+- Validation (actual results in [TEST_PLAN.md](TEST_PLAN.md) §8):
+  - 132 unit, 143 integration and 7 E2E tests pass;
+  - 100 simulated provisioning checks pass;
+  - lint, typecheck and build pass;
+  - migration down/up works on the development database and in a test.
+- Not done (at the time): commit (authorised later, see J-020), independent review, CI, hosted validation, worker screens (not needed by this slice), and client key persistence across reload.
+- Resulting artefacts: migration `1797292800000-InventoryCore`; `modules/catalog`, `modules/inventory`; setup and inventory screens; [INV_CORE_CONTRACTS.md](INV_CORE_CONTRACTS.md); D-034 (proposed).
+- Reflection: The first three defects passed typecheck and lint and appeared only against real PostgreSQL. The INSERT-guard gap was found by reviewing the grants, not by a test, so the grant tests were extended to cover it. This entry records activity, not measured productivity.
+
+### J-020 — INV-CORE owner policies (D-035) and publication (2026-12-14)
+- Tool / model: Claude Code (Claude Opus 5.5), the implementer, on `claude/inv-core`.
+- Input: the owner's [publication message](handoffs/INV_CORE_PUBLICATION_PROMPT.md). It provisionally accepted D-034, settled the three readings from the contracts §11 as D-035, confirmed the frozen contracts and authorised commit, push and PR (no merge).
+- Approach: kept the changes to INV-CORE's own surface:
+  - an eligibility reason for blocked locations;
+  - layer provenance columns and checks;
+  - one adjustment-layer primitive;
+  - one identification primitive.
+
+  Workflow enforcement is left to the consuming slices and listed in the contracts §11. Where the policy is silent, the readings applied are recorded for the owner rather than decided silently.
+- Learned / corrected (found by the checks, all fixed):
+  - The invariant oracle still encoded the old metadata rule and flagged the new adjustment layers, so the oracle was updated with the policy.
+  - The provisioning simulation found that the new trigger function kept PostgreSQL's default EXECUTE grant to PUBLIC, which the integration suite did not check. The function is now revoked, and a new assertion fails without the fix.
+  - A JS `Date` cannot carry PostgreSQL's microseconds, so the identified layer copies the arrival time inside the database. A test uses a microsecond arrival time.
+  - The local databases held an earlier revision of the uncommitted migration, so moving them needed a one-time placeholder in the scratch refresh script.
+- Validation (actual results in [TEST_PLAN.md](TEST_PLAN.md) §8): 132 unit, 146 integration and 7 E2E tests pass; 100 simulated provisioning checks pass; lint, typecheck and build pass.
+- Reflection: Independent checks (the oracle, the provisioning verifier) caught both issues that typecheck, lint and the feature tests did not. This entry records activity, not measured productivity.

@@ -4,6 +4,7 @@ import request, { type Response } from 'supertest';
 import type { DataSource } from 'typeorm';
 import { createApp } from '../../src/app.js';
 import type { AppConfig } from '../../src/config.js';
+import type { Clock } from '../../src/time.js';
 import { isolatedTestUrl } from './database.js';
 
 /** The application origin used by tests; non-browser clients must send it on mutations. */
@@ -30,8 +31,8 @@ export function testConfig(overrides: ConfigOverrides = {}): AppConfig {
   };
 }
 
-export function buildApp(dataSource: DataSource, overrides: ConfigOverrides = {}): Express {
-  return createApp({ config: testConfig(overrides), dataSource });
+export function buildApp(dataSource: DataSource, overrides: ConfigOverrides = {}, clock?: Clock): Express {
+  return createApp({ config: testConfig(overrides), dataSource, ...(clock ? { clock } : {}) });
 }
 
 export function login(app: Express, username: string, password: string) {

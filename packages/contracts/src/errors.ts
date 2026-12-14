@@ -13,6 +13,22 @@ export const errorCodeSchema = z.enum([
   'RATE_LIMITED',
   'INTERNAL_ERROR',
   'SERVICE_UNAVAILABLE',
+  // INV-CORE (all 409): stale edits, uniqueness, state that forbids the change, and the placement,
+  // stock, tracking and scan rules of ARCHITECTURE §2–3.
+  'STALE_VERSION',
+  'ALREADY_EXISTS',
+  'IN_USE',
+  'LOCATION_UNAVAILABLE',
+  'INCOMPATIBLE_LOCATION',
+  'MIXED_SKU',
+  'CAPACITY_EXCEEDED',
+  'WEIGHT_EXCEEDED',
+  'WEIGHT_UNKNOWN',
+  'INSUFFICIENT_STOCK',
+  'INELIGIBLE_STOCK',
+  'TRACKING_CONFLICT',
+  'IDENTITY_MISMATCH',
+  'INVALID_TRANSITION',
 ]);
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
 

@@ -96,14 +96,16 @@ BEGIN
     SELECT format('function %s is owned by %s, not wms_migrator', p.oid::regprocedure, pg_get_userbyid(p.proowner))
     FROM pg_proc p WHERE p.pronamespace = wms_oid AND p.proowner <> 'wms_migrator'::regrole
 
-    -- wms_runtime: DML without DELETE/TRUNCATE; history tables are SELECT/INSERT only. No one else.
+    -- wms_runtime: DML without DELETE/TRUNCATE; history tables and inventory balances (changed only
+    -- by the ledger trigger) are SELECT/INSERT only. No one else.
     UNION ALL
     SELECT format('%s grants %s to %s', c.oid::regclass, a.privilege_type,
                   CASE a.grantee WHEN 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END)
     FROM pg_class c, LATERAL aclexplode(c.relacl) a
     WHERE c.relnamespace = wms_oid AND a.grantee <> c.relowner
       AND NOT (a.grantee = 'wms_runtime'::regrole
-               AND a.privilege_type = ANY (CASE WHEN c.relname IN ('operations', 'audit_events')
+               AND a.privilege_type = ANY (CASE WHEN c.relname IN ('operations', 'audit_events', 'lots',
+                                                                     'inventory_movements', 'inventory_balances')
                                                 THEN ARRAY['SELECT', 'INSERT']
                                                 ELSE ARRAY['SELECT', 'INSERT', 'UPDATE'] END))
     UNION ALL
@@ -121,7 +123,8 @@ BEGIN
     UNION ALL
     SELECT format('append-only trigger on %s is missing, disabled or incomplete', c.oid::regclass)
     FROM pg_class c
-    WHERE c.relnamespace = wms_oid AND c.relkind = 'r' AND c.relname IN ('operations', 'audit_events')
+    WHERE c.relnamespace = wms_oid AND c.relkind = 'r'
+      AND c.relname IN ('operations', 'audit_events', 'lots', 'inventory_movements')
       AND NOT EXISTS (
         SELECT FROM pg_trigger t JOIN pg_proc p ON p.oid = t.tgfoid
         WHERE t.tgrelid = c.oid AND NOT t.tgisinternal AND t.tgenabled IN ('O', 'A')

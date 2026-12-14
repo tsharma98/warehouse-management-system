@@ -11,8 +11,9 @@ _Last updated: 2026-12-14 · Target Dec 15 · Deadline Dec 16_
 | Domain | Modules 01–05 complete, five exercises, 42 candidate rules; 06–10 pending, targeted parallel learning |
 | Milestone 04 / DOC-004 | Owner-approved D-013–028, BP-01–32, groups A–G; two independent design reviews. DOC-004 is **committed and pushed**: on 2026-12-13 Claude Code verified with `git fetch` and `git ls-remote origin refs/heads/main` that remote `main` = local `main` = `40538b3c19d23254c6658fa514b418543fdb815a`. The earlier "not pushed" entry was stale. Local branch `claude/doc-004` points at the same commit (merged) |
 | FOUNDATION-001 (+ FIX-001) | **Accepted and merged**: PR #1 → `main` at `c83dbcf` (2026-12-14). Owner-reported evidence: both updated CI runs on `080275d` passed, and Codex's targeted revalidation passed (33 unit, 69 integration and adversarial, 4 E2E tests, 100 provisioning checks). D-029–D-031 accepted; D-032 provisional until actual hosted validation. History: first review FAIL on `522dbca` ([report](reviews/FOUNDATION_001_REVIEW_CODEX.md)), remediated by FIX-001 ([disposition](FOUNDATION_001_REVIEW_DISPOSITION.md)) |
-| FOUNDATION-002 | Command kernel on `claude/foundation-002` (worktree `../wms-foundation-002`, base `c83dbcf`): **committed and pushed** with owner authorisation on 2026-12-14, for a PR to `main`; **not merged**. All local checks pass (TEST_PLAN §8). D-033 accepted by the owner, subject to the replay and authorization contracts. Independent review and CI on the branch **pending** |
-| Application | Foundation: workspace, Express API, React shell, private-schema migrations, DB sessions, health, test harness, transactional command kernel with idempotent replay. No inventory business logic |
+| FOUNDATION-002 | **Accepted and merged**: PR #2 → `main` at `525bf67` (owner-reported). Codex PASS on candidate `93893a7` ([report](reviews/FOUNDATION_002_REVIEW_CODEX.md)); both CI checks passed (owner-confirmed). D-033 accepted |
+| INV-CORE | Inventory engine and master data on `claude/inv-core` (worktree `../wms-inv-core`, base `525bf67`). **Committed and pushed with owner authorisation for a PR to `main`; not merged.** All local checks pass (TEST_PLAN §8). D-034 provisionally accepted pending independent validation; owner policies D-035 accepted and implemented. Contracts frozen in [INV_CORE_CONTRACTS.md](INV_CORE_CONTRACTS.md). Independent review and CI pending |
+| Application | Foundation plus INV-CORE: master data (zones, locations, SKUs) with manager setup screens, ledger-only inventory with receipt layers, commitments, task-derived claims, placement checks, warehouse-local expiry, an invariant oracle and read-only manager inventory views. No inbound, allocation, adjustment or outbound workflow yet |
 
 ## Completed
 Product definition and architecture accepted; DOC-004 integrated the accepted [ARCHITECTURE](ARCHITECTURE.md), D-013–028, [REQUIREMENTS](REQUIREMENTS.md) §8, [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md), [handoff](MILESTONE_04_HANDOFF.md), [review disposition](ARCHITECTURE_REVIEW_DISPOSITION.md); original reviews in [reviews/](reviews/), task prompts in [handoffs/](handoffs/).
@@ -59,29 +60,67 @@ FOUNDATION-002 ([task](handoffs/FOUNDATION_002_PROMPT.md)), Claude Code, committ
 
   Integration global setup now rebuilds the `wms_test` schema each run.
 
+FOUNDATION-002 review: Codex returned **PASS** on `93893a7` ([report](reviews/FOUNDATION_002_REVIEW_CODEX.md), preserved unchanged; its review-only probes stay outside the repository). The owner reports that both CI checks passed, D-033 is accepted, and PR #2 is merged as `525bf67`. Codex's non-blocking INV-CORE obligations (deferred operation FKs, audit and conservation evidence, `ctx.now`/`businessDate` for expiry) are addressed in INV-CORE.
+
+INV-CORE ([task](handoffs/INV_CORE_PROMPT.md)), Claude Code, committed with owner authorisation. Contracts in [INV_CORE_CONTRACTS.md](INV_CORE_CONTRACTS.md); conventions in [D-034](DECISIONS.md) (provisionally accepted); owner policies in [D-035](DECISIONS.md):
+- Migration `InventoryCore1797292800000` adds 10 tables:
+  - master data: `zones`, `locations`, `skus`, `sku_identifiers`;
+  - inventory: `lots` (immutable receipt layers), `inventory_balances`, `inventory_movements` (append-only ledger);
+  - commitment and claim state: `commitments`, `tasks`, `exceptions`.
+
+  Every reference is warehouse-scoped (composite FKs), and operation FKs are deferred. Balance identity is NULLS NOT DISTINCT. Stock changes only through movements, which a SECURITY DEFINER trigger applies; the runtime role cannot update balances. Commitment custody (F = Σ custody balances) is checked at COMMIT. The provisioning verifier covers the new grants and triggers.
+- Master data (`modules/catalog`): zone, location and SKU create/update commands through the kernel, with `expectedVersion`. Locations carry storage compatibility, capacity, weight limit and spatial configuration. Changes that would invalidate stored or incoming stock are refused (BP-03). Scan resolution helper.
+- Primitives (`modules/inventory`), for the workflow slices only, with no endpoint of their own:
+  - `createReceiptLayer`, `recordMovement`, `addStock`, `removeStock` and `moveStock`;
+  - `createCommitment` and `shiftCommitment`;
+  - `assertSourceClaimable` and `assertBackingWithinStock`;
+  - `assertPlacement` (NEW_CLAIM / CONFIRM);
+  - eligibility, FEFO/FIFO and expiry on the warehouse-local business date.
+- Manager-only reads (summary, balances, movements, receipt layers, locations, SKUs) each run in one `REPEATABLE READ READ ONLY` snapshot (`db/read-snapshot.ts`).
+- Invariant oracle `tests/helpers/inventory-oracle.ts`, asserted after every mutating integration scenario.
+- Web: manager navigation; setup screens for zones, locations and SKUs, with stale-version reload and one Idempotency-Key per pending submission (in memory); read-only Inventory page. No worker screen: the slice needs none.
+- D-035 compliance (owner policies):
+  - eligibility reasons LOCATION_BLOCKED and MISSING_METADATA;
+  - layer provenance (`lots.origin`, `discovered_at`; receipt age unknown only for adjustment layers), ordered after known-age layers;
+  - `createAdjustmentLayer`;
+  - `identifyUnidentified` (manager-only, atomic, exact arrival time, RESTRICTED custody), with database guards.
+- Tests: IT-C01, IT-I01–I11, a migration rollback test, E2E-I and unit additions. Results: 132 unit, 146 integration, 7 E2E and 100 provisioning checks pass; lint, typecheck and build pass. Details in TEST_PLAN.
+- No direct stock-editing endpoint exists. Stock enters only through workflow slices (INBOUND, RESERVE-ADJUST) via the primitives.
+
 ## Next actions
-1. Record the GitHub Actions result for the FOUNDATION-002 branch in TEST_PLAN §8.
-2. Codex independently reviews FOUNDATION-002 against D-023–D-026, ARCHITECTURE §4 and D-033, including IT-K01–K05 and the mutation evidence (AGENTS §9). Findings are recorded, not self-approved. The owner decides on merging.
-3. Remove the merged `../wms-foundation-001` worktree (AGENTS §10). Its test setup predates the schema rebuild, so it cannot run against the now-migrated shared `wms_test`.
-4. INV-CORE on the kernel (IMPLEMENTATION_PLAN). Every business command goes through `createCommandRunner` and writes only through `ctx.manager`. History tables that reference `operations` use deferred FKs. Membership and role changes become kernel commands.
-5. Hosted smoke test once the owner supplies Railway/Supabase access through secure environment settings. Cover:
+1. Record CI on the INV-CORE PR in TEST_PLAN §8.
+2. Codex independently reviews INV-CORE (AGENTS §9): the database guarantees, the primitives against D-019–D-028 and D-035, the oracle, authorization and the test evidence. The owner decides on D-034 and merging.
+3. Owner: confirm the three readings Claude Code applied where D-035 is silent ([contracts §11](INV_CORE_CONTRACTS.md)).
+4. Once INV-CORE is merged, INBOUND and RESERVE-ADJUST start in parallel, each in its own worktree, using the migration ID blocks and module ownership in the contracts §10.
+5. Remove the merged `../wms-foundation-001` and `../wms-foundation-002` worktrees (AGENTS §10).
+6. Hosted smoke test once the owner supplies Railway/Supabase access through secure environment settings. Cover:
    - provisioning: run `provision-managed.sql`, `db:migrate` and `verify-provisioning.sql` as the real administrator, and review the advisories;
    - database: PG major, TLS verification, direct/session-pooler connectivity;
    - application: HTTPS health and login, anon Data API denied, `TRUST_PROXY` hop count;
    - actual costs and limits.
-6. Promote D-032 once actual hosted validation passes.
+7. Promote D-032 once actual hosted validation passes.
 
 ## Risks / blockers
 - **Hosted environment blocked**: no Railway/Supabase credentials or authorization; nothing deployed or created. Supabase PG major (docs indicate 17), CA/TLS handling, pooler behaviour, Data API exposure, Railway proxy hops and costs unverified. Local Docker is the fallback.
-- **Review status**: FOUNDATION-002 is pushed but not yet independently reviewed or CI-validated. FOUNDATION-001 is accepted and merged.
+- **Review status**: INV-CORE is pushed for a PR but not independently reviewed, CI-validated or merged. D-034 is provisionally accepted pending that validation. FOUNDATION-001 and FOUNDATION-002 are accepted and merged.
+- **D-035 readings to confirm** ([contracts §11](INV_CORE_CONTRACTS.md)):
+  - batch-only SKUs still need their batch on adjustment layers;
+  - verified-expiry layers of unknown age are eligible, after known-age layers of the same expiry;
+  - identification needs full BP-11 metadata.
+- **Consuming-slice obligations (D-035)**: no normal work from blocked sources, and controlled resolution of affected commitments; the manager-only identification command (INBOUND); the authorized adjustment command (RESERVE-ADJUST).
+- **INV-CORE limitations**:
+  - A deferred check that fails at COMMIT (custody, operation FK) returns a generic 500, not a business error. Only a programming error in a workflow handler can reach it, and nothing is recorded.
+  - Inventory primitives are proven through test-only commands; each workflow slice proves AT-14/16 for its own endpoints.
+  - There are no membership or role-change commands yet.
+  - Worker reads arrive with the task slices.
 
 ### Deferred from FOUNDATION-002 (reported limitations; owner did not expand the task)
 | Limitation | Deferred to |
 |---|---|
-| AT-14 and AT-16 are proven only at kernel level, with test-only commands | Every business slice, for its own commands, from INV-CORE on |
-| No read-only REPEATABLE READ snapshot helper (ARCHITECTURE §4 reads) | The first slice that needs a multi-statement read, expected to be INV-CORE |
+| AT-14 and AT-16 are proven only at kernel level, with test-only commands | **Partly done in INV-CORE**: proven for the zone, location and SKU commands (IT-C01). Each workflow slice proves them for its own commands |
+| No read-only REPEATABLE READ snapshot helper (ARCHITECTURE §4 reads) | **Done in INV-CORE** (`db/read-snapshot.ts`, IT-I09) |
 | No `Retry-After` header on the retryable 503 (the message says to retry with the same key) | Not scheduled. Add it only if a client needs it |
-| Client persistence of pending key and payload across reload, and retry of the confirmation only (ARCHITECTURE §4) | The UI slices that issue commands |
+| Client persistence of pending key and payload across reload, and retry of the confirmation only (ARCHITECTURE §4) | INV-CORE keeps the key in memory until the request settles, so it survives retries but not a reload. Persistence comes with the worker task UI (INBOUND) |
 | FOUNDATION-001 CI and Codex revalidation results are owner-reported, not read by Claude Code | No action needed; recorded as owner-reported in TEST_PLAN §8 |
 | Hosted validation blocked (D-032 provisional) | Hosted smoke test, once access is provided |
 - **Managed provisioning is simulated only**:
