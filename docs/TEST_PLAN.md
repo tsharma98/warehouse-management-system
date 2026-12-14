@@ -431,3 +431,18 @@ Claude Code, branch `claude/product-ux`, from `45daa6e`. Node 24.24.0, pnpm 10.3
 - **New browser tests** (`tests/e2e/product-ux.spec.ts`): the request key is reused after a drawer is closed on a lost answer; drawer focus and Escape; overview stock figures against the API; overview links to filtered lists; old and new values in the audit trail; phone menu and no sideways scrolling on 14 manager pages at 390 px.
 - **Screens inspected:** manager pages at 1440 px, the overview and menu at 390 px, and worker screens at 390 px, including recorded, held and unanswered confirmations.
 - **Not run:** provisioning simulation, image rehearsal, CI, hosted checks, scanner hardware, screen readers, other browsers.
+
+### PRODUCT-UX — independent Codex review (2026-12-14)
+
+Exact source `8d80cc05962ab1ad80d026e5b2915a18fd47e05f`, baseline `45daa6e`, branch `codex/ux-review`. New isolated PostgreSQL 17.12 container `wms-ux-review-codex-pg`, loopback 55507; databases `ux_review_test` / `ux_review_e2e`, HTTP 33507. Node 24.24.0 / pnpm 10.34.10. Other worktrees and running databases untouched. No application changes.
+
+| Executed | Actual result |
+|---|---|
+| Frozen offline install; lint; typecheck; build | Pass; initial build failed with host ENOSPC, retry passed |
+| `pnpm test` | **179 passed** (59 contracts, 63 API, 57 web) |
+| `pnpm test:integration` | **270 passed**, 19 files; deadlock test passed, no investigation/remediation |
+| `pnpm test:e2e` | **27 passed**; original assertions compared with baseline, no meaningful scenario removed |
+| Temporary focused browser probes | **8 passed**: exact drawer retry, three unsafe changed/navigation/reload retries, pending order lock bypass, 100/80/30 plus restricted/unidentified stock, worker navigation recovery, incorrect cancelled-loss message |
+| Additional accessibility probe | **1 passed**: keyboard tabs work but Inventory panel label targets are missing |
+
+Probe passes reproduce observed defects; they are not acceptance passes. First sandboxed integration attempt was blocked by EPERM before running tests. Review-probe setup initially had a relative config-path error and an incorrect fixture endpoint, corrected before the recorded final runs. Lint rejected the temporary TypeScript probes outside the project's tsconfig; these were archived as text and lint rerun without them. Full logs, source and screenshots: [independent report](reviews/PRODUCT_UX_REVIEW_CODEX.md). Verdict **FAIL**, UX-01–03 required; D-038 approval deferred recommendation. Integration with `b3b0119`, order pagination, hosted/CI/image/provisioning, hardware and screen-reader validation are not covered.

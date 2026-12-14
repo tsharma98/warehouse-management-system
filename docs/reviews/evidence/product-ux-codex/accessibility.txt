@@ -1,0 +1,15 @@
+[WebServer] (node:56427) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:56441) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+{"level":"info","time":"2026-12-14T18:17:45.488Z","message":"no pending migrations","applied":[]}
+{"level":"info","time":"2026-12-14T18:17:46.278Z","message":"demo data seeded","warehouseCode":"UXREVIEW","users":[{"username":"uxreview-manager","role":"MANAGER"},{"username":"uxreview-worker","role":"WORKER"}]}
+
+Running 1 test using 1 worker
+
+(node:56484) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"tabKeyboardSelection":true,"missingPanelLabelTargets":["tab-stock","tab-balances"]}
+  ✓  1 [chromium] › .local/ux-review-probes.spec.ts:250:1 › inventory tabs select by keyboard but their panel labelling references missing ids (941ms)
+
+  1 passed (4.2s)

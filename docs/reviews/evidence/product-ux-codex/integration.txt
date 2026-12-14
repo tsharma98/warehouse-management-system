@@ -1,0 +1,17 @@
+
+> wms@ test:integration /Users/tanishksharma/Documents/Buncha/wms-ux-review
+> pnpm --filter @wms/api test:integration
+
+
+> @wms/api@0.0.0 test:integration /Users/tanishksharma/Documents/Buncha/wms-ux-review/apps/api
+> vitest run -c vitest.integration.config.ts
+
+
+ RUN  v5.1.2 /Users/tanishksharma/Documents/Buncha/wms-ux-review/apps/api
+
+
+ Test Files  19 passed (19)
+      Tests  270 passed (270)
+   Start at  23:39:28
+   Duration  186.43s (tests 95%, import 4%, transform 1%)
+

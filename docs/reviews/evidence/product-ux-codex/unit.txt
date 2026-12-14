@@ -1,0 +1,26 @@
+
+> wms@ test /Users/tanishksharma/Documents/Buncha/wms-ux-review
+> pnpm -r test
+
+Scope: 3 of 4 workspace projects
+packages/contracts test$ vitest run
+packages/contracts test:  RUN  v5.1.2 /Users/tanishksharma/Documents/Buncha/wms-ux-review/packages/contracts
+packages/contracts test:  Test Files  5 passed (5)
+packages/contracts test:       Tests  59 passed (59)
+packages/contracts test:    Start at  23:38:48
+packages/contracts test:    Duration  1.49s (transform 50%, import 48%, tests 1%, worker 1%)
+packages/contracts test: Done
+apps/web test$ vitest run
+apps/api test$ vitest run
+apps/api test:  RUN  v5.1.2 /Users/tanishksharma/Documents/Buncha/wms-ux-review/apps/api
+apps/web test:  RUN  v5.1.2 /Users/tanishksharma/Documents/Buncha/wms-ux-review/apps/web
+apps/api test:  Test Files  6 passed (6)
+apps/api test:       Tests  63 passed (63)
+apps/api test:    Start at  23:38:50
+apps/api test:    Duration  1.54s (import 49%, transform 26%, tests 22%, worker 4%)
+apps/api test: Done
+apps/web test:  Test Files  11 passed (11)
+apps/web test:       Tests  57 passed (57)
+apps/web test:    Start at  23:38:50
+apps/web test:    Duration  1.54s (import 47%, transform 41%, tests 12%, worker 1%)
+apps/web test: Done

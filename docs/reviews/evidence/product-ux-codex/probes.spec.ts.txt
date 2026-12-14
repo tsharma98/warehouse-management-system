@@ -1,0 +1,263 @@
+import { randomUUID } from 'node:crypto';
+import { expect, test, type Page } from '@playwright/test';
+import { e2eOrigin, seededAccount } from '../tests/e2e/env.js';
+
+// Independent review reproducers. Defect cases assert the observed unsafe result, not acceptance.
+const spatial = { x: null, y: null, z: null, width: null, height: null, depth: null, aisle: null, rack: null, level: null };
+async function signIn(page: Page) {
+  const account = seededAccount('manager');
+  await page.goto('/login');
+  await page.getByLabel('Username').fill(account.username);
+  await page.getByLabel('Password').fill(account.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/manager$/);
+  const me = await (await page.request.get('/api/v1/auth/me')).json();
+  return { base: `/api/v1/warehouses/${me.memberships[0].warehouseId}`, userId: me.user.id };
+}
+async function cmd(page: Page, path: string, data: object) {
+  const response = await page.request.post(path, { data, headers: { Origin: e2eOrigin(), 'Idempotency-Key': randomUUID() } });
+  expect(response.ok(), await response.text()).toBe(true);
+  return (await response.json()).result;
+}
+async function fixture(page: Page) {
+  const { base, userId } = await signIn(page);
+  const suffix = randomUUID().slice(0, 8).toUpperCase();
+  const zone = await cmd(page, `${base}/zones`, { code: `Z${suffix}`, name: `Review ${suffix}` });
+  const location = async (type: string) => cmd(page, `${base}/locations`, { zoneId: zone.id, code: `${type}${suffix}`, type, blocked: false, capabilities: [], unitCapacity: 200, maxWeightG: null, spatial });
+  const dock = await location('RECEIVING');
+  const store = await location('STORAGE');
+  const pack = await location('PACKING');
+  const sku = await cmd(page, `${base}/skus`, { code: `S${suffix}`, name: `Review ${suffix}`, batchTracked: false, expiryTracked: false, requiredCapabilities: [], unitWeightG: 1000, unitCost: '1.0000', identifiers: [] });
+  const inbound = await cmd(page, `${base}/inbound-orders`, { code: `IN${suffix}`, expectedDate: '2026-12-15', receivingLocationId: dock.id, receiptAssigneeUserId: userId, lines: [{ skuId: sku.id, expectedQuantity: 10 }] });
+  return { base, userId, suffix, dock, store, pack, sku, inbound };
+}
+async function fillUnknown(page: Page, description: string) {
+  const drawer = page.getByRole('dialog', { name: 'Unexpected goods', exact: true });
+  await drawer.getByLabel('What happened?').selectOption('UNIDENTIFIED');
+  await drawer.getByLabel('Quantity', { exact: true }).fill('5');
+  await drawer.getByLabel('Codes seen on the goods (optional)').fill('REVIEW-UNKNOWN');
+  await drawer.getByLabel('Description', { exact: true }).fill(description);
+  return drawer;
+}
+
+for (const mode of ['exact drawer retry', 'changed description', 'page navigation', 'page reload']) {
+  test(`manager unexpected intake after lost committed response: ${mode}`, async ({ page }) => {
+    const f = await fixture(page);
+    const url = `/manager/inbound/${f.inbound.id}`;
+    const keys: string[] = [];
+    let drop = true;
+    await page.route('**/unexpected-goods', async route => {
+      keys.push(route.request().headers()['idempotency-key']!);
+      if (!drop) return route.continue();
+      const committed = await route.fetch();
+      expect(committed.ok()).toBe(true);
+      await route.abort('connectionreset');
+    });
+    await page.goto(url);
+    await page.getByRole('button', { name: 'Report unexpected goods…' }).click();
+    let drawer = await fillUnknown(page, 'Five units physically found');
+    await drawer.getByRole('button', { name: 'Report unexpected goods', exact: true }).click();
+    await expect(drawer.getByRole('alert')).toBeVisible();
+    if (mode === 'page navigation') {
+      await page.keyboard.press('Escape');
+      await page.getByRole('navigation', { name: 'Manager navigation' }).getByRole('link', { name: 'Inventory', exact: true }).click();
+      await page.getByRole('navigation', { name: 'Manager navigation' }).getByRole('link', { name: 'Inbound', exact: true }).click();
+      await page.getByRole('link', { name: f.inbound.code, exact: true }).click();
+    } else if (mode === 'page reload') {
+      await page.reload();
+    } else await page.keyboard.press('Escape');
+    drop = false;
+    await page.getByRole('button', { name: 'Report unexpected goods…' }).click();
+    drawer = page.getByRole('dialog', { name: 'Unexpected goods', exact: true });
+    await expect(drawer.getByLabel('Quantity', { exact: true })).toHaveValue('');
+    drawer = await fillUnknown(page, mode === 'changed description' ? 'Same five units physically found; clarified note' : 'Five units physically found');
+    await drawer.getByRole('button', { name: 'Report unexpected goods', exact: true }).click();
+    await expect(drawer).toHaveCount(0);
+    const response = await (await page.request.get(`${f.base}/exceptions?inboundOrderId=${f.inbound.id}&type=UNIDENTIFIED_GOODS`)).json();
+    const remaining = response.items.reduce((sum: number, item: { unidentified: { remaining: number } }) => sum + item.unidentified.remaining, 0);
+    console.log(JSON.stringify({ mode, keys, exceptionCount: response.items.length, remaining }));
+    expect(keys).toHaveLength(2);
+    if (mode === 'exact drawer retry') {
+      expect(keys[1]).toBe(keys[0]);
+      expect(response.items).toHaveLength(1);
+      expect(remaining).toBe(5);
+    } else {
+      expect(keys[1]).not.toBe(keys[0]);
+      expect(response.items).toHaveLength(2);
+      expect(remaining).toBe(10);
+    }
+    await page.screenshot({ path: `.local/${mode.replaceAll(' ', '-')}.png`, fullPage: true });
+  });
+}
+
+test('persisted release recovers across reload but a conflicting order command remains enabled', async ({ page }) => {
+  const f = await fixture(page);
+  await cmd(page, `${f.base}/inventory/adjustments/gain`, { skuId: f.sku.id, locationId: f.store.id, quantity: 8, reason: 'Review verified stock', batchCode: null, expiryDate: null, receivedAt: null, discoveredAt: '2026-12-14T12:00:00.000Z' });
+  let order = await cmd(page, `${f.base}/orders`, { code: `O${f.suffix}`, lines: [{ skuId: f.sku.id, quantity: 8 }] });
+  order = await cmd(page, `${f.base}/orders/${order.id}/reserve`, { expectedVersion: order.version });
+  await page.goto(`/manager/orders?order=${order.id}`);
+  await expect(page).toHaveURL(new RegExp(`/manager/orders/${order.id}$`));
+  await expect(page.getByRole('heading', { name: order.code, exact: true })).toBeVisible();
+  await page.getByLabel('Packing location', { exact: true }).selectOption(f.pack.id);
+  const releaseKeys: string[] = [];
+  let drop = true;
+  await page.route('**/orders/*/release', async route => {
+    releaseKeys.push(route.request().headers()['idempotency-key']!);
+    if (!drop) return route.continue();
+    expect((await route.fetch()).ok()).toBe(true);
+    await route.abort('connectionreset');
+  });
+  await page.getByRole('button', { name: 'Release order', exact: true }).click();
+  const banner = page.getByRole('alert').filter({ hasText: 'Not confirmed yet: Release order' });
+  await expect(banner).toBeVisible();
+  await page.reload();
+  await expect(banner).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Create packing task', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Request cancellation', exact: true })).toBeDisabled();
+  const revalidate = page.getByRole('button', { name: 'Revalidate', exact: true });
+  await expect(revalidate).toBeEnabled();
+  const sent = page.waitForResponse(response => response.url().endsWith(`/orders/${order.id}/revalidate`) && response.request().method() === 'POST');
+  await revalidate.click();
+  const result = await sent;
+  expect(result.status()).toBe(200);
+  console.log(JSON.stringify({ conflictingRevalidationStatus: result.status(), result: await result.json() }));
+  await expect(banner).toBeVisible();
+  drop = false;
+  await banner.getByRole('button', { name: 'Retry same request' }).click();
+  await expect(banner).toHaveCount(0);
+  expect(releaseKeys).toHaveLength(2);
+  expect(releaseKeys[1]).toBe(releaseKeys[0]);
+});
+
+test('physical 100 reserved 80 loss 30 stays 70 reserved with deficit 10, plus restricted and unidentified custody', async ({ page }) => {
+  const f = await fixture(page);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await cmd(page, `${f.base}/inventory/adjustments/gain`, { skuId: f.sku.id, locationId: f.store.id, quantity: 100, reason: 'Review physical count', batchCode: null, expiryDate: null, receivedAt: null, discoveredAt: '2026-12-14T12:00:00.000Z' });
+  const order = await cmd(page, `${f.base}/orders`, { code: `O${f.suffix}`, lines: [{ skuId: f.sku.id, quantity: 80 }] });
+  await cmd(page, `${f.base}/orders/${order.id}/reserve`, { expectedVersion: order.version });
+  const balances = await (await page.request.get(`${f.base}/inventory/balances?skuId=${f.sku.id}`)).json();
+  const balance = balances.items.find((item: { locationId: string }) => item.locationId === f.store.id);
+  await cmd(page, `${f.base}/inventory/adjustments/loss`, { balanceId: balance.id, expectedVersion: balance.version, quantity: 30, reason: 'Review verified loss' });
+  await cmd(page, `${f.base}/inbound-orders/${f.inbound.id}/unexpected-goods`, { disposition: 'ACCEPTED', quantity: 7, skuScan: f.sku.code, batchCode: null, expiryDate: null, note: 'Seven restricted units' });
+  await cmd(page, `${f.base}/inbound-orders/${f.inbound.id}/unexpected-goods`, { disposition: 'UNIDENTIFIED', quantity: 3, identifiers: [], description: 'Three unidentified units' });
+  const summary = await (await page.request.get(`${f.base}/inventory/summary`)).json();
+  const stock = summary.skus.find((item: { skuId: string }) => item.skuId === f.sku.id);
+  expect(stock).toMatchObject({ physical: 77, available: 0, reserved: 70, deficit: 10, restricted: 7 });
+  await page.goto('/manager/inventory');
+  const row = page.getByRole('table', { name: 'Stock position by SKU' }).getByRole('row').filter({ hasText: f.sku.code });
+  await expect(row.getByRole('cell').nth(1)).toHaveText('77');
+  await expect(row.getByRole('cell').nth(3)).toHaveText('70');
+  await expect(row.getByRole('cell').nth(4)).toHaveText('0');
+  await expect(row.getByRole('cell').nth(7)).toHaveText('7');
+  await expect(row.getByRole('cell').nth(10)).toHaveText('10');
+  await page.goto('/manager');
+  const figure = (label: string) => page.locator('dl > div').filter({ has: page.getByText(label, { exact: true }) }).locator('dd > span').first();
+  for (const [label, key] of [['Physical inventory', 'physical'], ['Available stock', 'available'], ['Reserved stock', 'reserved']] as const) {
+    await expect(figure(label)).toHaveText(String(summary.skus.reduce((sum: number, sku: Record<string, number>) => sum + sku[key], 0)));
+  }
+  await expect(figure('Unidentified custody')).toHaveText(String(summary.unidentified.units));
+  await page.screenshot({ path: '.local/review-overview-desktop.png', fullPage: true });
+  console.log(JSON.stringify({ stockScenario: stock, unidentifiedUnits: summary.unidentified.units }));
+});
+
+test('worker pending confirmation survives queue navigation and mobile fields remain large', async ({ page, browser }) => {
+  const f = await fixture(page);
+  const assignees = await (await page.request.get(`${f.base}/tasks/assignees`)).json();
+  const worker = assignees.items.find((item: { role: string }) => item.role === 'WORKER');
+  const detail = await (await page.request.get(`${f.base}/inbound-orders/${f.inbound.id}`)).json();
+  const taskId = detail.lines[0].receiptTaskId;
+  await cmd(page, `${f.base}/tasks/${taskId}/assign`, { assigneeUserId: worker.userId });
+  const context = await browser.newContext({ baseURL: e2eOrigin(), viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const mobile = await context.newPage();
+  const account = seededAccount('worker');
+  await mobile.goto('/login');
+  await mobile.getByLabel('Username').fill(account.username);
+  await mobile.getByLabel('Password').fill(account.password);
+  await mobile.getByRole('button', { name: 'Sign in' }).click();
+  await expect(mobile).toHaveURL(/\/worker$/);
+  await mobile.goto(`/worker/tasks/${taskId}`);
+  await mobile.getByRole('button', { name: 'Start task', exact: true }).click();
+  const form = mobile.getByRole('form', { name: 'Confirm task' });
+  await form.getByLabel('Scan location').fill(f.dock.code);
+  await form.getByLabel('Scan location').press('Enter');
+  await expect(form.getByLabel('Scan item (SKU or barcode)')).toBeFocused();
+  await form.getByLabel('Scan item (SKU or barcode)').fill(f.sku.code);
+  await form.getByLabel('Actual quantity').fill('4');
+  let drop = true;
+  const keys: string[] = [];
+  const bodies: string[] = [];
+  await mobile.route('**/tasks/*/confirm', async route => {
+    keys.push(route.request().headers()['idempotency-key']!);
+    bodies.push(route.request().postData()!);
+    if (!drop) return route.continue();
+    expect((await route.fetch()).ok()).toBe(true);
+    await route.abort('connectionreset');
+  });
+  await form.getByRole('button', { name: 'Confirm', exact: true }).click();
+  const banner = mobile.getByRole('alert').filter({ hasText: 'Not confirmed yet: Receive 4 units' });
+  await expect(banner).toBeVisible();
+  await expect(form.getByRole('button', { name: 'Confirm', exact: true })).toBeDisabled();
+  await mobile.getByRole('link', { name: 'Back to my tasks', exact: true }).click();
+  await mobile.getByRole('list', { name: 'My tasks' }).getByRole('link').filter({ hasText: f.sku.code }).click();
+  await expect(banner).toBeVisible();
+  await expect(form.getByRole('button', { name: 'Confirm', exact: true })).toBeDisabled();
+  const box = await form.getByLabel('Scan location').boundingBox();
+  expect(box!.height).toBeGreaterThanOrEqual(52);
+  expect(await mobile.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await mobile.screenshot({ path: '.local/review-worker-pending-mobile.png', fullPage: true });
+  drop = false;
+  await banner.getByRole('button', { name: 'Retry same request' }).click();
+  await expect(banner).toHaveCount(0);
+  await expect(mobile.getByTestId('remaining')).toHaveText('6');
+  expect(keys).toHaveLength(2);
+  expect(keys[1]).toBe(keys[0]);
+  expect(bodies[1]).toBe(bodies[0]);
+  const updated = await (await page.request.get(`${f.base}/tasks/${taskId}`)).json();
+  expect(updated.confirmed).toBe(4);
+  await mobile.screenshot({ path: '.local/review-worker-recorded-mobile.png', fullPage: true });
+  console.log(JSON.stringify({ workerRetryKeys: keys, exactPayloadPreserved: bodies[0] === bodies[1], confirmed: updated.confirmed, scanHeight: box!.height }));
+  await context.close();
+});
+
+test('cancelled order after verified picked-stock loss falsely claims every picked unit was returned', async ({ page }) => {
+  const f = await fixture(page);
+  await cmd(page, `${f.base}/inventory/adjustments/gain`, { skuId: f.sku.id, locationId: f.store.id, quantity: 8, reason: 'Verified opening stock', batchCode: null, expiryDate: null, receivedAt: null, discoveredAt: '2026-12-14T12:00:00.000Z' });
+  let order = await cmd(page, `${f.base}/orders`, { code: `LOSS${f.suffix}`, lines: [{ skuId: f.sku.id, quantity: 8 }] });
+  order = await cmd(page, `${f.base}/orders/${order.id}/reserve`, { expectedVersion: order.version });
+  await cmd(page, `${f.base}/orders/${order.id}/release`, { expectedVersion: order.version, packingLocationId: f.pack.id, assigneeUserId: f.userId });
+  let outbound = await (await page.request.get(`${f.base}/orders/${order.id}/outbound`)).json();
+  const pick = outbound.tasks.find((task: { type: string }) => task.type === 'PICK');
+  await cmd(page, `${f.base}/tasks/${pick.id}/start`, {});
+  await cmd(page, `${f.base}/tasks/${pick.id}/confirm`, { type: 'PICK', quantity: 8, sourceLocationScan: f.store.code, destinationLocationScan: f.pack.code, skuScan: f.sku.code, batchScan: null });
+  order = await (await page.request.get(`${f.base}/orders/${order.id}`)).json();
+  await cmd(page, `${f.base}/orders/${order.id}/cancel`, { expectedVersion: order.version, reason: 'Customer cancelled; verifying picked stock' });
+  outbound = await (await page.request.get(`${f.base}/orders/${order.id}/outbound`)).json();
+  const balances = await (await page.request.get(`${f.base}/inventory/balances?skuId=${f.sku.id}`)).json();
+  const custody = balances.items.find((balance: { id: string }) => balance.id === outbound.custody[0].balanceId);
+  await cmd(page, `${f.base}/inventory/adjustments/loss`, { balanceId: custody.id, expectedVersion: custody.version, quantity: 8, reason: 'Verified all eight picked units physically destroyed' });
+  order = await (await page.request.get(`${f.base}/orders/${order.id}`)).json();
+  expect(order.lifecycle).toBe('CANCELLED');
+  expect(order.lines[0].custody).toBe(0);
+  await page.goto(`/manager/orders/${order.id}`);
+  await expect(page.getByText('Nothing was dispatched. Any picked goods were verified back into recorded custody.')).toBeVisible();
+  const movements = await (await page.request.get(`${f.base}/inventory/movements?skuId=${f.sku.id}`)).json();
+  expect(movements.items.filter((movement: { type: string }) => movement.type === 'RECOVERY')).toHaveLength(0);
+  expect(movements.items.find((movement: { type: string }) => movement.type === 'ADJUSTMENT_LOSS').quantity).toBe(8);
+  console.log(JSON.stringify({ cancelledLossOrder: order.id, lifecycle: order.lifecycle, recoveryMovements: 0, lost: 8, incorrectReturnClaimVisible: true }));
+  await page.screenshot({ path: '.local/review-cancelled-loss.png', fullPage: true });
+});
+
+test('inventory tabs select by keyboard but their panel labelling references missing ids', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/manager/inventory');
+  const panel = page.getByRole('tabpanel');
+  await expect(panel).toHaveAttribute('aria-labelledby', 'tab-stock');
+  await expect(page.locator('#tab-stock')).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Stock position', exact: true }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('tab', { name: 'Balances', exact: true })).toBeFocused();
+  await expect(page.getByRole('tab', { name: 'Balances', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(panel).toHaveAttribute('aria-labelledby', 'tab-balances');
+  await expect(page.locator('#tab-balances')).toHaveCount(0);
+  console.log(JSON.stringify({ tabKeyboardSelection: true, missingPanelLabelTargets: ['tab-stock', 'tab-balances'] }));
+});

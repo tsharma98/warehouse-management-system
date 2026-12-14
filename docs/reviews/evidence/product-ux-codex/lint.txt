@@ -1,0 +1,4 @@
+
+> wms@ lint /Users/tanishksharma/Documents/Buncha/wms-ux-review
+> eslint .
+
