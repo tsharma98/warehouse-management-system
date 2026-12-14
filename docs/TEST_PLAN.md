@@ -1,6 +1,6 @@
 # Test Plan
 
-> **Status (2026-12-14):** AT-01–AT-24 pass locally on `bb2dd36`; see the [P0 acceptance matrix](P0_ACCEPTANCE_MATRIX.md) and FINAL-ACCEPTANCE in §8. Independent revalidation, hosted validation and CI on that commit are pending. Record only real results in §8.
+> **Status (2026-12-15):** AT-01–AT-24 pass on `33ef0d0` locally, and in CI on `b619d80` (same code); see the [P0 acceptance matrix](P0_ACCEPTANCE_MATRIX.md), the [requirements audit](REQUIREMENTS_AUDIT.md) and RELEASE-INTEGRATION in §8. Independent revalidation of the last corrections and hosted validation are pending. Record only real results in §8.
 
 Tests trace to requirement IDs in [REQUIREMENTS.md](REQUIREMENTS.md). Tooling is chosen after architecture is accepted. Acceptance tests AT-01–AT-27 and the demo scenario are defined once, in REQUIREMENTS.md §4–5 (not duplicated here); AT-## also names EC-##.
 
@@ -10,13 +10,13 @@ _Tooling (D-018, pins D-029): Vitest unit tests per package; Vitest + Supertest 
 ## 2. Acceptance criteria traceability
 | Requirement | Acceptance criterion | Test ID(s) | Status |
 |---|---|---|---|
-| FR-001–006, 008–013 (P0 core) | See REQUIREMENTS.md §1 and §4 | per REQUIREMENTS.md Tests column | Passed locally 2026-12-14 ([matrix](P0_ACCEPTANCE_MATRIX.md)) |
-| FR-019–024 (P0 amendments) | AT-18–AT-24 | AT-18, 19, 21, 22, 23, 24 | Local implementation validation passed 2026-12-14; PLAN-INTEL and inherited capacity/spatial evidence in §8. Independent acceptance pending |
-| NFR-001–006 (P0) | Atomicity, concurrency, idempotency, authz/audit, uncertainty, reproducibility | AT-16; AT-05/06/23; AT-02/13/14; AT-15; AT-09/11; AT-20 | Passed locally 2026-12-14 ([matrix](P0_ACCEPTANCE_MATRIX.md)) |
+| FR-001–006, 008–013 (P0 core) | See REQUIREMENTS.md §1 and §4 | per REQUIREMENTS.md Tests column | Passed locally 2026-12-15 ([matrix](P0_ACCEPTANCE_MATRIX.md)) |
+| FR-019–024 (P0 amendments) | AT-18–AT-24 | AT-18, 19, 21, 22, 23, 24 | Passed locally 2026-12-15 ([matrix](P0_ACCEPTANCE_MATRIX.md)); reviewed by Claude Code in FINAL-ACCEPTANCE, §8 |
+| NFR-001–006 (P0) | Atomicity, concurrency, idempotency, authz/audit, uncertainty, reproducibility | AT-16; AT-05/06/23; AT-02/13/14; AT-15; AT-09/11; AT-20 | Passed locally 2026-12-15 ([matrix](P0_ACCEPTANCE_MATRIX.md)) |
 | NFR-001, NFR-003, NFR-004 (kernel level) | AT-14 (same key, different command/target/payload → 409) and AT-16 (failure midway → rollback) for any command run through the kernel; historical replay; actor revalidation | IT-K01–IT-K05 | Passed 2026-12-14 with test-only commands. Each business slice must still show AT-14/AT-16 for its own commands |
 | FR-025–027 (P1 optional) | AT-25–AT-27 | AT-25, AT-26, AT-27 | Conditional |
 | FR-007, 015, 016, 028, 029; NFR-007, 008 (P1) | Refinements below | P1-T01–P1-T07 | Conditional |
-| DOC-01 | Concise source-cited comparison with access limitations, no unsupported claims | Review | Planned |
+| DOC-01 | Concise source-cited comparison with access limitations, no unsupported claims | Review | Not done ([audit](REQUIREMENTS_AUDIT.md)) |
 
 Conditional P1 tests (run only if the P1 item is implemented; refine existing approved P1 intent, add no scope):
 | ID | Covers | Expected |
@@ -475,7 +475,7 @@ Claude Code, branch `claude/release-integration`, code `33ef0d0`. Node 24.24.0, 
 - `pending-recovery.spec.ts` (12): based on Codex's reproducers. The server commits, then the answer is dropped. Five units stay five after staying on the page, navigation and reload. Removal, identification, a second tab, orders in both directions and the order list are covered. Cancellation is checked with lost and with returned goods.
 - `command-kernel.int.test.ts`: the deadlock test is now two tests with a fixed victim. They passed 25 of 25 repeats on an idle machine and 15 of 15 under CPU load. Removing the production mapping makes the test fail, as it should. The old version failed in 2 of 8 full runs on `claude/product-ux`; that record stands.
 
-**Not run:** hosted checks, scanner hardware, screen readers, other browsers, load. 
+**Not run:** hosted checks, scanner hardware, screen readers, other browsers, load.
 **CI:** GitHub Actions passed on `b619d80`, the first push of this branch: lint, typecheck, build, unit, integration, provisioning and browser tests ([run](https://github.com/tsharma98/warehouse-management-system/actions/runs/49364574294)).
 
 **Codex's original UX probes** on `33ef0d0`: 2 control probes passed; 7 defect probes failed, as expected after the corrections. What each failure proves: [handoff](RELEASE_INTEGRATION_HANDOFF.md).

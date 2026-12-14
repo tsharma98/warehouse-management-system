@@ -1,5 +1,7 @@
 # Requirements
 
+> **Implementation status, 2026-12-15:** every P0 requirement is implemented and tested, with the limits listed in [REQUIREMENTS_AUDIT.md](REQUIREMENTS_AUDIT.md). P1 is deferred. The text below is the approved baseline and is unchanged, including its wording "pending" and "planned".
+
 > Status: Approved product baseline, 2026-12-13. Implementation and verification pending. Owner-approved P0 is binding; P1 conditional on validated P0; P2 excluded from assessment. Baseline ffacf68 (owner-verified).
 
 ## Conventions

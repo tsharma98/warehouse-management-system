@@ -4,6 +4,8 @@ Code verified: `33ef0d0` on `claude/release-integration`, 2026-12-15, on one loc
 
 **All 24 acceptance tests pass locally. The combined candidate is not independently accepted.** Codex's revalidation of `45daa6e` and its review of the redesign `8d80cc0` both ended in FAIL. Their required corrections are in this code, but the reviewer has not checked them. Hosted behaviour is not tested.
 
+Classification of every requirement, including P1 and P2: [REQUIREMENTS_AUDIT.md](REQUIREMENTS_AUDIT.md).
+
 Test files: `inventory-core`, `inbound`, `inbound-safety`, `reserve-adjust`, `outbound-recovery`, `milestone-b`, `planning`, `catalog`, `command-kernel` and `final-acceptance` are `apps/api/tests/integration/<name>.int.test.ts`. "E2E" is `tests/e2e/<name>.spec.ts` in Chromium. "Walkthrough" is `pnpm demo:walkthrough`, which checks quantities through the API.
 
 ## Acceptance tests
@@ -39,7 +41,7 @@ Test files: `inventory-core`, `inbound`, `inbound-safety`, `reserve-adjust`, `ou
 
 | Requirement | Implemented in (`apps/api/src/modules`) | Status and limits |
 |---|---|---|
-| FR-001, 023, 024 setup, weight, spatial | `catalog`, `inventory/placement.ts` | Met. Limits are illustrative, not safety-certified |
+| FR-001, 023, 024 setup, weight, spatial | `catalog`, `inventory/placement.ts` | Met, except that the warehouse name and time zone can be set only at installation. Weight limits are illustrative, not safety-certified |
 | FR-002, 003 receiving, inspection | `inbound`, `tasks` | Met. Claude wrote part of this code, so Codex should review it |
 | FR-004 putaway and recovery moves | `inbound`, `recovery` | Met |
 | FR-005 stock views and audit | `inventory`, `audit` | Met after fix FA-05 |
