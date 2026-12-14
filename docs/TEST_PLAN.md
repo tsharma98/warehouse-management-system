@@ -554,3 +554,23 @@ Claude Code, branch `claude/visual-wms`. Own worktree, dedicated disposable Post
 | First contrast measurement | 1 colour too pale (2.63:1) | Zeros in tables, also in the release candidate. Corrected here |
 
 **Not tested:** screen readers, other browsers, scanner hardware, a warehouse with hundreds of locations, load, hosting. **Not run again:** provisioning simulation and image rehearsal.
+
+### VISUAL-QA — author check of the visual interface (2026-12-15)
+
+Application code `83e495c`, not changed. Chromium, disposable PostgreSQL 17.12. Details: [VISUAL_QA_REPORT](VISUAL_QA_REPORT.md). The unit, integration and browser test suites were **not** run again, because no code changed.
+
+| Check | Result |
+|---|---|
+| Figures on screen against separate SQL, standard demo | 350 compared, 0 different |
+| The same, busy warehouse with 247 locations | 9,254 compared, 0 different |
+| The same, standard demo after the walkthrough | 350 compared, **2 different**: picked goods of a delivery counted as waiting for putaway (VQ-04) |
+| Control test with wrong expected values | 147 of 350 fail, as intended |
+| Putaway of goods already picked, through the screen | Refused by the server, no task created |
+| Walkthrough in [VISUAL_DEMO](VISUAL_DEMO.md), scripted | All steps and figures as written |
+| Slow and failing server on 7 screens | Progress, then error with *Try again*; no false zero |
+| Text contrast on 15 further views | At least 4.5:1 (large text 3:1) |
+| Sideways scrolling, all screens, 1440 and 390 px | None |
+| Order release and staging with more than 200 locations | **Fail:** no place can be chosen (VQ-03) |
+| Proposed delivery date between 00:00 and 05:30 in India | **Fail:** yesterday (VQ-05) |
+
+The first version of the comparison script reported 52 differences. All were reading errors in the script; they were corrected and every comparison was run again.

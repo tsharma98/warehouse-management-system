@@ -1,6 +1,6 @@
 # Demo
 
-A 15-minute demonstration and a 30-minute one. All data is synthetic.
+A 15-minute demonstration and a 30-minute one. All data is synthetic. For the visual interface on `claude/visual-wms`, use [VISUAL_DEMO.md](VISUAL_DEMO.md).
 
 ## Start
 Follow [Run the demo](../README.md#run-the-demo) in the README. It ends with:

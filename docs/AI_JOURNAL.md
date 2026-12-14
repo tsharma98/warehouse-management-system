@@ -453,3 +453,15 @@ _Numbered J-029 on `codex/ux-review`; renumbered here because J-029 and J-030 we
   - The API names a refused location but not whether it was the source or the destination. The screen marks a field only when it can be sure.
 - Validation: [TEST_PLAN.md](TEST_PLAN.md) §8.
 - Reflection: Author and tester are the same agent. The demo has nine locations; a real warehouse may show other problems.
+
+### J-040 — Visual quality check (2026-12-15)
+- Tool / model: Claude Code (Claude Opus 5.5), owner-assigned, documents only.
+- Goal: Judge the visual interface honestly, compare its figures with the data, and prepare a demonstration and the integration.
+- Approach: Built a busy warehouse with 247 locations beside the small demo. A script calculated the figures with its own SQL and compared them with the screens.
+- Result: [report](VISUAL_QA_REPORT.md), [walkthrough](VISUAL_DEMO.md), [integration checklist](VISUAL_INTEGRATION_CHECKLIST.md).
+- What was learned / corrected:
+  - The demo was too small to show the main weaknesses. With 247 locations the control tower became about nine screens long, and expired stock came after 51 places that were only nearly full.
+  - The first comparison reported 52 differences, and all were faults of the script. One of them could also have hidden a real error.
+  - The comparison first found nothing wrong. Repeated after the rehearsal, it found picked goods shown as waiting for putaway. The data of the first round did not contain that situation.
+- Validation: [TEST_PLAN.md](TEST_PLAN.md) §8.
+- Reflection: The same agent built and checked the screens. A good result here is no acceptance.

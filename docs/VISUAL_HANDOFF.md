@@ -2,6 +2,8 @@
 
 For the owner and the independent reviewer. Written by the author of the change, Claude Code, 2026-12-15. **Not yet reviewed by anyone else.**
 
+**Start here:** [quality report](VISUAL_QA_REPORT.md) (what is good, what is not) · [walkthrough](VISUAL_DEMO.md) (12 minutes, with screenshots) · [integration checklist](VISUAL_INTEGRATION_CHECKLIST.md)
+
 - **Branch:** `claude/visual-wms`, from `09b7aed`. Code to review: `83e495c`, everything under `apps/web` and `tests/e2e` since `09b7aed`. Later commits change only documents.
 - **Not touched:** API, database, contracts, dependencies, the release branch, PR #8. There is no pull request for this branch.
 - **Design rules and findings (V-01 to V-16):** [VISUAL_DESIGN_SPEC](VISUAL_DESIGN_SPEC.md).
@@ -53,12 +55,13 @@ Two existing tests changed: one expects the new heading "Control tower", one als
 
 - **Scope:** no approved requirement names a 2D floor plan. FR-030 is only proposed, and so is the visual direction (D-039).
 - **The plan is a schematic.** It is sorted by zone, aisle and rack. Distances and sizes are not real, and it says so.
-- **Large warehouses:** the plan reads at most 2,000 entries per list and says when more exist. Tried with 9 locations in the demo and with the test data, not with hundreds.
+- **Large warehouses:** the plan reads at most 2,000 entries per list and says when more exist. With 247 locations the figures stay right, but the control tower becomes very long and its list hides expired stock (VQ-01, VQ-02). Above 200 locations the order page offers no packing or staging place (VQ-03, also in the release candidate).
 - **Packing and dispatch tasks have no recorded place.** The plan counts them in a note. Showing them needs an API change.
 - **Replenishment** is not shown, because the system does not calculate it (FR-007, P1). The control tower shows shortage instead.
 - **Data is as old as the last read.** Views refresh after a command in the same browser, when the window gets the focus, or with *Refresh*. They do not update by themselves while someone else works.
 - **A refused location** is marked only if one field holds the refused code. The API does not say whether it was the source or the destination. With the same code in both fields, only the message appears. The packing and dispatch form shows the message without marking a field.
 - **Not tested:** screen readers, browsers other than Chromium, scanner hardware, load.
+- **Picked goods in a delivery** look as if they still need putaway. The server refuses that action (VQ-04).
 
 ## 5. Left out
 
@@ -69,6 +72,7 @@ Optional tasks from the plan, not started: audit trail with one line per event (
 1. **FR-030 and D-039:** approve the floor plan and the visual direction, or keep this branch out of the submission.
 2. **V-15:** the release candidate still has the worker messages outside the visible screen. The fix exists only here. It can be taken over alone: the changes to `TaskWork.tsx`, and `refused-scan.ts` with its test.
 3. **Integration:** only after PR #8 and an independent review of this branch.
+4. **Quality findings:** which of VQ-01 to VQ-05 must be fixed, and whether VQ-03 and VQ-05 go into the release candidate. [Report §6](VISUAL_QA_REPORT.md#6-order-of-work-if-the-owner-wants-more).
 
 ## 7. Checklist for the independent review
 
@@ -84,9 +88,6 @@ Optional tasks from the plan, not started: audit trail with one line per event (
 
 ## 8. Integration
 
-1. Wait for the decision on PR #8. If `claude/release-integration` or `main` has moved, merge it into this branch without a force push.
-2. Likely conflicts: `TaskWork.tsx` if V-15 is fixed there too, `OrderPage.tsx`, and the progress and test documents.
-3. Run all checks of section 3 again on the merged commit.
-4. Then open one pull request.
+Follow the [integration checklist](VISUAL_INTEGRATION_CHECKLIST.md): decisions, changed files, conflicts, data, regression and review.
 
 To try it: follow the [README](../README.md) on this branch, sign in as the manager and open *Floor plan*.
