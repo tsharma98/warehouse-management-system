@@ -16,7 +16,8 @@
     "db:seed:dist": "node --env-file-if-exists=../../.env dist/src/db/cli/seed.js",
     "demo": "tsx --conditions=@wms/source --env-file-if-exists=../../.env scripts/demo-serve.ts",
     "demo:setup": "tsx --conditions=@wms/source --env-file-if-exists=../../.env scripts/demo.ts setup",
-    "demo:walkthrough": "tsx --conditions=@wms/source --env-file-if-exists=../../.env scripts/demo.ts walkthrough"
+    "demo:walkthrough": "tsx --conditions=@wms/source --env-file-if-exists=../../.env scripts/demo.ts walkthrough",
+    "smoke": "tsx --conditions=@wms/source --env-file-if-exists=../../.env scripts/smoke.ts"
   },
   "dependencies": {
     "@node-rs/argon2": "2.2.2",

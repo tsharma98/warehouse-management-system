@@ -20,7 +20,9 @@
     "db:seed": "pnpm --filter @wms/api db:seed",
     "demo": "pnpm --filter @wms/api demo",
     "demo:setup": "pnpm --filter @wms/api demo:setup",
-    "demo:walkthrough": "pnpm --filter @wms/api demo:walkthrough"
+    "demo:walkthrough": "pnpm --filter @wms/api demo:walkthrough",
+    "smoke": "pnpm --filter @wms/api smoke",
+    "test:image": "bash infra/image-rehearsal.sh"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
