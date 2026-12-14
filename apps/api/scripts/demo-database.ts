@@ -34,7 +34,9 @@ function parseDemoUrl(env: NodeJS.ProcessEnv, name: DemoUrlVariable): DemoTarget
     }
     const port = Number(url.port || '5432');
     if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid database port.');
-    return { url: value, host: url.hostname, database, port };
+    // The driver would take an omitted port from PGPORT, so connect to the validated one explicitly.
+    url.port = String(port);
+    return { url: url.href, host: url.hostname, database, port };
   } catch {
     throw new Error(`${name} must be an explicit local postgres:// URL for a *_demo database, with no query options or fragment.`);
   }

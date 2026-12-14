@@ -13,7 +13,6 @@ const keep = process.argv.includes('--keep');
 const root = fileURLToPath(new URL('..', import.meta.url));
 const port = process.env.DEMO_PORT ?? '3200';
 const url = `http://localhost:${port}`;
-const databaseUrl = process.env.DEMO_DATABASE_URL;
 
 function script(file: string, args: string[], env: NodeJS.ProcessEnv): void {
   const result = spawnSync(process.execPath, ['--conditions=@wms/source', '--import', 'tsx', file, ...args], { cwd: root, env, stdio: 'inherit' });
@@ -29,8 +28,8 @@ async function healthy(): Promise<boolean> {
 }
 
 async function main(): Promise<void> {
-  if (!databaseUrl) throw new Error('DEMO_DATABASE_URL is required (see .env.example).');
-  demoDatabaseTargets(process.env);
+  // The application gets exactly the target that was validated and reset.
+  const databaseUrl = demoDatabaseTargets(process.env).runtime.url;
   if (!existsSync(`${root}/dist/src/server.js`)) throw new Error('Run `pnpm build` first.');
   if (await healthy()) throw new Error(`Something is already running at ${url}. Stop it or set DEMO_PORT.`);
   const env: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: 'development', DATABASE_URL: databaseUrl, DATABASE_SSL: 'disable', PORT: port, APP_ORIGINS: url, TRUST_PROXY: '', DEMO_URL: url };

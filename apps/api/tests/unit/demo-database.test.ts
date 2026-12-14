@@ -26,6 +26,12 @@ describe('local demo URL boundary', () => {
     expect(() => demoDatabaseTargets({ DEMO_DATABASE_URL: runtime, DEMO_MIGRATION_DATABASE_URL: url })).toThrow();
   });
 
+  it('returns connection URLs that name the validated port, so PGPORT cannot redirect them', () => {
+    const { runtime: app, migration: owner } = demoDatabaseTargets(pair());
+    for (const target of [app, owner]) expect(new URL(target.url).port).toBe('5432');
+    expect(new URL(owner.url).password).toBe('other-synthetic');
+  });
+
   it('refuses missing and mismatched targets without leaking supplied credentials', () => {
     expect(() => demoDatabaseTargets({})).toThrow(/required/);
     expect(() => demoDatabaseTargets({ DEMO_DATABASE_URL: runtime })).toThrow(/required/);
