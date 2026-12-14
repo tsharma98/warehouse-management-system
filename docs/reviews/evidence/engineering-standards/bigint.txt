@@ -1,0 +1,1 @@
+{"version":"3.10.3","regularFormattingAndCheck":"PASS","typescriptSyntax":"PASS","exactBigIntLiterals":["9007199254740993n","1n"],"debugCheck":"separate CLI serialization failure recorded in es-prettier-debug.log"}

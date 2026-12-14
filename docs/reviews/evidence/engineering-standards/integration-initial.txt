@@ -1,0 +1,38 @@
+
+> wms@ test:integration <worktree>
+> pnpm --filter @wms/api test:integration
+
+
+> @wms/api@0.0.0 test:integration <worktree>/apps/api
+> vitest run -c vitest.integration.config.ts
+
+
+ RUN  v5.1.2 <worktree>/apps/api
+
+ ❯ tests/integration/demo-safety.int.test.ts (30 tests | 30 skipped) 4ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/integration/demo-safety.int.test.ts > local demo initialization safety (FRV-01)
+Error: TEST_DEMO_DATABASE_URL is required; provision the disposable *_test_demo databases in .env.example.
+ ❯ testDemoUrl tests/integration/demo-safety.int.test.ts:13:21
+     11| function testDemoUrl(name: string): string {
+     12|   const value = process.env[name];
+     13|   if (!value) throw new Error(`${name} is required; provision the disp…
+       |                     ^
+     14|   const url = new URL(value);
+     15|   if (!['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) ||
+ ❯ tests/integration/demo-safety.int.test.ts:31:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 21 passed (22)
+      Tests  304 passed | 30 skipped (334)
+   Start at  23:56:46
+   Duration  239.73s (tests 94%, import 5%, transform 1%)
+
+<worktree>/apps/api:
+ ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @wms/api@0.0.0 test:integration: `vitest run -c vitest.integration.config.ts`
+Exit status 1
+ ELIFECYCLE  Command failed with exit code 1.

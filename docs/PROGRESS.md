@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-12-14 · Target Dec 15 · Deadline Dec 16_
+_Last updated: 2026-12-15 · Target Dec 15 · Deadline Dec 16_
 
 | Area | State |
 |---|---|
@@ -14,7 +14,8 @@ _Last updated: 2026-12-14 · Target Dec 15 · Deadline Dec 16_
 | FOUNDATION-002 | **Accepted and merged**: PR #2 → `main` at `525bf67` (owner-reported). Codex PASS on candidate `93893a7` ([report](reviews/FOUNDATION_002_REVIEW_CODEX.md)); both CI checks passed (owner-confirmed). D-033 accepted |
 | INV-CORE | Merged by PR #3 at `669eac3` (verified in local Git history during INBOUND takeover). Frozen contracts remain unchanged; historical validation and decision records below are retained |
 | FINAL-ACCEPTANCE | Claude Code, `claude/final-acceptance`, local only. Reviewed `2e0b7db`: **CHANGES REQUIRED** ([report](reviews/FINAL_ACCEPTANCE_REVIEW_CLAUDE.md)). Fixed except FA-09 ([remediation](FINAL_ACCEPTANCE_REMEDIATION.md)). Final code `bb2dd36`: 158 unit, 270 integration, 21 browser, 100 provisioning-simulation checks, demo walkthrough and image rehearsal pass; [AT-01–24 pass locally](P0_ACCEPTANCE_MATRIX.md). **Independent revalidation pending.** Owner actions: [FINAL_HANDOFF](FINAL_HANDOFF.md) |
-| PRODUCT-UX | Claude Code candidate `8d80cc0`, from `45daa6e`, local only. Codex independent source review: **FAIL**, UX-01–03 require correction ([report](reviews/PRODUCT_UX_REVIEW_CODEX.md), evidence commit `277ec3f`). 179 unit, 270 integration, 27 browser tests pass; eight focused probes reproduce safety/presentation gaps and verify controls, plus one accessibility probe. D-038 approval recommended to wait for corrections. Claude's concurrent release integration is outside this source verdict. [Review continuation](reviews/PRODUCT_UX_REVIEW_CODEX_HANDOFF.md) · [Author handoff](PRODUCT_UX_HANDOFF.md) |
+| PRODUCT-UX | Claude Code candidate `8d80cc0`, from `45daa6e`. Codex independent source review: **FAIL**, UX-01–03 require correction ([report](reviews/PRODUCT_UX_REVIEW_CODEX.md), evidence commit `277ec3f`, continuation `991df71`). 179 unit, 270 integration, 27 browser tests pass; eight focused probes plus one accessibility probe preserve defects/control evidence. Owner authorizes publication of the existing UX review branch. Final integrated behavior remains unreviewed; D-038 approval recommended to wait. [Convergence checkpoint and exact remaining work](RELEASE_CONVERGENCE_CODEX.md) |
+| ENGINEERING recommendations | Documentation-only on the existing UX review branch under the updated convergence strategy: standards, formatter recommendations, cleanup sequence, review checklist and seven conditional regression gates. Earlier local checkpoint `7dc4a2a` is preserved; no branch is deleted or reactivated and no tooling/application changes are imported. Historical 178/334/23 results are attributed to its b3b0119 baseline. Backend cleanup starts from accepted consolidated main. [Handoff](ENGINEERING_STANDARDS_HANDOFF.md) |
 | INBOUND | Pinned `b19e525` (PR #5), locally merged into Milestone B; independent review pending. [Slice handoff](INBOUND_CONTRACTS.md) |
 | RESERVE-ADJUST | Pinned `4cd8c85` (PR #4), locally merged after INBOUND; independent review pending. [Slice handoff](RESERVE_ADJUST_CONTRACTS.md) |
 | Milestone B integration | `codex/milestone-b-integration`: merge commits `1595de3`, `318ccb6`; 145 unit, 210 PostgreSQL integration, 13 browser tests pass. Seven production-handler cross-slice scenarios pass. Owner authorized local final commit and continuation on 2026-12-14; committed tree is the Milestone B acceptance candidate. No push or GitHub merge. [Evidence/handoff](MILESTONE_B_INTEGRATION.md) |
@@ -97,7 +98,9 @@ INV-CORE ([task](handoffs/INV_CORE_PROMPT.md)), Claude Code, committed with owne
 INBOUND takeover (2026-12-14): preserved Claude's migration, API, contracts, manager/worker screens, scan fields and existing tests. Completed source freeze/blocked-source checks, source-linked task discrepancies and persistent worker unexpected-intake recovery. Added six adjustment-compatibility regressions and extended the browser flow. No new policy/architecture decision or frozen-primitive edits; see [handoff](INBOUND_CONTRACTS.md) for API, evidence and limits.
 
 ## Next actions
-See [FINAL_HANDOFF](FINAL_HANDOFF.md): push and open a PR for `claude/final-acceptance`, independent revalidation of the fixes, hosted deployment and smoke test, and the open policy questions (D-036 and three others).
+
+Current owner strategy: [release convergence](RELEASE_CONVERGENCE_CODEX.md). Publish the existing Codex UX review branch; Claude completes/validates the consolidated release branch, verifies intended open-PR incorporation and prepares one consolidated PR. No main merge without owner approval, no new development branches or PR closure before incorporation verification. The historical per-branch handoffs below do not override this strategy. Backend cleanup is deferred until accepted consolidated main.
+Historical delivery context remains in [FINAL_HANDOFF](FINAL_HANDOFF.md); its earlier per-branch publication/PR instructions are superseded by the convergence strategy above. Independent validation and open policy questions remain explicit, without authorizing deployment.
 
 ## Risks / blockers
 - **Hosted environment blocked**: no Railway/Supabase credentials or authorization; nothing deployed or created; steps are in [DEPLOYMENT](DEPLOYMENT.md). Supabase PG major (docs indicate 17), CA/TLS handling, pooler behaviour, Data API exposure, Railway proxy hops and costs unverified. Local Docker is the fallback.

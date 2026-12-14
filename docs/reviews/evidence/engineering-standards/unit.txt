@@ -1,0 +1,26 @@
+
+> wms@ test <worktree>
+> pnpm -r test
+
+Scope: 3 of 4 workspace projects
+packages/contracts test$ vitest run
+packages/contracts test:  RUN  v5.1.2 <worktree>/packages/contracts
+packages/contracts test:  Test Files  5 passed (5)
+packages/contracts test:       Tests  61 passed (61)
+packages/contracts test:    Start at  23:56:47
+packages/contracts test:    Duration  777ms (transform 42%, import 42%, tests 14%, worker 2%)
+packages/contracts test: Done
+apps/web test$ vitest run
+apps/api test$ vitest run
+apps/api test:  RUN  v5.1.2 <worktree>/apps/api
+apps/web test:  RUN  v5.1.2 <worktree>/apps/web
+apps/api test:  Test Files  7 passed (7)
+apps/api test:       Tests  81 passed (81)
+apps/api test:    Start at  23:56:48
+apps/api test:    Duration  1.51s (import 42%, transform 41%, tests 15%, worker 1%)
+apps/api test: Done
+apps/web test:  Test Files  6 passed (6)
+apps/web test:       Tests  36 passed (36)
+apps/web test:    Start at  23:56:49
+apps/web test:    Duration  1.13s (transform 72%, import 24%, tests 3%, worker 1%)
+apps/web test: Done
