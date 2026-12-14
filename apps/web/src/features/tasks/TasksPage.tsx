@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { AssigneeSelect } from './AssigneeSelect';
 import { TASK_STATUS_LABELS, TASK_TYPE_LABELS, useTasks } from './data';
+import { PeopleLoad } from './PeopleLoad';
 import { TaskTable } from './TaskTable';
 
 const PAGE = 50;
@@ -24,6 +25,7 @@ export function TasksPage({ warehouseId }: { warehouseId: string }) {
   return (
     <div className="space-y-4">
       <PageHeader title="Tasks" description="Inbound, outbound and recovery work. Assign tasks before they start; workers see only their own." />
+      <PeopleLoad warehouseId={warehouseId} selected={assigneeUserId} onSelect={(userId) => { setAssignee(userId); setOffset(0); }} />
       <Toolbar label="Filter tasks">
         <Select aria-label="Status" className="sm:w-48" value={status} onChange={(event) => { setStatus(event.target.value as TaskStatus | 'ACTIVE' | ''); setOffset(0); }}>
           <option value="ACTIVE">Active</option>

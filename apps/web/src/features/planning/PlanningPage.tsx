@@ -14,6 +14,7 @@ import { formatKg } from '@/lib/form-values';
 import { warehouseKey, warehousePath } from '../setup/data';
 import { countBySeverity, Recommendations } from './Recommendations';
 import { SettingsForm } from './SettingsForm';
+import { HoursBar, maxHours } from './WorkHours';
 import { byUtilization } from './utilization';
 
 const SECTIONS = [
@@ -145,7 +146,7 @@ function Demand({ data }: { data: PlanningReport }) {
         <Legend
           items={[
             ['bg-chart-available', 'Available stock'],
-            ['bg-chart-demand', 'Forecast demand'],
+            ['hatched bg-chart-demand', 'Forecast demand'],
             ['bg-chart-backlog', 'Open orders without stock'],
           ]}
         />
@@ -225,7 +226,7 @@ function DemandBars({ available, forecast, backlog, demand, max }: { available: 
     <div className="space-y-0.5" role="img" aria-label={`Available ${available}; demand plus backlog ${demand}`}>
       <div className="flex h-2">{bar(BigInt(available), 'bg-chart-available', `Available: ${available}`)}</div>
       <div className="flex h-2 gap-0.5">
-        {bar(BigInt(forecast), 'bg-chart-demand', `Forecast: ${forecast}`)}
+        {bar(BigInt(forecast), 'hatched bg-chart-demand', `Forecast: ${forecast}`)}
         {bar(BigInt(backlog), 'bg-chart-backlog', `Open orders without stock: ${backlog}`)}
       </div>
     </div>
@@ -235,7 +236,7 @@ function DemandBars({ available, forecast, backlog, demand, max }: { available: 
 const OPERATION_LABELS = { receiving: 'Receiving', putaway: 'Putaway', picking: 'Picking', packing: 'Packing (orders)' } as const;
 
 function Workforce({ workforce, currency }: { workforce: PlanningReport['workforce']; currency: string }) {
-  const most = Math.max(0, ...workforce.operations.map((operation) => Number(operation.hours ?? 0)));
+  const most = maxHours(workforce.operations);
   const short = positive(workforce.gap);
   return (
     <Panel id="workforce" title="Workforce plan" description={`${workforce.planningDays} planning days · ${workforce.forecastOrders ?? 'unavailable'} forecast orders · ${workforce.existingOrders} open orders still to pack`} flush>
@@ -265,7 +266,7 @@ function Workforce({ workforce, currency }: { workforce: PlanningReport['workfor
             <TH className="text-right">Additional forecast</TH>
             <TH className="text-right">Rate per hour</TH>
             <TH className="text-right">Hours</TH>
-            <TH>Hours compared</TH>
+            <TH>Recorded work, and forecast (hatched)</TH>
           </TR>
         </THead>
         <TBody>
@@ -276,7 +277,9 @@ function Workforce({ workforce, currency }: { workforce: PlanningReport['workfor
               <NumTD>{operation.forecastWorkload ?? <Unavailable />}</NumTD>
               <NumTD>{operation.rate ?? <Badge tone="warn">Unknown</Badge>}</NumTD>
               <NumTD className="font-medium">{operation.hours ?? <Unavailable />}</NumTD>
-              <TD className="w-1/4 min-w-36 align-middle">{operation.hours === null ? null : <Meter className="h-2" value={Number(operation.hours)} total={most} label={`${OPERATION_LABELS[operation.operation]}: ${operation.hours} hours`} />}</TD>
+              <TD className="w-1/4 min-w-36 align-middle">
+                <HoursBar operation={operation} max={most} />
+              </TD>
             </TR>
           ))}
         </TBody>

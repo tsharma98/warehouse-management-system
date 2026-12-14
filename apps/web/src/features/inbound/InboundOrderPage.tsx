@@ -23,6 +23,7 @@ import { TaskTable } from '../tasks/TaskTable';
 import { CustodyRecovery } from './CustodyRecovery';
 import { INBOUND_STATUS_LABELS, inboundStatusTone, isOverdue, useInboundOrder, usePutawayDestinations } from './data';
 import { UnexpectedGoodsForm } from './UnexpectedGoodsForm';
+import { WhereReceived } from './WhereReceived';
 import { useCustodyCommand, type CustodyCommand } from './useCustodyCommand';
 
 /**
@@ -98,6 +99,7 @@ export function InboundOrderPage({ warehouseId, userId, timezone }: { warehouseI
         <Stat label="Outstanding" value={detail.remaining} tone={overdue ? 'warn' : 'neutral'} note={detail.closedShort ? `${detail.closedShort} closed short` : undefined} />
         <Stat label="Exceptions to resolve" value={openExceptions} tone={openExceptions ? 'warn' : 'neutral'} icon={openExceptions ? 'alert' : undefined} />
       </StatGrid>
+      <WhereReceived detail={detail} />
       <Lines warehouseId={warehouseId} detail={detail} />
       <Stock warehouseId={warehouseId} detail={detail} command={command} />
       {detail.exceptions.length > 0 ? (

@@ -7,13 +7,13 @@ import { Badge, CodeLink, Disclosure, ErrorMessage, Facts, Loading, Notice, Page
 import { Button } from '@/components/ui/button';
 import { NumTD, QtyTD, Table, TBody, TD, TH, THead, TR } from '@/components/ui/table';
 import { ORDER_LABELS, ORDER_TONES, PACKAGE_LABELS } from '@/lib/labels';
-import { cn } from '@/lib/utils';
 import { FulfilmentPanel } from '../outbound/FulfilmentPanel';
 import { CancelOrder, RecoveryTools } from '../outbound/RecoveryTools';
 import { REVALIDATE, useOrderCommand } from '../outbound/useOrderCommand';
 import { useLocations, warehouseKey } from '../setup/data';
 import { EXCEPTION_TYPE_LABELS } from '../tasks/data';
-import { FULFILMENT_STEPS, reachedStep, useOrder, useOutbound, type FulfilmentStep } from './data';
+import { reachedStep, useOrder, useOutbound } from './data';
+import { CancellationSummary, OrderHistory, OrderProgress } from './OrderProgress';
 
 /** One order from demand to dispatch: where it stands, what to do next, and recovery when it goes wrong. */
 export function OrderPage({ warehouseId, userId, timezone }: { warehouseId: string; userId: string; timezone?: string }) {
@@ -30,6 +30,7 @@ function OrderView({ warehouseId, userId, timezone, order }: { warehouseId: stri
   const command = useOrderCommand(warehouseId, userId, order);
   const pack = outbound.data?.package;
   const codeOf = (locationId: string | null | undefined) => locations.data?.items.find((location) => location.id === locationId)?.code;
+  const step = reachedStep(order, pack?.status);
   const cancellable = !['CANCELLED', 'CANCELLING', 'DISPATCHED'].includes(order.lifecycle);
 
   const act = (action: 'reserve' | 'reallocate' | 'revalidate', label: string) => void command.send(`/${action}`, { expectedVersion: order.version }, label);
@@ -101,7 +102,7 @@ function OrderView({ warehouseId, userId, timezone, order }: { warehouseId: stri
         </Notice>
       ) : null}
 
-      <Progress step={reachedStep(order, pack?.status)} cancelled={order.lifecycle === 'CANCELLED'} />
+      {step === null ? <CancellationSummary warehouseId={warehouseId} order={order} outbound={outbound.data} /> : <OrderProgress order={order} step={step} />}
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-5">
@@ -146,7 +147,8 @@ function OrderView({ warehouseId, userId, timezone, order }: { warehouseId: stri
             {pack ? (
               <Facts
                 items={[
-                  ['Status', PACKAGE_LABELS[pack.status] ?? pack.status],
+                  // Goods of a cancelled order go back: "Needs packing" would be wrong.
+                  ['Status', step === null && pack.status === 'REPACK_REQUIRED' ? 'Not to be packed' : (PACKAGE_LABELS[pack.status] ?? pack.status)],
                   ['Code', <span key="code" className="break-all font-mono text-xs">{pack.code}</span>],
                   ['Packed', pack.packSeq === 0 ? 'Not yet' : pack.packSeq === 1 ? 'Once' : `${pack.packSeq} times`],
                   ['Packing at', codeOf(outbound.data?.packingLocationId) ?? '—'],
@@ -159,12 +161,7 @@ function OrderView({ warehouseId, userId, timezone, order }: { warehouseId: stri
             )}
           </Panel>
           {cancellable ? <CancelOrder order={order} command={command} /> : null}
-          <p className="px-1 text-sm">
-            <Link className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline" to={`/manager/audit?entityType=order&entityId=${order.id}`}>
-              Change history of this order
-            </Link>
-            {timezone ? <span className="block text-xs text-muted-foreground">Times shown in {timezone}</span> : null}
-          </p>
+          <OrderHistory warehouseId={warehouseId} orderId={order.id} timezone={timezone} />
         </div>
       </div>
     </div>
@@ -173,40 +170,6 @@ function OrderView({ warehouseId, userId, timezone, order }: { warehouseId: stri
 
 const exceptionText = (observed: Record<string, unknown> | null): string =>
   typeof observed?.note === 'string' ? observed.note : typeof observed?.reason === 'string' ? observed.reason : 'Awaiting verified resolution.';
-
-function Progress({ step, cancelled }: { step: FulfilmentStep | null; cancelled: boolean }) {
-  if (step === null) {
-    return (
-      <Notice tone={cancelled ? 'neutral' : 'warn'} title={cancelled ? 'Order cancelled' : 'Cancellation in progress'}>
-        <p>
-          {cancelled
-            ? 'Nothing was dispatched, and the order holds no stock any more. Returns and losses of picked goods are recorded as movements under Inventory.'
-            : 'The order is cancelled only after stopped work is acknowledged and verified, and every picked unit has been returned by scan or recorded as lost. Use the recovery steps below.'}
-        </p>
-      </Notice>
-    );
-  }
-  const reached = FULFILMENT_STEPS.indexOf(step);
-  return (
-    <ol aria-label="Order progress" className="flex overflow-x-auto rounded-lg border bg-card px-4 py-3.5 shadow-xs">
-      {FULFILMENT_STEPS.map((name, index) => {
-        const done = index <= reached;
-        return (
-          <li key={name} aria-current={index === reached ? 'step' : undefined} className="flex min-w-20 flex-1 items-center gap-2 last:flex-none">
-            <span className={cn('flex size-5 shrink-0 items-center justify-center rounded-full border text-[0.6875rem] font-semibold', done ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-card text-muted-foreground')}>
-              {done ? <Icon name="check" className="size-3" strokeWidth={3} /> : index + 1}
-            </span>
-            <span className={cn('whitespace-nowrap text-[0.8125rem]', index === reached ? 'font-semibold' : done ? '' : 'text-muted-foreground')}>
-              {name}
-              {done ? <span className="sr-only"> (done)</span> : null}
-            </span>
-            {index < FULFILMENT_STEPS.length - 1 ? <span aria-hidden="true" className={cn('mx-2 h-px min-w-3 flex-1', index < reached ? 'bg-primary' : 'bg-border')} /> : null}
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
 
 /** Technical evidence: which balance backs each line, in which bucket, and what replaced what. */
 function Lineage({ order }: { order: Order }) {

@@ -37,7 +37,8 @@ export function InventoryPage({ warehouseId, timezone }: { warehouseId: string; 
   // Links from the floor plan and the product rows open a list for one place or product.
   const skuId = params.get('sku') ?? '';
   const locationId = params.get('location') ?? undefined;
-  const open = (next: Record<string, string>) => setParams(next, { replace: true });
+  // At once, not as a transition: the arrow keys move the focus immediately, and the selected tab must not lag behind it.
+  const open = (next: Record<string, string>) => setParams(next, { replace: true, flushSync: true });
   const place = locationId ? <PlaceFilter warehouseId={warehouseId} locationId={locationId} onClear={() => open({ tab, ...(skuId ? { sku: skuId } : {}) })} /> : null;
   return (
     <div className="space-y-4">
