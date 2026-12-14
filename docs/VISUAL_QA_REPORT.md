@@ -4,6 +4,8 @@ For the owner and the independent reviewer. Claude Code, 2026-12-15, application
 
 **This is the author's own check, not an acceptance.** The same agent built these screens. No code was changed during this check; defects are only recorded.
 
+> **Since then:** VQ-01 to VQ-05 are corrected in `c226022`. See [Corrections](#corrections-after-this-report). Everything else below is the original report on `83e495c`, unchanged.
+
 ## 1. Verdict
 
 | Question | Answer |
@@ -108,3 +110,41 @@ Correct but easy to misread: VQ-07, VQ-08, VQ-10. "Orders on hold" also includes
 4. VQ-06 to VQ-10 after FR-030 is approved.
 
 None of these blocks a presentation with the standard demo.
+
+---
+
+## Corrections after this report
+
+Claude Code, 2026-12-15, application code `c226022`. Browser code and tests only. **The author's own check again.**
+
+| ID | Correction | Checked |
+|---|---|---|
+| VQ-01 | One card per zone: stored, on the way and unidentified units, one small square per location, number of full, blocked and empty places, fullest place, exceptions and tasks. The card opens the zone on the floor plan. From 13 zones on, the others are behind a button that says how many need a look | 2,134 px instead of 8,455 px, on a phone 4,901 instead of 14,688 ([screen](design/evidence/final-busy-control-tower.jpg)). Standard demo: 1,589 instead of 1,719 ([screen](design/evidence/final-control-tower.jpg)) |
+| VQ-02 | New order, below. Three or more problems of one kind are one line that opens to all | 84 entries in 8 lines. Expired goods are line 6, full places line 8 |
+| VQ-03 | The lists ask for the needed type and read to the end (up to 2,000 entries, and say if there are more). Loading, failed and empty lists say so | Packing 4, staging 4, recovery 247 of 247, stock entries 217 of 217. Includes the loss and gain forms |
+| VQ-04 | The stock record says which goods belong to an order. These rows are named *Picked for an order* and have no button. **If that record cannot be read, the page says "not known" and offers no putaway or removal** | `PO-RICE-01`: 38 in storage, 6 picked, 0 to put away ([screen](design/evidence/final-delivery-picked.jpg)) |
+| VQ-05 | The proposed date is the business date from the server. If it cannot be read, the field stays empty | At 03:38 in India the form proposed 15 December while UTC had the 14th ([screen](design/evidence/final-expected-date.jpg)) |
+
+**Order of the attention list.** It uses the approved advice (BP-32) and the severity that planning gives it. No rule or threshold is new.
+
+1. Stopped work: tasks waiting for a manager, open exceptions, orders on hold, being cancelled or without stock
+2. Places above a limit (critical)
+3. Expired goods (critical)
+4. Goods that expire within the configured days (warning)
+5. Places at 85 to 100% of a limit (warning; usual for storage)
+6. Forecast: shortage, missing workers
+
+Within a step: the oldest first, then the larger amount, then the earlier demand date, then the code. The same data always gives the same order. A place that is close to both of its limits appears once, at the tighter one.
+
+**Figures compared again** with the script extended by zone cards, the attention list and picked goods: busy warehouse 9,371, standard demo 388, and 417 after the walkthrough. **0 different.** Control test with wrong values: 157 of 420 fail, as intended.
+
+### The other findings
+
+Not corrected; optional work was outside the assignment.
+
+| Finding | Class |
+|---|---|
+| VQ-07, VQ-08, VQ-09, VQ-14, VQ-15, VQ-16, VQ-17 | Acceptable with explicit limitations |
+| VQ-06, VQ-10, VQ-11, VQ-12, VQ-13, VQ-18 | Deferred. In VQ-13, the cut zone names on the control tower are gone |
+| **VQ-19, new, existing in the release candidate:** the adjustment form reads *discovery time* and *receipt time* in the time zone of the device, while other screens show warehouse time | Acceptable with explicit limitations |
+| **VQ-20, new, existing in the release candidate:** product lists stop at 200 products, and an order looks for the people of its tasks in the first 200 active tasks | Acceptable with explicit limitations |

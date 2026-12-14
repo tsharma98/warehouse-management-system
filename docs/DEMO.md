@@ -1,6 +1,6 @@
 # Demo
 
-A 15-minute demonstration and a 30-minute one. All data is synthetic. For the visual interface on `claude/visual-wms`, use [VISUAL_DEMO.md](VISUAL_DEMO.md).
+A 15-minute demonstration and a 30-minute one. All data is synthetic. For a 12-minute tour of the visual screens, use [VISUAL_DEMO.md](VISUAL_DEMO.md).
 
 ## Start
 Follow [Run the demo](../README.md#run-the-demo) in the README. It ends with:
@@ -32,7 +32,7 @@ This also sets the two role passwords to the values in the running container.
 
 The worker's task list refreshes every 30 seconds, or at once when its window gets focus. On an order, **Refresh order** shows the worker's progress.
 
-Both versions were rehearsed in Chromium on 2026-12-15, and the figures are what the screens showed. The times are estimates; the rehearsal was scripted, so practise once aloud.
+Both versions were rehearsed in Chromium on 2026-12-15, and the figures are what the screens showed. The 15-minute version was rehearsed again on the final candidate `c226022`. The times are estimates; the rehearsal was scripted, so practise once aloud.
 
 ## 15 minutes
 
@@ -48,7 +48,7 @@ Both versions were rehearsed in Chromium on 2026-12-15, and the figures are what
 | 5:30 | Worker | Put away to `COLD-A1`: scan source, item, batch, destination | **Inventory**: 45 milk in the building, 40 available, 5 restricted |
 | 6:30 | Manager | **Orders** → `SO-RICE-01`. Choose *Demo Worker* and `PACK-01`, **Release order** | The pick is for `R-OLD`, the batch that expires first |
 | 7:00 | Worker | Pick 10 from `DRY-B1` to `PACK-01` | Rice: still 44 in the building |
-| 7:45 | Both | Manager: **Create packing task**. Worker packs: scan the package code shown, `PACK-01`, item, batch, count 10 | Package packed |
+| 7:45 | Both | Manager: back on the order, choose *Demo Worker* again (the choice is lost when you leave the page), **Create packing task**. Worker packs: scan the package code shown, `PACK-01`, item, batch, count 10 | Package packed |
 | 8:30 | Both | Manager: staging location `STAGE-01`, **Create staging tasks**. Worker moves it | Package staged |
 | 9:15 | Both | Manager: **Create dispatch task**. Worker verifies and confirms the handover | Order *Dispatched*. Rice 44 → 34, only now |
 | 10:00 | Manager | `SO-DET-01` → **Allocate** | Asks for 50, has 28: "not done", nothing is reserved |
@@ -95,14 +95,14 @@ Start from a fresh reset. Steps 1 and 2 are the first three minutes of the short
 - The browser saves an action before sending it. After a lost answer it repeats the same request, and the server applies it once.
 
 **Testing** ([results](TEST_PLAN.md))
-- 212 unit, 335 database and 51 browser tests. The database tests use a real PostgreSQL and force two actions to collide.
+- 253 unit, 336 database and 65 browser tests. The database tests use a real PostgreSQL and force two actions to collide.
 - After the stock scenarios, a separate check recomputes all stock from its movements.
 - Say what is not tested: hosting, scanner hardware, load, other browsers.
 
 **AI collaboration** ([case study](AI_CASE_STUDY.md))
 - ChatGPT taught the domain and drafted requirements. Claude Code and Codex both built, and reviewed each other's work. The owner decided the rules.
 - Best example: after all tests passed, Codex found that a lost answer in the redesigned screen could record five unexpected units as ten. The author's test had repeated the same form and missed it.
-- Codex has not yet rechecked that fix. Say so.
+- The fixes are not independently accepted, and one release blocker (RV-02) is open. Say so.
 
 ## If something goes wrong
 

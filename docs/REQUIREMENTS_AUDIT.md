@@ -1,6 +1,6 @@
 # Requirements audit
 
-Claude Code, 2026-12-15. Code checked: `33ef0d0` on `claude/release-integration`; FR-010, FR-012 and NFR-003 updated for `c4f338b`. The code was read against [REQUIREMENTS.md](REQUIREMENTS.md); test names and results were not taken on trust from earlier reports. Test evidence per acceptance test: [P0_ACCEPTANCE_MATRIX.md](P0_ACCEPTANCE_MATRIX.md).
+Claude Code, 2026-12-15. Code checked: `33ef0d0` on `claude/release-integration`; FR-010, FR-012 and NFR-003 updated for `c4f338b`. Updated for the final candidate `c226022` (FR-012, NFR-003, NFR-006 and the proposed FR-030); its API and database are the same as in `c4f338b`. The code was read against [REQUIREMENTS.md](REQUIREMENTS.md); test names and results were not taken on trust from earlier reports. Test evidence per acceptance test: [P0_ACCEPTANCE_MATRIX.md](P0_ACCEPTANCE_MATRIX.md).
 
 **This is the author's audit, not independent acceptance.** Claude Code wrote part of this system.
 
@@ -36,7 +36,7 @@ Every P0 requirement has working code and passing tests. No P1 feature is claime
 | FR-009 Packing, dispatch | With limitations | Both | An incomplete or unidentified departure is recorded and blocks the order. How it ends is an open owner decision (D-036) |
 | FR-010 Adjustments | With limitations | Claude Code | A second tab could record a gain again after a lost answer (RV-04). Corrected and tested by the author; Codex has not checked it |
 | FR-011 Cancellation | With limitations | Both | Same open decision, D-036. The corrected cancellation text (UX-03) has not been rechecked |
-| FR-012 Manager and worker screens | With limitations | Codex: FAIL on `8d80cc0` | UX-01 to UX-04 and RV-01 to RV-04 are corrected but not rechecked. Not tried by real users or with a scanner |
+| FR-012 Manager and worker screens | With limitations | Codex: FAIL on `8d80cc0` | UX-01 to UX-04 and RV-01 to RV-04 are corrected but not accepted. The visual interface (control tower, floor plan, worker messages) is checked by its author only ([report](VISUAL_QA_REPORT.md)). Not tried by real users or with a scanner |
 | FR-013 Batch and expiry | Validated | Claude Code | — |
 | FR-019 Forecast | Validated | Claude Code | One uplift for all products |
 | FR-020 Labour | Validated | Claude Code | — |
@@ -53,12 +53,18 @@ Every P0 requirement has working code and passing tests. No P1 feature is claime
 |---|---|---|
 | NFR-001 Atomic | Validated | Failures injected midway through commands roll everything back (AT-16) |
 | NFR-002 Concurrent | Validated | Forced races on separate database connections (AT-05, 06, 23). Correctness only, no speed target |
-| NFR-003 Safe retry | With limitations | The server part is validated (AT-02, 13, 14). The browser part failed the [final revalidation](reviews/FINAL_RELEASE_REVALIDATION_CLAUDE.md): a retry after an ended session, another user or a second tab could apply a command twice. Corrected in `c4f338b`, waits for Codex |
+| NFR-003 Safe retry | With limitations | The server part is validated (AT-02, 13, 14). The browser part failed the [final revalidation](reviews/FINAL_RELEASE_REVALIDATION_CLAUDE.md): a retry after an ended session, another user or a second tab could apply a command twice. Corrected in `c4f338b`, not accepted. **RV-02 is an open release blocker** ([final delivery](FINAL_DELIVERY.md)) |
 | NFR-004 Authorization, audit | Validated | Role, warehouse and task checks on the server (AT-15). Refused requests are not written to the audit trail |
 | NFR-005 Uncertain work | Validated | Doubtful work stays blocked and visible (AT-09, 11) |
 | NFR-006 Setup, demo, usability | With limitations | `pnpm demo`, its walkthrough and the production image work on one Mac, and CI builds from a clean checkout on Linux. "Usable" was judged by AI agents and browser tests, not by managers or workers |
 
 **Invariants INV-01 to 16:** held by database constraints, triggers and permissions. Checks that recompute all stock run after the stock scenarios, and one test proves that they detect stock changed outside the ledger.
+
+## Built, but not approved
+
+| Item | State |
+|---|---|
+| FR-030 Floor plan in two dimensions, D-039 visual direction | Built on `claude/visual-wms`. Recommended, **waits for the owner's approval**. Only reads data |
 
 ## P1, P2 and research
 

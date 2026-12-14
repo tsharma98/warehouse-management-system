@@ -4,8 +4,34 @@
 
 The app is one container that serves the API and the web app on one HTTPS origin. Migrations run from your machine, so the database-owner password never reaches the app host.
 
+## Checklist
+
+About an hour, for demo data only. The sections below have the commands.
+
+- [ ] **Release:** RV-02 is closed, the release is on `main`, CI on `main` is green, D-037 is approved ([final delivery](FINAL_DELIVERY.md))
+- [ ] **Accounts:** Supabase project (PostgreSQL 17) and Railway in nearby regions; plan and cost accepted
+- [ ] **Your machine:** `main` checked out, `pnpm install --frozen-lockfile`, `psql` 17 or Docker (§1)
+- [ ] **Secrets:** five generated, in a password manager
+- [ ] **Database roles:** `provision-managed.sql` ends with "verification passed" (§2.4)
+- [ ] **Migrations:** eight applied, the second run says "no pending migrations", `verify-provisioning.sql` passes (§2.5)
+- [ ] **Seed:** one warehouse, one manager, one worker. Check the `SEED_*` values first (§2.6)
+- [ ] **Railway service:** from `main`, automatic deployments **off**, health check `/api/v1/health`, one replica, public domain (§3)
+- [ ] **Variables:** the six in §3, and no `MIGRATION_DATABASE_URL` or `SEED_*`
+- [ ] **Deploy**, then open `https://<app domain>/api/v1/health`
+- [ ] **Smoke test:** every line of §4
+- [ ] **Record** date, commit and results in [TEST_PLAN](TEST_PLAN.md) §8, and first backup (§5)
+
+Stop at the first line that fails. Nothing so far holds real data, so starting again with a new database is safe.
+
 ## 1. Before you start
 - Accounts on Railway and Supabase, the repository pushed to GitHub, `psql` 17, and this repo installed locally (`pnpm install --frozen-lockfile`).
+- **No `psql`?** Use the one in Docker. In section 2, after step 3, define this and use `wpsql` with `/wms-db/…` instead of `psql` with `infra/db/…`:
+
+  ```sh
+  wpsql() { docker run --rm -it -e WMS_MIGRATOR_PASSWORD -e WMS_RUNTIME_PASSWORD -e PGSSLMODE -e PGSSLROOTCERT=/ca.crt \
+    -v "$CA:/ca.crt:ro" -v "$PWD/infra/db:/wms-db:ro" postgres:17.12-alpine psql "$@"; }
+  ```
+  Rehearsed on 2026-12-15 against a local database with an ordinary administrator, without TLS: roles, migration, verifier and `pg_dump` worked.
 - Create the Supabase project (PostgreSQL 17) and the Railway service in nearby regions. `GET /orders` makes several queries per order, so distance is noticeable.
 - Generate five secrets with `openssl rand -hex 24`: migrator, runtime, manager and worker passwords, plus the Supabase database password if you have not set one. Keep them in a password manager.
 - Do all database steps in **one terminal**. `pnpm db:migrate`, `db:seed` and `smoke` take any variable you did not set from your local `.env`.

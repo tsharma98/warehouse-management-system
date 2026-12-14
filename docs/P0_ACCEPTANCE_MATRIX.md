@@ -2,6 +2,8 @@
 
 Code verified: `33ef0d0` on `claude/release-integration`, 2026-12-15, on one local machine (macOS, Docker PostgreSQL 17.12, Chromium). Commands and results: [TEST_PLAN.md](TEST_PLAN.md) §8, RELEASE-INTEGRATION. The matrix was first filled in for `bb2dd36` (2026-12-14); the same tests ran again on this code.
 
+Run again on 2026-12-15 for the final candidate `c226022`: 253 unit, 336 integration and 65 browser tests and the walkthrough pass.
+
 **All 24 acceptance tests pass locally. The combined candidate is not independently accepted.** Codex's revalidation of `45daa6e` and its review of the redesign `8d80cc0` both ended in FAIL. Their required corrections are in this code, but the reviewer has not checked them. Hosted behaviour is not tested.
 
 Classification of every requirement, including P1 and P2: [REQUIREMENTS_AUDIT.md](REQUIREMENTS_AUDIT.md).

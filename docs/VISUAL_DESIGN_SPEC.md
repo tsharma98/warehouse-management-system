@@ -89,7 +89,9 @@ A figure calculated from a synthetic forecast carries both labels. Stock, orders
 
 ## 4. Control tower
 
-It replaces the content of the overview. Top to bottom: floor plan with the attention list beside it, stock, then inbound, orders, and workforce.
+It replaces the content of the overview. Top to bottom: the warehouse by zone with the attention list beside it, stock, then inbound, orders, and workforce.
+
+**Changed in `c226022`** (VQ-01): one card per zone instead of the complete floor plan, so the page stays short in a large warehouse. Single locations are only on the floor plan.
 
 **There is no health score.** A single number would hide the cause, and no approved rule defines one. "Health" is the ranked list: empty means that nothing waits.
 
@@ -98,11 +100,15 @@ It replaces the content of the overview. Top to bottom: floor plan with the atte
 One list instead of four. Each entry has a kind, a subject, a reason with figures, and one link. Order:
 
 1. Work that cannot continue: tasks waiting for a manager, open exceptions, orders on hold or without stock.
-2. Limits: above a limit first, then from 85%.
-3. Expired goods, then goods close to expiry.
-4. Planning: projected shortage, missing workers.
+2. Places above a limit.
+3. Expired goods.
+4. Goods close to expiry.
+5. Places at 85 to 100% of a limit.
+6. Planning: projected shortage, missing workers.
 
-Within a group the oldest comes first, where a time exists. Show eight, then "Show all". One subject appears once: the planning advice `DISCREPANCY` repeats an open exception and is dropped when that exception is listed.
+This order was changed in `c226022` (VQ-02): nearly full places are usual for storage and had hidden expired goods. Reasons and tie rules: [quality report](VISUAL_QA_REPORT.md#corrections-after-this-report).
+
+Within a step the oldest comes first, where a time exists. Three or more entries of one kind are one line with their number, which opens to all of them. Nothing is cut off. One subject appears once: the planning advice `DISCREPANCY` repeats an open exception and is dropped when that exception is listed.
 
 ### Metrics
 

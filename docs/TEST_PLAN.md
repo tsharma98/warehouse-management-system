@@ -1,5 +1,7 @@
 # Test Plan
 
+> **Latest (2026-12-15):** final candidate `c226022`, see FINAL-DELIVERY in §8. RV-02 is an open release blocker.
+>
 > **Status (2026-12-15):** AT-01–AT-24 pass on `33ef0d0` locally, and in CI on `b619d80` (same code); see the [P0 acceptance matrix](P0_ACCEPTANCE_MATRIX.md), the [requirements audit](REQUIREMENTS_AUDIT.md) and RELEASE-INTEGRATION in §8. Independent revalidation of the last corrections and hosted validation are pending. Record only real results in §8.
 
 Tests trace to requirement IDs in [REQUIREMENTS.md](REQUIREMENTS.md). Tooling is chosen after architecture is accepted. Acceptance tests AT-01–AT-27 and the demo scenario are defined once, in REQUIREMENTS.md §4–5 (not duplicated here); AT-## also names EC-##.
@@ -574,3 +576,34 @@ Application code `83e495c`, not changed. Chromium, disposable PostgreSQL 17.12. 
 | Proposed delivery date between 00:00 and 05:30 in India | **Fail:** yesterday (VQ-05) |
 
 The first version of the comparison script reported 52 differences. All were reading errors in the script; they were corrected and every comparison was run again.
+
+### FINAL-DELIVERY — corrections and final candidate (2026-12-15)
+
+Application code `c226022`. macOS, Node 24.24.0, Chromium, disposable PostgreSQL 17.12. Run by the author; not an acceptance.
+
+| Check | Result |
+|---|---|
+| `pnpm lint`, `pnpm typecheck`, `pnpm build` | Pass |
+| `pnpm test` | **253 passed** (61 contracts, 86 API, 106 web) |
+| `pnpm test:integration` | **336 passed**, 22 files. Run just before the commit; only web files and one browser test changed after it |
+| `pnpm test:e2e`, new database | **65 passed**, 1.6 min |
+| The new browser tests on the old screens (`9fdde30`) | 6 of 6 tests for the corrections fail, as intended; the 8 others pass |
+| Figures on screen against separate SQL | Busy warehouse 9,371, standard demo 388, after the walkthrough 417: **0 different**. With wrong expected values: 157 of 420 fail |
+| `pnpm demo`, `pnpm demo:walkthrough`, then [VISUAL_DEMO](VISUAL_DEMO.md) by script | All steps and figures as written |
+| The 15-minute [demo](DEMO.md) by script: receiving to dispatch, lost answer, refused order, planning | All figures as written. Two attempts stopped on mistakes of the script |
+| Location lists with 247 locations | Packing 4, staging 4, recovery 247, gain 247, loss 217 of 217 |
+| Proposed delivery date at 03:38 in India | 15 December, the warehouse's date; UTC had the 14th |
+| Height of the control tower, 1440 px | 2,134 px (before: 8,455); standard demo 1,589 (1,719) |
+| Slow and failing server on 7 screens | Progress, then error with *Try again*; no false zero |
+| Text contrast, control tower (all groups open) and new delivery, 1440 and 390 px | At least 5.7:1 |
+| Sideways scrolling, all screens, both warehouses, 1440 and 390 px | None |
+| `pnpm test:provisioning` | 100 of 100 pass. Simulation only |
+| `pnpm test:image` | Pass. Not a hosted check |
+| Managed provisioning, migration and `pg_dump` with `psql` from Docker | Pass, local, without TLS |
+| GitHub Actions | Pass ([run](https://github.com/tsharma98/warehouse-management-system/actions/runs/49406048305)) |
+
+**New tests.** Unit: ranking with 51 nearly full places and 4 expired products, the same result for any input order, groups keep every entry, zone totals, states and actions of received goods. API: business date from 18:29:59 UTC to 00:00 UTC for a warehouse in India and one in UTC. Browser: proposed date on devices in three time zones; no date if it cannot be read; picked goods in a delivery, also when the stock record cannot be read; release, staging, recovery and adjustment with more than 200 locations.
+
+**Earlier runs and failures:** 13 passed and 1 failed in the first run of `visual.spec.ts`: the new test read the lines of a delivery from the wrong answer. The test was corrected, not the application. One script run compared with the wrong demo server and was repeated.
+
+**Not tested:** hosting, scanner hardware, screen readers, browsers other than Chromium, load, real users. RV-02 was not investigated.

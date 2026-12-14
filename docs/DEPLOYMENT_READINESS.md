@@ -4,6 +4,8 @@ Claude Code, 2026-12-15. Checked: code `33ef0d0`, the Dockerfile, [DEPLOYMENT.md
 
 **Verdict: ready for a first demo deployment by a careful operator. Not ready for real warehouse data.** Nothing has been deployed, and no hosted check has been run. This audit changed no code. It read the files and the results of the local rehearsals, and added one: a dump and restore between two local databases.
 
+> **Checked again on 2026-12-15 for `c226022`** ([final delivery](FINAL_DELIVERY.md)): Dockerfile, infrastructure, migrations and configuration are unchanged. The image rehearsal and the 100 provisioning checks pass on this commit. **What prevents a deployment today:** RV-02 is open, the release is not on `main`, and D-037 is not approved. The operator's machine had no `psql`; [DEPLOYMENT.md](DEPLOYMENT.md#1-before-you-start) now shows how to use Docker instead.
+
 ## What is in good order
 
 - The image installs from the lockfile, runs as a non-root user and contains no secrets. It stops cleanly on SIGTERM.
@@ -40,7 +42,7 @@ Severity is for a hosted demo. "Documented" means that DEPLOYMENT.md now has the
 | DR-09 | Medium | **A free Supabase project [pauses after about a week without activity](https://supabase.com/docs/guides/platform/free-project-pausing).** The demo is then down until it is restored | Documented: open the site the day before |
 | DR-10 | Low | **Secrets in shell history,** if typed as `export NAME=value` | Documented: prompt without echo |
 | DR-11 | Low | Base images and the pnpm version are pinned by tag, not by digest. No image or dependency scan runs in CI | Open |
-| DR-12 | Low | CI does not build the image. `pnpm test:image` is run by hand, last on `c4f338b` | Open |
+| DR-12 | Low | CI does not build the image. `pnpm test:image` is run by hand, last on `c226022` | Open |
 | DR-13 | Low | One running copy only. The sign-in limit is in memory, and business actions in a warehouse run one at a time | By design (D-016, D-018) |
 
 The limits of both hosts can change. Read the linked pages again on the day.

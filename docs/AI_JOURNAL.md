@@ -465,3 +465,16 @@ _Numbered J-029 on `codex/ux-review`; renumbered here because J-029 and J-030 we
   - The comparison first found nothing wrong. Repeated after the rehearsal, it found picked goods shown as waiting for putaway. The data of the first round did not contain that situation.
 - Validation: [TEST_PLAN.md](TEST_PLAN.md) §8.
 - Reflection: The same agent built and checked the screens. A good result here is no acceptance.
+
+### J-041 — Corrections and final delivery (2026-12-15)
+- Tool / model: Claude Code (Claude Opus 5.5), owner-assigned, branch `claude/visual-wms`.
+- Goal: Correct the five selected findings of the quality check, validate the whole candidate, and hand it over.
+- Approach: Data rules as small tested functions first. Then the same scripted warehouse with 247 locations as before, so that the results can be compared.
+- Result: candidate `c226022`, [final delivery](FINAL_DELIVERY.md).
+- What was learned / corrected:
+  - The quality report said that picked goods need an API change. They do not: the stock record names the order commitment, and this never changes for one entry.
+  - When that record cannot be read, the page says "not known" instead of choosing the likely answer.
+  - The attention list needed no new policy. Planning already rated expired goods higher than nearly full places; the screen had ignored it.
+  - The deployment guide assumed `psql`. The machine used here does not have it, so a Docker alternative was rehearsed and added.
+- Validation: [TEST_PLAN.md](TEST_PLAN.md) §8. The new browser tests were run on the old screens and failed there.
+- Reflection: For the third time, the same agent built and checked the work. RV-02 and the independent review stay open.

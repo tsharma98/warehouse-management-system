@@ -5,7 +5,7 @@ How one backend engineer with no warehouse experience used AI to learn the domai
 **In short**
 - Rules and acceptance tests were approved before any application code.
 - Two coding agents built different parts and reviewed each other. Each found serious defects in work whose tests were all passing.
-- The last corrections still wait for their independent check. This document says where that matters.
+- The last corrections and the visual interface still wait for an independent check, and one release blocker (RV-02) is open. This document says where that matters.
 
 ## Who did what
 
@@ -71,7 +71,7 @@ In the second review every stock rule held. The database was right, and the pers
 
 The redesign had a test for lost answers, and it passed. It repeated the identical form, so it did not cover a reload. The corrections have 12 new browser tests, based on Codex's own reproductions.
 
-**Status: corrected and tested by the author. Codex has not checked the corrections yet.**
+**Status: corrected and tested by the author, not accepted.** A later check with a fresh context found four more ways to lose or repeat an answer (RV-01 to RV-04, J-035, J-036). They were corrected too, but the owner reports that Codex's check of the release ended in FAIL and that RV-02 is unresolved.
 
 ## 5. The tests were tested too
 
@@ -80,6 +80,14 @@ The redesign had a test for lost answers, and it passed. It repeated the identic
 - One unexplained CI failure was investigated and led to a real bug that lost a user's edit. Whether it caused that failure was never established, and the journal says so (J-021).
 - A test that failed at random had assumed which of two transactions PostgreSQL would stop. It was rewritten so that the victim is fixed, not retried until green (J-032).
 - A secret scan that had silently checked no files was marked invalid and repeated (J-021).
+
+### A demo can be too small to show the truth
+
+The owner asked Claude Code to check its own new visual interface (J-040), and then to correct what it found (J-041).
+
+- With the demo's 9 locations everything looked right. With 247 scripted locations the control tower was nine screens long, expired goods stood behind 51 nearly full places, and orders could not be released at all.
+- A script compared over 9,600 figures with the database and found no error. Repeated after a rehearsal of the demo, it found one: picked goods shown as waiting for putaway. The first data had never contained that situation.
+- The five corrections have tests, and the six browser tests for them were shown to fail on the old screens.
 
 ## 6. Parallel work, and what it cost
 
@@ -109,6 +117,8 @@ Each agent worked in its own branch and directory, against contracts frozen befo
 | Redesigned screens (parallel branch) | 179 | 270 | 27 |
 | Release, both merged | 210 | 335 | 43 |
 | Release, after the final revalidation | 212 | 335 | 51 |
+| Visual interface | 241 | 335 | 59 |
+| Final candidate, after its quality check | 253 | 336 | 65 |
 
 Source: [TEST_PLAN.md](TEST_PLAN.md) §8. The counts show coverage growing. They are not a quality score: section 4 lists what passing suites missed.
 
@@ -120,7 +130,8 @@ Source: [TEST_PLAN.md](TEST_PLAN.md) §8. The counts show coverage growing. They
 | Reservations, outbound, recovery, planning | Claude Code: changes required. Fixed, and Codex found that the fixes work |
 | Demo safety, order paging | Claude Code: passed |
 | Inventory core | Merged by the owner. This repository has no separate review report for it |
-| Redesigned screens, UX-01 to UX-04 | **Open.** Only the author has tested the corrections |
+| Redesigned screens, UX-01 to UX-04, RV-01 to RV-04 | **Open.** Only the author has tested the corrections. RV-02 blocks the release |
+| Visual interface and its corrections | **Open.** Checked by its author only |
 | Hosting, scanners, load, real users | **Not tested by anyone** |
 
 ## 9. What did not work well

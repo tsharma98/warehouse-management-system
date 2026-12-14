@@ -1,5 +1,7 @@
 # Release integration handoff
 
+> **Newer state: [FINAL_DELIVERY](FINAL_DELIVERY.md).** The final candidate is `c226022` on `claude/visual-wms`, which contains this one. The owner reports that Codex's check ended in FAIL and that **RV-02 is an unresolved release blocker**.
+
 2026-12-15 · branch `claude/release-integration` · release candidate `c4f338b`; later commits change documentation only.
 
 **State: one complete release candidate, validated locally. It is not independently accepted yet.** A [final revalidation](reviews/FINAL_RELEASE_REVALIDATION_CLAUDE.md) of `3f55ebe` ended in FAIL with four blockers (RV-01 to RV-04). They are corrected in `c4f338b`. Codex still has to check these and the earlier corrections. Nothing is merged to `main` or deployed.

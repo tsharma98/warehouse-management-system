@@ -1,5 +1,7 @@
 # Independent acceptance checklist for Codex
 
+> **Newer state: [FINAL_DELIVERY](FINAL_DELIVERY.md).** The final candidate is `c226022` on `claude/visual-wms`, which contains this one. The owner reports that Codex's check ended in FAIL and that **RV-02 is an unresolved release blocker**.
+
 **Candidate: `c4f338bafa40d576f3ad35460cc80ffe8b1fc39a`** on `claude/release-integration` (PR #8). Later commits change documentation only: `git diff c4f338b origin/claude/release-integration -- . ':!docs' ':!README.md'` must be empty.
 
 Claude Code wrote the code, reviewed it and corrected what it found. No other agent has checked the result. This checklist is for that check.

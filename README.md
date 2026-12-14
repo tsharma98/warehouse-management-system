@@ -5,9 +5,12 @@ A working warehouse management system, from expected delivery to dispatched orde
 | Status on 2026-12-15 | |
 |---|---|
 | First-release scope (P0) | Built, with one gap: there is no screen to edit the warehouse's own name and time zone |
-| Tests | 212 unit, 335 integration and 51 browser tests pass. All 24 approved acceptance tests pass |
-| Independent review | **Not finished.** The last eight corrections have been tested by their author only |
+| Tests | 253 unit, 336 integration and 65 browser tests pass. All 24 approved acceptance tests pass |
+| Independent review | **Not finished, with one open release blocker (RV-02).** The visual interface and the last corrections have been tested by their author only |
 | Hosting | **Not deployed.** The app runs locally. The production image has been tested locally |
+
+
+Blockers, limits and next steps in one page: [final delivery](docs/FINAL_DELIVERY.md).
 
 **Short on time?** Read this page, run the [demo](#run-the-demo), then read the [AI case study](docs/AI_CASE_STUDY.md).
 
@@ -18,9 +21,11 @@ A working warehouse management system, from expected delivery to dispatched orde
 The system answers one question at any moment: **what stock is where, in what condition, and promised to whom?** It covers one warehouse with ambient, chilled and chemical storage, batches, expiry dates, and unit and weight limits.
 
 ### Managers work on a desktop
-They set up storage and products, plan deliveries and orders, assign work, resolve exceptions and plan ahead.
+They set up storage and products, plan deliveries and orders, assign work, resolve exceptions and plan ahead. The control tower shows each zone and what needs attention first. The floor plan, a schematic and not a measured drawing, opens every location.
 
-![Manager overview: stock position, orders by stage, inbound progress and workload](docs/screenshots/release/manager-overview.png)
+![Control tower: warehouse by zone, the list of what needs attention, and the stock position](docs/design/evidence/final-control-tower.jpg)
+
+![Floor plan: zones and locations, coloured by how full they are](docs/design/evidence/demo-02-floor-plan.jpg)
 
 ### Workers work on a phone
 They follow their own task list and confirm each step by scanning or typing. A wrong location or item is refused. If the connection drops, the same confirmation can be sent again without counting twice.
@@ -54,7 +59,7 @@ pnpm demo                         # resets the demo database, fills it and start
 
 Open http://localhost:3200 and sign in as `manager` or `worker`. The passwords are `SEED_MANAGER_PASSWORD` and `SEED_WORKER_PASSWORD` in `.env`. All data is synthetic.
 
-- **Guided demo:** [15 and 30 minutes](docs/DEMO.md), with the expected result of each step.
+- **Guided demo:** [12 minutes on the visual screens](docs/VISUAL_DEMO.md), or [15 and 30 minutes on the workflows](docs/DEMO.md), with the expected result of each step.
 - **Automatic check:** `pnpm demo:walkthrough` in a second terminal runs a full scenario and checks every figure. It uses up the demo data, so restart `pnpm demo` afterwards.
 - **Port in use?** Change `WMS_DB_PORT` and the port in every database URL, or `DEMO_PORT`, in `.env`.
 
@@ -91,12 +96,13 @@ More: [architecture](docs/ARCHITECTURE.md) · [all decisions](docs/DECISIONS.md)
 
 ## Testing
 
-| Check | Result on the release candidate (`c4f338b`) |
+| Check | Result on the final candidate (`c226022`) |
 |---|---|
-| Unit | 212 passed |
-| Integration, against a real PostgreSQL | 335 passed. Includes simultaneous requests, repeated requests, failures midway and permissions |
-| Browser, Chromium | 51 passed. Includes lost answers, reloads, several tabs and phone layout |
-| Database permissions, simulated managed host | 100 checks passed on `3f55ebe`, which has the same database code |
+| Unit | 253 passed |
+| Integration, against a real PostgreSQL | 336 passed. Includes simultaneous requests, repeated requests, failures midway and permissions |
+| Browser, Chromium | 65 passed. Includes lost answers, reloads, several tabs, phone layout and more than 200 locations |
+| Figures on the screens against separate SQL | Over 9,700 compared in two warehouses, 0 different |
+| Database permissions, simulated managed host | 100 checks passed |
 | Production image with a TLS database | Passed |
 | GitHub Actions, from a clean checkout | Passed (the image test is not part of it) |
 
@@ -105,18 +111,22 @@ The tests were written and run by the agents that built the system. Reviews by t
 ## Known limitations
 
 **Open**
-- Codex has not yet checked the corrections UX-01 to UX-04 and RV-01 to RV-04 ([checklist](docs/CODEX_ACCEPTANCE_CHECKLIST.md)). The most serious ones could record the same goods twice after a lost answer ([details](docs/RELEASE_INTEGRATION_HANDOFF.md#review-findings)).
+- **RV-02 blocks the release:** a command retried after another manager signed in could be applied twice. The author's correction and its tests are in the code, but the independent check has not accepted it.
+- The corrections UX-01 to UX-04 and RV-01 to RV-04 wait for that check ([checklist](docs/CODEX_ACCEPTANCE_CHECKLIST.md), [details](docs/RELEASE_INTEGRATION_HANDOFF.md#review-findings)). So does the visual interface ([handoff](docs/VISUAL_HANDOFF.md)).
+- The floor plan (FR-030) and the visual direction (D-039) are proposed. The owner has not approved them yet.
 - If goods leave incompletely or cannot be identified, the order stays blocked. How it should end is an owner decision ([D-036](docs/DECISIONS.md)).
 
 **By design in this release**
 - Workers pick directly from storage. There is no replenishment, partial shipment, cycle count or minimum shelf life.
-- There is no 3D view, automation or chat assistant. Only the 3D coordinates of locations are stored.
+- There is no 3D view, automation or chat assistant. The floor plan is two-dimensional; 3D coordinates of locations are only stored.
 - Users and the warehouse's own settings come from the installation command, not from a screen.
 - Damaged stock can leave only as a recorded loss. Stock marked *restricted* cannot be released again.
 - Only the assigned worker can confirm that a cancelled pick has stopped.
 
 **Scale**
-- Selection lists show at most 200 entries. The order list has pages.
+- Product lists offer at most 200 products. Location and stock lists are complete up to 2,000 entries and say when there are more. The order list has pages.
+- Planning, adjustments and the floor plan table become very long with hundreds of locations ([quality report](docs/VISUAL_QA_REPORT.md)).
+- Adjustment times are entered in the time zone of the device, not of the warehouse.
 - Reservation slows as the order history grows, and the order list makes several queries per order.
 
 **Never tested:** real hosting, scanner hardware, screen readers, browsers other than Chromium, load, and use by warehouse staff. A written comparison with commercial products was planned but not done.
@@ -125,7 +135,7 @@ The tests were written and run by the agents that built the system. Reviews by t
 
 **Nothing is deployed, and no hosted check has been run.** The approved targets are Railway for the app and Supabase for PostgreSQL. The image, the database setup, and a dump and restore were rehearsed locally.
 
-- [Deployment guide](docs/DEPLOYMENT.md): step by step, with the checks to run afterwards.
+- [Deployment guide](docs/DEPLOYMENT.md): a checklist, the steps, and the checks to run afterwards.
 - [Readiness audit](docs/DEPLOYMENT_READINESS.md): ready for a first demo deployment by a careful operator, **not for real warehouse data**.
 
 ## Development
@@ -174,6 +184,7 @@ tests/e2e           Playwright browser tests
 |---|---|
 | How AI was used | [Case study](docs/AI_CASE_STUDY.md) · [journal](docs/AI_JOURNAL.md) · [agent rules](AGENTS.md) |
 | What was asked and what was built | [Brief](docs/PROJECT_BRIEF.md) · [requirements](docs/REQUIREMENTS.md) · [requirements audit](docs/REQUIREMENTS_AUDIT.md) · [acceptance matrix](docs/P0_ACCEPTANCE_MATRIX.md) |
+| Where it stands | [Final delivery](docs/FINAL_DELIVERY.md) · [visual quality report](docs/VISUAL_QA_REPORT.md) |
 | Reviews | [Review reports](docs/reviews/) · [release handoff](docs/RELEASE_INTEGRATION_HANDOFF.md) |
 | What comes next | [Backend quality plan](docs/BACKEND_QUALITY_PLAN.md) · [progress](docs/PROGRESS.md) · [open policy questions](docs/FINAL_HANDOFF.md) |
 
