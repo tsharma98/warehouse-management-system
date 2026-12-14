@@ -11,7 +11,7 @@ _Tooling (D-018, pins D-029): Vitest unit tests per package; Vitest + Supertest 
 | Requirement | Acceptance criterion | Test ID(s) | Status |
 |---|---|---|---|
 | FR-001–006, 008–013 (P0 core) | See REQUIREMENTS.md §1 and §4 | per REQUIREMENTS.md Tests column | Planned |
-| FR-019–024 (P0 amendments) | AT-18–AT-24 | AT-18, 19, 21, 22, 23, 24 | Planned |
+| FR-019–024 (P0 amendments) | AT-18–AT-24 | AT-18, 19, 21, 22, 23, 24 | Local implementation validation passed 2026-12-14; PLAN-INTEL and inherited capacity/spatial evidence in §8. Independent acceptance pending |
 | NFR-001–006 (P0) | Atomicity, concurrency, idempotency, authz/audit, uncertainty, reproducibility | AT-16; AT-05/06/23; AT-02/13/14; AT-15; AT-09/11; AT-20 | Planned |
 | NFR-001, NFR-003, NFR-004 (kernel level) | AT-14 (same key, different command/target/payload → 409) and AT-16 (failure midway → rollback) for any command run through the kernel; historical replay; actor revalidation | IT-K01–IT-K05 | Passed 2026-12-14 with test-only commands. Each business slice must still show AT-14/AT-16 for its own commands |
 | FR-025–027 (P1 optional) | AT-25–AT-27 | AT-25, AT-26, AT-27 | Conditional |
@@ -313,3 +313,31 @@ All AT-01–24 remain P0; retain existing test plan. Use isolated real PG, seria
 | Setup/mobile | fresh migrations, seed, manager/worker browser flow; reload pending confirmation; hosted HTTPS health/login | 20 |
 
 Invariant oracle after integration mutations: nonnegative balances; Q equation; F=sum associated balances; order-line bound; executable source claims+S<=physical (explicit frozen uncertainty separate); ledger projection equals balances; combined unknown custody conservation; occupancy+pending within configured limits except explicit violation; unique shipment/key; no duplicate effects. Read services read-only. Test dates in UTC/Asia/Kolkata, exact numeric bounds. Record commands, actual outcomes, failures/skips and commit; no tests executed as of architecture approval.
+
+### PLAN-INTEL — autonomous implementation (2026-12-14)
+
+Base `1c6b421`, branch `codex/plan-intel`. Node **24.24.0**, pnpm **10.34.10**, PostgreSQL **17.12**. Isolated container `wms-plan-intel-pg`, loopback **55491**, databases `plan_intel_test` / `plan_intel_e2e` / `plan_intel_migrations_test`, browser **33491**. Existing development databases and acceptance candidates untouched. Implementation evidence, not independent approval. Contracts and acceptance details: [PLAN_INTEL_HANDOFF](PLAN_INTEL_HANDOFF.md).
+
+| Actually executed | Actual result |
+|---|---|
+| `pnpm install --frozen-lockfile` using pinned Node/Corepack | Pass; lockfile/dependencies unchanged. Initial sandbox DNS failure retried with network-enabled execution |
+| `pnpm db:migrate` twice with the fresh isolated migration DB | All eight migrations applied in order; immediate rerun applied none |
+| `pnpm lint`; `pnpm typecheck`; `pnpm build` | Pass; non-failing bundle-size warning remains |
+| `pnpm test` | **157 passed**: contracts59, API63, web35 |
+| `pnpm test:integration` (final candidate) | **262 passed**, 18 files, 100.81s; includes 22 new production-handler planning cases, all existing workflow regressions, clean migration/rerun and rollback/reapply/grant checks |
+| `pnpm test:e2e` (final production build; browser schema emptied first) | **19 passed**, 25.5s; 4 new planning scenarios plus all 15 operational/setup/auth scenarios |
+| `pnpm test:provisioning` | **100 checks passed** in disposable local containers; simulation only |
+| `git diff --check`; staged diff check; frozen INV-CORE application/catalog/migration/contract path comparison to `1c6b421` | Pass; no frozen-path changes |
+| Private `.env` password-value scan of all23 staged files, including URL passwords | No matches; `.env` and `.local` are not staged. Not a general secret-scanner claim |
+
+The private-schema `infra/db/verify-provisioning.sql` also passed against the freshly migrated isolated database (roles, runtime grants, schema ownership and append-only history). Earlier full runs: 260/260 passed before the cancellation-history addition; its first run then passed260/failed1 on the stale fixture, corrected before261/261 passed. Final review added the QC-pending near-expiry exposure case; the final262/262 run includes it. No hosted, hardware, representative-throughput, CI or independent-review claim.
+
+Coverage added:
+- **AT-18:** 70 units/7 days ×7×1.2=84; available50/backlog20→shortage54; real non-dispatched historical order demand, local-midnight creation dates, completed-day windows, terminal cancellations, separately selected immutable synthetic evidence; contiguous partial/zero/missing coverage. Expired storage/picked backing becomes planning backlog without mutation or duplicate custody.
+- **AT-19:** repeated SKU lines/multi-SKU order counts; one historical distinct order across SKUs, pooled multi-day worker denominator, exact workload/rates/hours/cost, actual due/overdue receiving and accepted-putaway remainder with expected inbound counted once; picked custody reduces outstanding picking; missing rates/order-size evidence produces explicit unavailable totals.
+- **AT-21:** 3×1.2345=3.7035 displayed3.70; current cost versus immutable event snapshot, known subtotals and unknown quantities; production loss replay adds no exposure; later production SKU-cost edits cannot reprice losses; exact HALF UP and values above JS safe integer range.
+- **AT-22:** explainable shortage/expiry/labor/capacity/deficit/discrepancy evidence and links, including near-expiry stock awaiting QC with zero eligible units explicitly labelled; two repeated recommendation reads leave balances, commitments, orders, tasks, operations and audit unchanged. Manager-only/warehouse-scoped handlers; settings retry/conflict/stale-version/audit/rollback, revocation behind warehouse lock and snapshot consistency across concurrent commits.
+- **AT-23/24 applicable regression:** pending unit/weight occupancy reaches85%; partial confirmation replaces claims without increasing effective load, unknown weights remain unknown. Full inherited unit/weight enforcement and spatial roundtrip tests run unchanged.
+- **Manager browser:** configures assumptions, views labelled synthetic forecast/workforce/finance and linked recommendations; preserves stale form inputs and rejects overwrite; missing history; worker denial; aborted committed settings response → reload → exact retry, one version increment.
+
+Development failures were corrected and rerun: uppercase audit actions violated the existing lowercase dotted audit contract; inbound/SKU fixtures omitted required fields; a money fixture attempted mixed-SKU storage and was separated; a test-only UNION ordering expression needed an outer SELECT; the browser retry test removed its route handler before abort completion and now waits for the network-error state; the new cancellation-history fixture needed to reload its order version after starting work. One temporary local formatting script was linted by ESLint's project service and was removed. Actual regressions and final results are distinguished above; nothing waived.

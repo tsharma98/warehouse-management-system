@@ -16,7 +16,8 @@ _Last updated: 2026-12-14 · Target Dec 15 · Deadline Dec 16_
 | INBOUND | Pinned `b19e525` (PR #5), locally merged into Milestone B; independent review pending. [Slice handoff](INBOUND_CONTRACTS.md) |
 | RESERVE-ADJUST | Pinned `4cd8c85` (PR #4), locally merged after INBOUND; independent review pending. [Slice handoff](RESERVE_ADJUST_CONTRACTS.md) |
 | Milestone B integration | `codex/milestone-b-integration`: merge commits `1595de3`, `318ccb6`; 145 unit, 210 PostgreSQL integration, 13 browser tests pass. Seven production-handler cross-slice scenarios pass. Owner authorized local final commit and continuation on 2026-12-14; committed tree is the Milestone B acceptance candidate. No push or GitHub merge. [Evidence/handoff](MILESTONE_B_INTEGRATION.md) |
-| Application | This continuation branch includes receiving through dispatch plus verified cancellation/recovery; frozen INV-CORE unchanged. Independent acceptance pending |
+| Application | This continuation branch includes receiving through dispatch, verified cancellation/recovery and PLAN-INTEL. Frozen INV-CORE unchanged; independent acceptance pending |
+| PLAN-INTEL | Implemented and locally validated on `codex/plan-intel`: 157 unit, 262 PostgreSQL integration, 19 browser and 100 provisioning simulation checks. Independent acceptance pending. [Handoff](PLAN_INTEL_HANDOFF.md) |
 | OUTBOUND + RECOVERY | Implemented and locally validated on separate `codex/outbound-recovery`: 150 unit, 240 PostgreSQL integration (30 new operational scenarios), 15 browser tests and 100 provisioning simulation checks pass. [Handoff](OUTBOUND_RECOVERY_HANDOFF.md) |
 
 ## Completed
@@ -96,7 +97,7 @@ INBOUND takeover (2026-12-14): preserved Claude's migration, API, contracts, man
 ## Next actions
 1. Independent review of preserved Milestone B `8317e23` and the separate OUTBOUND + RECOVERY implementation candidate. These are implementation/validation activities, not independent approvals.
 2. Preserve this committed Milestone B tree for independent validation. Owner authorized separate OUTBOUND + RECOVERY work from this candidate; push and GitHub merge remain prohibited.
-3. OUTBOUND + RECOVERY is implemented and locally validated in the separate worktree. Owner acceptance and D-036 disposition remain open; PLAN-INTEL remains outside scope.
+3. OUTBOUND + RECOVERY and PLAN-INTEL are implemented on separate continuation branches. PLAN-INTEL is locally validated and handed off below. Independent review, owner acceptance and D-036 disposition remain open.
 4. Hosted smoke remains blocked on secure hosting access: actual managed provisioning, TLS/pooler, HTTPS/login, API-role isolation and proxy configuration. D-032 remains provisional.
 
 ## Risks / blockers
@@ -108,7 +109,7 @@ INBOUND takeover (2026-12-14): preserved Claude's migration, API, contracts, man
   - A deferred check that fails at COMMIT (custody, operation FK) returns a generic 500, not a business error. Only a programming error in a workflow handler can reach it, and nothing is recorded.
   - Inventory primitives are proven through test-only commands; each workflow slice proves AT-14/16 for its own endpoints.
   - There are no membership or role-change commands yet.
-  - Worker reads and execution are supplied by INBOUND; outbound execution remains subsequent work.
+  - Worker reads/execution are supplied by INBOUND and OUTBOUND + RECOVERY; independent acceptance remains pending.
 
 ### Deferred from FOUNDATION-002 (reported limitations; owner did not expand the task)
 | Limitation | Deferred to |
@@ -122,7 +123,7 @@ INBOUND takeover (2026-12-14): preserved Claude's migration, API, contracts, man
 - **Managed provisioning is simulated only**:
   - Supabase's actual roles, default privileges and pooler are not modelled. Nor is whether its administrator can grant on the project database, or whether it logs DDL statements that contain passwords.
 - **Login lock wait**: login sets no lock timeout, so it waits while a user row is locked. The kernel's lock-timeout → 503 mapping applies only to commands; auth is unchanged (D-031, no auth hardening in FOUNDATION-002).
-- High schedule risk: remaining P0 workflow slices still require integration and validation. Unknown-age adjustment policy is resolved by accepted D-035 and implemented in RESERVE-ADJUST. Abnormal incomplete actual departure still needs owner resolution before affected implementation. Safety/scanner hardware not validated. Preserve P0; no fabricated tests or compliance.
+- High schedule risk: implemented P0 slices still require independent acceptance and hosted validation. Unknown-age adjustment policy is resolved by accepted D-035 and implemented in RESERVE-ADJUST. Abnormal incomplete actual departure still needs owner resolution before affected implementation. Safety/scanner hardware not validated. Preserve P0; no fabricated tests or compliance.
 - Toolchain: Node 26 is now also LTS; Node 24 kept per architecture. pnpm 11/12, TypeScript 7 and other newer majors deliberately not adopted (D-029).
 
 ## Milestone B — RESERVE-ADJUST (Codex)
@@ -140,3 +141,10 @@ Owner authorized local commits and a separate implementation worktree on 2026-12
 Implemented release/discrete pick claims; scan-validated partial picks and verified short resolution/replacement; immutable package sequences; capacity-claimed staging and unique complete dispatch; cancellation stop/assignee acknowledgement, verified manager reconciliation, physical recovery and repack; manager and worker forms using persistent exact-request retry. Migration IDs `1797552000000` (OUTBOUND), `1797638400000` (RECOVERY). Production inventory primitives remain unchanged. Final validation passes: **150 unit, 240 integration, 15 browser tests, 100 provisioning simulation checks**, frozen install, clean migration/rerun, lint/typecheck/build and private-schema verifier. New operational coverage includes expiry recovery/replacement/repack through dispatch, loss during started recovery, complete and unresolved actual departures, and both cancellation race orderings. See [TEST_PLAN §8](TEST_PLAN.md#8-validation-results-actual-runs-only). The local commit containing this handoff is the OUTBOUND + RECOVERY implementation candidate; independent review and owner acceptance remain pending.
 
 Open owner policy: incomplete/identity-uncertain actual departure has no approved terminal treatment. It is recorded as `ACTUAL_DEPARTURE_UNRESOLVED`, holds the order and blocks dependent recovery; no partial shipment or fictitious reversal. Normal lifecycle and verified complete departure continue under approved architecture.
+
+
+## PLAN-INTEL — autonomous implementation
+
+Owner-authorized continuation on the existing isolated `codex/plan-intel` checkout, base `1c6b421`; no push/main merge or preserved-candidate modification. Approved FR-019–022/BP-21–32 implemented: covered real/synthetic demand and shortage, distinct-order multi-day workforce, exact cost/unknown-cost/loss-snapshot estimates and deterministic read-only recommendations. Manager Centre provides settings, reload-safe pending-command retry, explanations and visual comparison. Existing FR-023/024 contracts, frozen inventory and D-036 blocking behavior remain unchanged. Migration `1797724800000`; no dependency or policy change. [Handoff](PLAN_INTEL_HANDOFF.md).
+
+Final validation passed **157 unit, 262 PostgreSQL integration (22 new planning cases), 19 browser and 100 provisioning simulation checks**; frozen install, clean eight-migration apply/no-op rerun, lint/typecheck/build and private-schema/frozen-path checks passed. The owner-authorized local commit containing this handoff is the PLAN-INTEL implementation candidate; independent review is pending. Hosted validation remains blocked as above.
