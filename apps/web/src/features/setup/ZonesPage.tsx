@@ -1,12 +1,13 @@
 import { createZoneSchema, updateZoneSchema, zoneSchema, type Zone } from '@wms/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import { clearSettled, CommandDialog } from '@/components/command-dialog';
 import { Field } from '@/components/field';
+import { Icon } from '@/components/icons';
 import { ErrorMessage, isStale, Loading, PageHeader } from '@/components/page';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { EmptyRow, NumTD, Table, TBody, TD, TH, THead, TR } from '@/components/ui/table';
+import { EmptyRow, QtyTD, Table, TBody, TD, TH, THead, TR } from '@/components/ui/table';
 import { useCommand } from '@/lib/command';
 import { fieldErrors } from '@/lib/form-values';
 import { useZones, warehouseKey, warehousePath } from './data';
@@ -14,11 +15,29 @@ import { useZones, warehouseKey, warehousePath } from './data';
 export function ZonesPage({ warehouseId }: { warehouseId: string }) {
   const zones = useZones(warehouseId);
   const [editing, setEditing] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  // Outside the dialog, so reopening it after a lost answer reuses the same request key.
+  const create = useCommand(zoneSchema, warehouseKey(warehouseId));
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="Zones" description="Areas of the warehouse that group locations. Zone codes cannot change after creation." />
-      <CreateZoneForm warehouseId={warehouseId} />
+    <div className="space-y-4">
+      <PageHeader
+        title="Zones"
+        description="Areas of the warehouse that group locations."
+        actions={
+          <Button
+            type="button"
+            onClick={() => {
+              clearSettled(create);
+              setCreating(true);
+            }}
+          >
+            <Icon name="plus" />
+            New zone
+          </Button>
+        }
+      />
+      {creating ? <CreateZoneDialog warehouseId={warehouseId} command={create} onClose={() => setCreating(false)} /> : null}
       {zones.isPending ? <Loading /> : null}
       {zones.isError ? <ErrorMessage error={zones.error} onRetry={() => void zones.refetch()} /> : null}
       {zones.data ? (
@@ -28,7 +47,9 @@ export function ZonesPage({ warehouseId }: { warehouseId: string }) {
               <TH>Code</TH>
               <TH>Name</TH>
               <TH className="text-right">Locations</TH>
-              <TH className="w-48" />
+              <TH className="w-48">
+                <span className="sr-only">Actions</span>
+              </TH>
             </TR>
           </THead>
           <TBody>
@@ -38,9 +59,9 @@ export function ZonesPage({ warehouseId }: { warehouseId: string }) {
                 <RenameZoneRow key={zone.id} warehouseId={warehouseId} zone={zone} onDone={() => setEditing(null)} />
               ) : (
                 <TR key={zone.id}>
-                  <TD className="font-mono">{zone.code}</TD>
+                  <TD className="font-mono font-medium">{zone.code}</TD>
                   <TD>{zone.name}</TD>
-                  <NumTD>{zone.locationCount}</NumTD>
+                  <QtyTD value={zone.locationCount} />
                   <TD className="text-right">
                     <Button type="button" size="sm" variant="outline" onClick={() => setEditing(zone.id)} aria-label={`Rename zone ${zone.code}`}>
                       Rename
@@ -56,52 +77,30 @@ export function ZonesPage({ warehouseId }: { warehouseId: string }) {
   );
 }
 
-function CreateZoneForm({ warehouseId }: { warehouseId: string }) {
+function CreateZoneDialog({ warehouseId, command, onClose }: { warehouseId: string; command: ReturnType<typeof useCommand<Zone>>; onClose: () => void }) {
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const create = useCommand(zoneSchema, warehouseKey(warehouseId));
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    const parsed = createZoneSchema.safeParse({ code, name });
-    if (!parsed.success) return setErrors(fieldErrors(parsed.error.issues));
-    setErrors({});
-    create.mutate(
-      { method: 'POST', path: `${warehousePath(warehouseId)}/zones`, body: parsed.data },
-      {
-        onSuccess: () => {
-          setCode('');
-          setName('');
-        },
-      },
-    );
-  }
-
   return (
-    <Card className="max-w-3xl">
-      <CardHeader>
-        <CardTitle>New zone</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={submit} className="grid gap-4 sm:grid-cols-[10rem_1fr_auto] sm:items-end" noValidate>
-          <Field id="zone-code" label="Code" error={errors.code}>
-            <Input id="zone-code" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" className="font-mono uppercase" />
-          </Field>
-          <Field id="zone-name" label="Name" error={errors.name}>
-            <Input id="zone-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
-          </Field>
-          <Button type="submit" disabled={create.isPending}>
-            {create.isPending ? 'Creating…' : 'Create zone'}
-          </Button>
-        </form>
-        {create.isError ? (
-          <div className="mt-3">
-            <ErrorMessage error={create.error} />
-          </div>
-        ) : null}
-      </CardContent>
-    </Card>
+    <CommandDialog
+      title="New zone"
+      submitLabel={command.isPending ? 'Creating…' : 'Create zone'}
+      command={command}
+      onClose={onClose}
+      onSubmit={() => {
+        const parsed = createZoneSchema.safeParse({ code, name });
+        if (!parsed.success) return setErrors(fieldErrors(parsed.error.issues));
+        setErrors({});
+        command.mutate({ method: 'POST', path: `${warehousePath(warehouseId)}/zones`, body: parsed.data }, { onSuccess: onClose });
+      }}
+    >
+      <Field id="zone-code" label="Code" hint="Short and unique, e.g. COLD. Cannot be changed later." error={errors.code}>
+        <Input id="zone-code" value={code} onChange={(event) => setCode(event.target.value)} autoComplete="off" className="font-mono uppercase" />
+      </Field>
+      <Field id="zone-name" label="Name" error={errors.name}>
+        <Input id="zone-name" value={name} onChange={(event) => setName(event.target.value)} autoComplete="off" />
+      </Field>
+    </CommandDialog>
   );
 }
 
@@ -122,7 +121,7 @@ function RenameZoneRow({ warehouseId, zone, onDone }: { warehouseId: string; zon
 
   return (
     <TR>
-      <TD className="font-mono">{zone.code}</TD>
+      <TD className="font-mono font-medium">{zone.code}</TD>
       <TD colSpan={3}>
         <form onSubmit={submit} className="flex flex-wrap items-start gap-2" noValidate>
           <div className="min-w-56 flex-1 space-y-1">

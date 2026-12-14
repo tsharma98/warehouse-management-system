@@ -1,13 +1,15 @@
-import { Link } from 'react-router';
 import { assignTaskSchema, reasonSchema, taskSchema, type Task } from '@wms/contracts';
-import { useState, type FormEvent } from 'react';
-import { ErrorMessage } from '@/components/page';
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { clearSettled, CommandDialog } from '@/components/command-dialog';
+import { Field } from '@/components/field';
+import { ErrorMessage, Person, textLink } from '@/components/page';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
 import { useCommand } from '@/lib/command';
 import { warehouseKey, warehousePath } from '../setup/data';
-import { useAssignees } from './data';
+import { AssigneeSelect } from './AssigneeSelect';
+import { TASK_TYPE_LABELS } from './data';
 
 /**
  * Manager controls of one task: assign or reassign before start, cancel unstarted work (releasing
@@ -16,85 +18,87 @@ import { useAssignees } from './data';
  */
 export function TaskActions({ warehouseId, task }: { warehouseId: string; task: Task }) {
   const [mode, setMode] = useState<'cancel' | 'close-short' | null>(null);
-  if (task.status === 'OPEN') {
-    return (
-      <div className="flex flex-wrap items-center gap-2">
-        <AssignControl warehouseId={warehouseId} task={task} />
-        {task.type !== 'RECEIPT' && task.type !== 'PICK' ? (
-          mode === 'cancel' ? (
-            <ReasonForm warehouseId={warehouseId} task={task} action="cancel" label="Cancel task" onDone={() => setMode(null)} />
-          ) : (
-            <Button type="button" size="sm" variant="ghost" onClick={() => setMode('cancel')}>
-              Cancel…
-            </Button>
-          )
-        ) : null}
-      </div>
-    );
-  }
-  if (task.status === 'EXCEPTION' && task.outbound) return <Link className="underline" to={`/manager/orders?order=${task.outbound.orderId}`}>Verify outbound remainder and recovery</Link>;
-  if (task.status === 'EXCEPTION') {
-    return mode === 'close-short' ? (
-      <ReasonForm warehouseId={warehouseId} task={task} action="close-short" label={`Close ${task.remaining} short`} onDone={() => setMode(null)} />
-    ) : (
-      <Button type="button" size="sm" variant="outline" onClick={() => setMode('close-short')}>
-        Close short…
-      </Button>
-    );
-  }
-  return null;
-}
-
-function AssignControl({ warehouseId, task }: { warehouseId: string; task: Task }) {
-  const assignees = useAssignees(warehouseId);
   const assign = useCommand(taskSchema, warehouseKey(warehouseId));
+  // Outside the dialog, so reopening it after a lost answer reuses the same request key.
+  const end = useCommand(taskSchema, warehouseKey(warehouseId));
+  const open = (next: 'cancel' | 'close-short') => {
+    clearSettled(end);
+    setMode(next);
+  };
+  const subject = `${TASK_TYPE_LABELS[task.type]}${task.sku ? ` ${task.sku.code}` : ''}`;
+  const canCancel = task.status === 'OPEN' && task.type !== 'RECEIPT' && task.type !== 'PICK';
+  const canCloseShort = task.status === 'EXCEPTION' && !task.outbound;
+
   return (
-    <div className="flex items-center gap-2">
-      <Select
-        aria-label={`Assignee of ${task.type} task ${task.sku?.code ?? ''}`}
-        className="h-9 w-44"
-        value={task.assignee?.userId ?? ''}
-        disabled={assign.isPending}
-        onChange={(e) => {
-          const body = assignTaskSchema.parse({ assigneeUserId: e.target.value || null });
-          assign.mutate({ method: 'POST', path: `${warehousePath(warehouseId)}/tasks/${task.id}/assign`, body });
-        }}
-      >
-        <option value="">Unassigned</option>
-        {assignees.data?.items.map((person) => (
-          <option key={person.userId} value={person.userId}>
-            {person.displayName}
-            {person.role === 'MANAGER' ? ' (manager)' : ''}
-          </option>
-        ))}
-      </Select>
+    <div className="flex flex-wrap items-center gap-2">
+      {task.status === 'OPEN' ? (
+        <AssigneeSelect
+          aria-label={`Assignee of ${task.type} task ${task.sku?.code ?? ''}`}
+          className="h-9 w-44 sm:h-8"
+          warehouseId={warehouseId}
+          value={task.assignee?.userId ?? ''}
+          disabled={assign.isPending}
+          onValueChange={(userId) => assign.mutate({ method: 'POST', path: `${warehousePath(warehouseId)}/tasks/${task.id}/assign`, body: assignTaskSchema.parse({ assigneeUserId: userId || null }) })}
+        />
+      ) : (
+        <Person name={task.assignee?.displayName} />
+      )}
+      {canCancel ? (
+        <Button type="button" size="sm" variant="ghost" onClick={() => open('cancel')}>
+          Cancel…
+        </Button>
+      ) : null}
+      {canCloseShort ? (
+        <Button type="button" size="sm" variant="outline" onClick={() => open('close-short')}>
+          Close short…
+        </Button>
+      ) : null}
+      {task.status === 'EXCEPTION' && task.outbound ? (
+        <Link className={textLink} to={`/manager/orders/${task.outbound.orderId}`}>
+          Verify on the order
+        </Link>
+      ) : null}
       {assign.isError ? <ErrorMessage error={assign.error} /> : null}
+      {mode ? (
+        <EndTaskDialog
+          title={mode === 'cancel' ? `Cancel this task: ${subject}?` : `Close the remainder of ${subject} short?`}
+          description={
+            mode === 'cancel'
+              ? `${task.planned === 1 ? '1 planned unit is' : `${task.planned} planned units are`} released. No stock moves.`
+              : `${task.confirmed} of ${task.planned} units stay recorded. The remaining ${task.remaining} will not be done and their claim is released.`
+          }
+          submitLabel={mode === 'cancel' ? 'Cancel task' : `Close ${task.remaining} short`}
+          command={end}
+          onSubmit={(reason) => end.mutate({ method: 'POST', path: `${warehousePath(warehouseId)}/tasks/${task.id}/${mode}`, body: { reason } }, { onSuccess: () => setMode(null) })}
+          onClose={() => setMode(null)}
+        />
+      ) : null}
     </div>
   );
 }
 
-function ReasonForm({ warehouseId, task, action, label, onDone }: { warehouseId: string; task: Task; action: 'cancel' | 'close-short'; label: string; onDone: () => void }) {
+function EndTaskDialog({ title, description, submitLabel, command, onSubmit, onClose }: { title: string; description: string; submitLabel: string; command: ReturnType<typeof useCommand<Task>>; onSubmit: (reason: string) => void; onClose: () => void }) {
   const [reason, setReason] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const command = useCommand(taskSchema, warehouseKey(warehouseId));
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    const parsed = reasonSchema.safeParse(reason);
-    if (!parsed.success) return setError('Enter a reason.');
-    setError(null);
-    command.mutate({ method: 'POST', path: `${warehousePath(warehouseId)}/tasks/${task.id}/${action}`, body: { reason: parsed.data } }, { onSuccess: onDone });
-  }
+  const [error, setError] = useState<string>();
   return (
-    <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
-      <Input aria-label="Reason" placeholder="Reason" className="h-9 w-56" value={reason} onChange={(e) => setReason(e.target.value)} />
-      <Button type="submit" size="sm" disabled={command.isPending}>
-        {label}
-      </Button>
-      <Button type="button" size="sm" variant="ghost" onClick={onDone}>
-        Back
-      </Button>
-      {error ? <span className="text-xs text-destructive">{error}</span> : null}
-      {command.isError ? <ErrorMessage error={command.error} /> : null}
-    </form>
+    <CommandDialog
+      placement="center"
+      danger
+      title={title}
+      description={description}
+      submitLabel={submitLabel}
+      command={command}
+      onClose={onClose}
+      onSubmit={() => {
+        const parsed = reasonSchema.safeParse(reason);
+        if (!parsed.success) return setError('Enter a reason.');
+        setError(undefined);
+        onSubmit(parsed.data);
+      }}
+    >
+      <Field id="end-task-reason" label="Reason" error={error}>
+        <Input id="end-task-reason" value={reason} onChange={(event) => setReason(event.target.value)} />
+      </Field>
+    </CommandDialog>
   );
 }

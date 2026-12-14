@@ -230,6 +230,7 @@ test('inbound: expectation → scanned receipt with a lost response recovered af
   await expect(worker.getByText('Waiting for a manager')).toBeVisible();
   await page.reload();
   await expect(page.getByRole('table', { name: 'Expectation tasks' }).getByRole('row').filter({ hasText: 'Waiting for manager' })).toContainText('Truck had 90');
+  await page.getByRole('button', { name: 'Close expectation…' }).click();
   const close = page.getByRole('form', { name: 'Close expectation' });
   await close.getByLabel('Reason (required)').fill('Supplier short-shipped 10 units');
   await close.getByRole('button', { name: 'Close expectation' }).click();

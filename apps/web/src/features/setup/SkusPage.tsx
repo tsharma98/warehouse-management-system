@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { Badge, ErrorMessage, Loading, PageHeader, Pager } from '@/components/page';
+import { Icon } from '@/components/icons';
+import { Badge, CodeLink, ErrorMessage, Loading, PageHeader, Pager, Toolbar } from '@/components/page';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -22,19 +23,23 @@ export function SkusPage({ warehouseId }: { warehouseId: string }) {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
         title="SKUs"
-        description="Stock-keeping units with tracking rules, required storage capabilities, unit weight, unit cost and scan identifiers."
+        description="What the warehouse handles: tracking rules, storage requirements, weight, cost and scan codes."
         actions={
           <Button asChild>
-            <Link to="/manager/setup/skus/new">New SKU</Link>
+            <Link to="/manager/setup/skus/new">
+              <Icon name="plus" />
+              New SKU
+            </Link>
           </Button>
         }
       />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" role="search" aria-label="Filter SKUs">
+      <Toolbar label="Filter SKUs">
         <Input
           aria-label="Search SKUs"
+          className="sm:w-72"
           placeholder="Search code, name or barcode"
           value={q}
           onChange={(e) => {
@@ -44,6 +49,7 @@ export function SkusPage({ warehouseId }: { warehouseId: string }) {
         />
         <Select
           aria-label="Status"
+          className="sm:w-48"
           value={status}
           onChange={(e) => {
             setStatus(e.target.value as 'active' | 'inactive' | '');
@@ -54,7 +60,7 @@ export function SkusPage({ warehouseId }: { warehouseId: string }) {
           <option value="inactive">Inactive</option>
           <option value="">Active and inactive</option>
         </Select>
-      </div>
+      </Toolbar>
       {skus.isPending ? <Loading /> : null}
       {skus.isError ? <ErrorMessage error={skus.error} onRetry={() => void skus.refetch()} /> : null}
       {skus.data ? (
@@ -77,9 +83,7 @@ export function SkusPage({ warehouseId }: { warehouseId: string }) {
               {skus.data.items.map((sku) => (
                 <TR key={sku.id}>
                   <TD>
-                    <Link className="font-mono font-medium text-primary underline-offset-4 hover:underline" to={`/manager/setup/skus/${sku.id}`}>
-                      {sku.code}
-                    </Link>
+                    <CodeLink to={`/manager/setup/skus/${sku.id}`}>{sku.code}</CodeLink>
                   </TD>
                   <TD>{sku.name}</TD>
                   <TD className="space-x-1 whitespace-nowrap">
@@ -89,9 +93,9 @@ export function SkusPage({ warehouseId }: { warehouseId: string }) {
                   </TD>
                   <TD className="font-mono text-xs">{sku.requiredCapabilities.join(', ') || '—'}</TD>
                   <NumTD>{sku.unitWeightG === null ? <Badge tone="warn">Unknown</Badge> : formatKg(sku.unitWeightG)}</NumTD>
-                  <NumTD>{sku.unitCost ?? '—'}</NumTD>
+                  <NumTD>{sku.unitCost ?? <Badge tone="warn">Unknown</Badge>}</NumTD>
                   <TD className="font-mono text-xs">{sku.identifiers.join(', ') || '—'}</TD>
-                  <TD>{sku.active ? <Badge tone="good">Active</Badge> : <Badge>Inactive</Badge>}</TD>
+                  <TD>{sku.active ? <Badge dot tone="good">Active</Badge> : <Badge>Inactive</Badge>}</TD>
                 </TR>
               ))}
             </TBody>

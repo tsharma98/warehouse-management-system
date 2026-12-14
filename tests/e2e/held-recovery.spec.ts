@@ -58,7 +58,7 @@ async function fixture(page: Page) {
     await page.getByLabel('Execution assignee').selectOption(worker.userId);
     await page.getByLabel('Packing location').selectOption(pack.id);
     await page.getByRole('button', { name: 'Release order', exact: true }).click();
-    await expect(page.getByRole('region', { name: 'Outbound operations' })).toContainText('RELEASED');
+    await expect(page.getByTestId('order-status')).toHaveText('Released');
     return { base, orderId: o.id, workerId: worker.userId, sku, store, pack, stage };
 }
 async function tasks(page: Page, f: Awaited<ReturnType<typeof fixture>>, type: string) { const d = outboundDetailSchema.parse(await (await page.request.get(`${f.base}/orders/${f.orderId}/outbound`)).json()); return d.tasks.filter(t => t.type === type && ['OPEN', 'IN_PROGRESS', 'EXCEPTION'].includes(t.status)); }

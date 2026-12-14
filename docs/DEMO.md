@@ -40,8 +40,8 @@ It performs the approved demonstration scenario through the API and checks every
 | 3 | Worker | For each batch, accept 40 and hold 5. | Held stock is visible but not available. |
 | 4 | Manager | Create a putaway of M1 to `DRY-B1`, then to `COLD-A1`. Send M2 to `COLD-A2`. | The ambient location is refused; the cold ones are accepted. |
 | 5 | Worker | Complete both putaways. | **Inventory**: 90 on hand, 80 available, 10 held. |
-| 6 | Manager | **Orders**: create an order for 30 `MILK-1L`, then **Allocate**. | All 30 come from M1, which expires first. |
-| 7 | Manager | Open the order, choose the packing location and the worker, and release it. | A pick task is created. |
+| 6 | Manager | **Orders** → **New order**: 30 `MILK-1L`, save, then **Allocate**. | All 30 come from M1, which expires first. |
+| 7 | Manager | On the order page, choose the worker and the packing location, and release it. | A pick task is created. |
 | 8 | Worker, then manager | Pick, pack, stage and dispatch. The manager creates each next task from the order. | On hand stays 90 until dispatch, then becomes 60 (50 available, 10 held). |
 | 9 | Manager | Try **Allocate** on SO-DET-01. | It asks for 50 and only 28 are available, so nothing is reserved and the order shows why. |
 | 10 | Manager | **Intelligence & planning**: choose "Synthetic demo history". | Milk forecast 84, shortage 34, staffing gap, loss value 291.50 and linked advice. |

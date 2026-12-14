@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation } from 'react-router';
+import { Brand } from '@/components/brand';
 import { FullPageStatus } from '@/components/FullPageStatus';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -31,11 +32,11 @@ export function LoginPage() {
   };
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-muted p-4">
-      <Card className="w-full max-w-sm">
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-sidebar p-4">
+      <Brand inverse subtitle="Warehouse management" />
+      <Card className="w-full max-w-sm shadow-xl">
         <CardHeader>
-          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Warehouse Management</p>
-          <CardTitle className="text-2xl">Sign in</CardTitle>
+          <CardTitle className="text-xl">Sign in</CardTitle>
           <CardDescription>Managers and workers use the same sign-in.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -66,11 +67,11 @@ export function LoginPage() {
               />
             </div>
             {login.error ? (
-              <p role="alert" className="text-sm font-medium text-destructive">
+              <p role="alert" className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-950">
                 {login.error.message}
               </p>
             ) : null}
-            <Button type="submit" size="lg" className="w-full" disabled={login.isPending || !username || !password}>
+            <Button type="submit" className="h-11 w-full sm:h-10" disabled={login.isPending || !username || !password}>
               {login.isPending ? 'Signing in…' : 'Sign in'}
             </Button>
           </form>

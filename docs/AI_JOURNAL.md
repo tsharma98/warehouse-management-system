@@ -340,3 +340,16 @@ ChatGPT proposed architecture, owner revised Fastify/Drizzle to familiar Express
 - Promoted useful reviewer probes to durable cancellation/held-recovery regressions; replaced the defect-expecting pagination probe with working boundary/authorization/snapshot tests. Added dedicated disposable demo-isolation fixtures and local/CI provisioning configuration. No new dependency, migration, frozen inventory or policy change.
 - Actual validation: 178 unit, 334 full PostgreSQL integration and final 23 browser cases pass; delayed browser case 3/3; lint/typecheck/build, local guarded demo/walkthrough/keep and production image rehearsal pass. Recorded initial unused-import lint failure, reruns and intentional pnpm-wrapper shutdown output in TEST_PLAN. Original review failures preserved; no self-approval or hosted/CI result claimed. Removed only owned test resources; no push/merge/deploy.
 - [Checkpoint, exact contract and independent review requirements](FINAL_REVIEW_REMEDIATION_HANDOFF.md). Broader engineering refactoring and FA-09 remain deferred; D-036 remains open and fail-closed.
+
+### J-030 — Product experience redesign (2026-12-14)
+- Numbering: written as J-028 on `claude/product-ux`; renumbered during release integration because J-028 and J-029 were already used on `codex/final-review`.
+- Tool / model: Claude Code (Claude Opus 5.5), authorized by the owner to make routine frontend decisions and local commits without intermediate approval.
+- Goal: Make the working application a coherent, professional product without weakening any safety check.
+- Approach: Captured every screen on demo data first, then rebuilt shared components, the manager screens and the worker flow. Compared the API paths used before and after to check that no command was lost.
+- Result: [Handoff](PRODUCT_UX_HANDOFF.md) with before/after screenshots. Only `apps/web`, browser tests and docs changed.
+- What was learned / corrected:
+  - Screenshots found defects that type checks and tests did not: text squeezed to one letter per line, bars that could not be compared, and audit rows with identical old and new values.
+  - A scripted keyboard and phone check found that closing a drawer lost the keyboard focus, and that Orders scrolled sideways on a phone. Both are fixed and covered by browser tests.
+  - One browser test failed intermittently. The trace showed a correct 409: the test cancelled an order before its refresh had finished. The old test had the same gap. "Refresh order" now shows when it is busy, and the test waits for it.
+- Validation: [TEST_PLAN.md](TEST_PLAN.md) §8, including a failing integration test that was diagnosed but not changed.
+- Reflection: The same agent designed, implemented and judged the screens. User feedback and an independent review are still needed.

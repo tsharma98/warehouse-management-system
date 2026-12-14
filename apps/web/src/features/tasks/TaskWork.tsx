@@ -10,17 +10,21 @@ import {
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { Field } from '@/components/field';
-import { Badge, ErrorMessage, Loading } from '@/components/page';
+import { Icon } from '@/components/icons';
+import { Meter } from '@/components/meter';
+import { Badge, Code, ErrorMessage, Facts, Loading, Notice } from '@/components/page';
+import { PendingBanner } from '@/components/pending-banner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { advanceOnEnter, QuantityField, ScanField } from '@/components/scan-field';
 import { fieldErrors, wholeNumber } from '@/lib/form-values';
+import { CONDITION_LABELS } from '@/lib/labels';
 import { usePendingCommand } from '@/lib/pending-command';
 import { PackageWork } from '../outbound/PackageWork';
 import { UnexpectedGoodsForm } from '../inbound/UnexpectedGoodsForm';
 import { warehouseKey, warehousePath } from '../setup/data';
-import { CONDITION_LABELS, TASK_STATUS_LABELS, TASK_TYPE_LABELS, taskRoute, taskStatusTone, useTask } from './data';
+import { TASK_STATUS_LABELS, TASK_TYPE_ICONS, TASK_TYPE_LABELS, taskStatusTone, useTask } from './data';
 
 /**
  * Scanner-style execution of one assigned task (FR-012): start, confirm actual quantities with the
@@ -42,10 +46,13 @@ export function TaskWork({ warehouseId, userId, taskId, backTo }: { warehouseId:
 
   return (
     <div className="space-y-4">
-      <Link to={backTo} className="text-sm text-muted-foreground underline-offset-4 hover:underline">
-        ← Back to my tasks
+      <Link to={backTo} className="-ml-1 inline-flex min-h-11 items-center gap-1 rounded-sm pr-2 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <Icon name="arrowLeft" />
+        Back to my tasks
       </Link>
-      {command.pending ? <RecoveryBanner command={command} /> : null}
+      {command.pending ? (
+        <PendingBanner size="lg" label={command.pending.label} state={command.state} busy={command.busy} error={command.error} onRetry={() => void command.retry()} onCheck={() => void command.check()} onDiscard={command.discard} />
+      ) : null}
       {!command.pending && command.error ? <ErrorMessage error={command.error} /> : null}
       {command.settled ? <Recorded settled={command.settled} /> : null}
       {task.isPending ? <Loading /> : null}
@@ -67,106 +74,95 @@ export function TaskWorkRoute(props: { warehouseId: string; userId: string; back
   return <TaskWork key={taskId} {...props} taskId={taskId} />;
 }
 
+/** The worker must see at a glance whether stock moved in the system (APPLIED) or not (HELD). */
 function Recorded({ settled }: { settled: { label: string; outcome: OperationOutcome; result: unknown } }) {
   if (settled.outcome === 'HELD') {
     return (
-      <div role="alert" className="space-y-1 rounded-md border border-amber-400 bg-amber-50 px-3 py-2 text-sm text-amber-950">
-        <p className="font-medium">Not recorded: {settled.label}.</p>
-        <p>The order is on hold, so the system did not move any stock. Stop here. If you already moved goods, report a problem and say where they are.</p>
+      <div role="alert" className="flex gap-3 rounded-lg border-2 border-amber-500 bg-amber-50 p-4 text-amber-950">
+        <Icon name="stop" className="mt-0.5 size-6 text-amber-700" />
+        <div className="space-y-1 text-sm">
+          <p className="text-base font-semibold">Not recorded: {settled.label}.</p>
+          <p>The order is on hold, so the system did not move any stock. Stop here. If you already moved goods, report a problem and say where they are.</p>
+        </div>
       </div>
     );
   }
   const confirmed = confirmTaskResultSchema.safeParse(settled.result);
   const completed = confirmed.success && confirmed.data.task.status === 'COMPLETED';
   return (
-    <p role="status" className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-      {settled.label}: recorded.{completed ? ' Task completed.' : ''}
-    </p>
+    <div role="status" className="flex gap-3 rounded-lg border-2 border-emerald-600 bg-emerald-50 p-4 text-emerald-950">
+      <Icon name="checkCircle" className="size-6 text-emerald-700" />
+      <p className="text-base font-semibold">
+        {settled.label}: recorded.{completed ? ' Task completed.' : ''}
+      </p>
+    </div>
   );
 }
 
 type PendingCommand = ReturnType<typeof usePendingCommand<unknown>>;
 
-function RecoveryBanner({ command }: { command: PendingCommand }) {
-  const { pending, state } = command;
-  if (!pending) return null;
-  return (
-    <div role="alert" className="space-y-3 rounded-lg border border-amber-400 bg-amber-50 p-4 text-sm text-amber-950">
-      <p className="font-medium">{state === 'sending' ? `Sending: ${pending.label}…` : `Not confirmed yet: ${pending.label}`}</p>
-      {state === 'unknown' ? (
-        <p>No answer was received, so it may or may not have been recorded. Retry sends exactly the same request: it is recorded at most once.</p>
-      ) : null}
-      {state === 'not-found' ? (
-        <p>The server has no record of it yet. Retry it, or discard it only if you did not do this physically.</p>
-      ) : null}
-      {command.error && state !== 'sending' ? <p className="text-amber-900">{command.error instanceof Error ? command.error.message : 'Request failed.'}</p> : null}
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" size="lg" disabled={command.busy} onClick={() => void command.retry()}>
-          Retry same request
-        </Button>
-        <Button type="button" size="lg" variant="outline" disabled={command.busy} onClick={() => void command.check()}>
-          Check status
-        </Button>
-        {state === 'not-found' ? (
-          <Button type="button" size="lg" variant="ghost" disabled={command.busy} onClick={command.discard}>
-            Discard
-          </Button>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
+/** What to do, where, and how much is left: readable at arm's length. */
 function TaskSummary({ task }: { task: Task }) {
+  const from = task.source?.locationCode;
+  const to = task.destination?.locationCode;
   return (
-    <section aria-label="Task" className="space-y-3 rounded-lg border bg-card p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold">
-            {TASK_TYPE_LABELS[task.type]} · <span className="font-mono">{task.sku?.code ?? task.outbound?.orderCode ?? '—'}</span>
-          </h2>
-          <p className="text-sm text-muted-foreground">{task.sku?.name}</p>
+    <section aria-label="Task" className="overflow-hidden rounded-lg border bg-card shadow-xs">
+      <div className="space-y-4 p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
+              <Icon name={TASK_TYPE_ICONS[task.type]} className="size-5" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="break-words text-lg font-semibold leading-tight">
+                {TASK_TYPE_LABELS[task.type]} · <span className="font-mono">{task.sku?.code ?? task.outbound?.orderCode ?? '—'}</span>
+              </h2>
+              <p className="text-sm text-muted-foreground">{task.sku?.name}</p>
+            </div>
+          </div>
+          <Badge dot tone={taskStatusTone(task.status)}>
+            {TASK_STATUS_LABELS[task.status]}
+          </Badge>
         </div>
-        <Badge tone={taskStatusTone(task.status)}>{TASK_STATUS_LABELS[task.status]}</Badge>
+        {from || to ? (
+          <div className="flex items-stretch gap-2">
+            {from ? <Place label={to ? 'From' : 'At'} code={from} /> : null}
+            {from && to ? <Icon name="arrowRight" className="size-5 self-center text-muted-foreground" /> : null}
+            {to ? <Place label={from ? 'To' : 'At'} code={to} /> : null}
+          </div>
+        ) : null}
+        <div className="space-y-2">
+          <p className="flex items-baseline gap-2">
+            <span className="text-4xl font-semibold tabular-nums tracking-tight" data-testid="remaining">
+              {task.remaining}
+            </span>
+            <span className="text-sm text-muted-foreground">
+              remaining of {task.planned} · {task.confirmed} done{task.closedShort ? ` · ${task.closedShort} closed short` : ''}
+            </span>
+          </p>
+          <Meter className="h-2" value={task.confirmed} total={task.planned} tone={task.status === 'COMPLETED' ? 'good' : 'info'} label={`${task.confirmed} of ${task.planned} units done`} />
+        </div>
+        <Facts
+          items={[
+            task.lot?.batchCode ? ['Batch', <Code key="batch">{task.lot.batchCode}</Code>] : null,
+            task.lot?.expiryDate ? ['Expiry', task.lot.expiryDate] : null,
+            task.source ? ['Stock', CONDITION_LABELS[task.source.condition]] : null,
+            task.inbound && !task.outbound ? ['Delivery', <Code key="delivery">{task.inbound.orderCode}</Code>] : null,
+            task.outbound ? ['Order', <Code key="order">{task.outbound.orderCode}</Code>] : null,
+            task.outbound?.packageCode && task.type !== 'PICK' && task.type !== 'RECOVERY' ? ['Package', <Code key="package" className="break-all">{task.outbound.packageCode}</Code>] : null,
+          ]}
+        />
       </div>
-      <dl className="grid grid-cols-[7rem_1fr] gap-y-1.5 text-sm">
-        <dt className="text-muted-foreground">Where</dt>
-        <dd className="font-mono">{taskRoute(task)}</dd>
-        {task.lot ? (
-          <>
-            <dt className="text-muted-foreground">Batch</dt>
-            <dd className="font-mono">
-              {task.lot.batchCode ?? '—'}
-              {task.lot.expiryDate ? <span className="text-muted-foreground"> · exp {task.lot.expiryDate}</span> : null}
-            </dd>
-          </>
-        ) : null}
-        {task.source ? (
-          <>
-            <dt className="text-muted-foreground">Stock</dt>
-            <dd>{CONDITION_LABELS[task.source.condition]}</dd>
-          </>
-        ) : null}
-        {task.inbound && !task.outbound ? (
-          <>
-            <dt className="text-muted-foreground">Delivery</dt>
-            <dd className="font-mono">{task.inbound.orderCode}</dd>
-          </>
-        ) : null}
-        {task.outbound&&<><dt className="text-muted-foreground">Order</dt><dd>{task.outbound.orderCode} · {task.outbound.packageCode}</dd></>}
-        <dt className="text-muted-foreground">Quantity</dt>
-        <dd>
-          <span className="text-xl font-semibold tabular-nums" data-testid="remaining">
-            {task.remaining}
-          </span>{' '}
-          <span className="text-muted-foreground">
-            remaining of {task.planned} · {task.confirmed} done{task.closedShort ? ` · ${task.closedShort} closed short` : ''}
-          </span>
-        </dd>
-      </dl>
     </section>
   );
 }
+
+const Place = ({ label, code }: { label: string; code: string }) => (
+  <div className="min-w-0 flex-1 rounded-md bg-muted px-3 py-2">
+    <p className="text-xs text-muted-foreground">{label}</p>
+    <p className="break-all font-mono text-lg font-semibold leading-tight">{code}</p>
+  </div>
+);
 
 function Actions({ task, base, command, warehouseId }: { task: Task; base: string; command: PendingCommand; warehouseId: string }) {
   // Conflicting actions stay disabled while a command on this task is unresolved.
@@ -174,10 +170,12 @@ function Actions({ task, base, command, warehouseId }: { task: Task; base: strin
   if (task.outbound?.holdReason && task.type !== 'RECOVERY' && ['OPEN', 'IN_PROGRESS'].includes(task.status)) {
     return (
       <div className="space-y-4">
-        <Notice>{task.outbound.holdReason} A manager must reconcile this order before execution.</Notice>
+        <Notice tone="warn" role="status" title="Stop: this order is on hold">
+          <p>{task.outbound.holdReason} A manager must reconcile this order before execution.</p>
+        </Notice>
         {task.status === 'IN_PROGRESS' ? (
-          <section className="space-y-3 rounded-lg border bg-card p-4">
-            <h3 className="font-semibold">Report a problem</h3>
+          <section className="space-y-3 rounded-lg border bg-card p-4 shadow-xs">
+            <h3 className="text-base font-semibold">Report a problem</h3>
             <ReportProblemForm task={task} base={base} command={command} locked={locked} />
           </section>
         ) : null}
@@ -191,15 +189,44 @@ function Actions({ task, base, command, warehouseId }: { task: Task; base: strin
       </Button>
     );
   }
-  if (task.status === 'EXCEPTION' && task.outbound) return <div className="space-y-3"><Notice>Stopped pending manager verification. Do not continue normal work. Report any actual unrecorded movement to the manager.</Notice>{task.outbound.lifecycle==='CANCELLING'&&!task.outbound.stopAcknowledged&&<Button disabled={locked} onClick={()=>void command.run({method:'POST',path:`${base}/acknowledge-stop`,body:{noMovement:true,note:'Stopped; I confirm no unrecorded physical movement occurred.'}},'Acknowledge verified stop')}>Acknowledge stop: no unrecorded movement</Button>}</div>;
+  if (task.status === 'EXCEPTION' && task.outbound) {
+    return (
+      <div className="space-y-4">
+        <Notice tone="warn" role="status">
+          <p className="font-semibold">Stopped pending manager verification.</p>
+          <p>Do not continue normal work. Report any actual unrecorded movement to the manager.</p>
+        </Notice>
+        {task.outbound.lifecycle === 'CANCELLING' && !task.outbound.stopAcknowledged ? (
+          <section aria-label="Order cancelled" className="space-y-3 rounded-lg border-2 border-amber-500 bg-card p-4">
+            <h3 className="text-base font-semibold">This order is being cancelled</h3>
+            <p className="text-sm">Confirm only if you stopped and moved nothing beyond what you already recorded here. Otherwise, tell the manager first.</p>
+            <Button
+              size="lg"
+              className="h-auto min-h-13 w-full whitespace-normal py-3"
+              disabled={locked}
+              onClick={() => void command.run({ method: 'POST', path: `${base}/acknowledge-stop`, body: { noMovement: true, note: 'Stopped; I confirm no unrecorded physical movement occurred.' } }, 'Acknowledge verified stop')}
+            >
+              Acknowledge stop: no unrecorded movement
+            </Button>
+          </section>
+        ) : null}
+      </div>
+    );
+  }
   if (task.status === 'EXCEPTION') {
     return (
-      <Notice>
-        Waiting for a manager to review the reported problem{task.openException?.note ? `: “${task.openException.note}”` : ''}.
+      <Notice tone="warn" role="status">
+        <p>Waiting for a manager to review the reported problem{task.openException?.note ? `: “${task.openException.note}”` : ''}.</p>
       </Notice>
     );
   }
-  if (task.status !== 'IN_PROGRESS') return <Notice>This task is {TASK_STATUS_LABELS[task.status].toLowerCase()}.</Notice>;
+  if (task.status !== 'IN_PROGRESS') {
+    return (
+      <Notice tone={task.status === 'COMPLETED' ? 'good' : 'neutral'} role="status">
+        <p>This task is {TASK_STATUS_LABELS[task.status].toLowerCase()}.</p>
+      </Notice>
+    );
+  }
   return (
     <div className="space-y-4">
       <ConfirmForm key={task.version} task={task} base={base} command={command} locked={locked} />
@@ -208,25 +235,26 @@ function Actions({ task, base, command, warehouseId }: { task: Task; base: strin
       </Collapsible>
       {task.type === 'RECEIPT' && task.inbound ? (
         <Collapsible title="Report unexpected goods">
-          <UnexpectedGoodsForm warehouseId={warehouseId} orderId={task.inbound.orderId} skuBatch={task.sku?.batchTracked ?? false} taskCommand={command} />
+          <UnexpectedGoodsForm
+            warehouseId={warehouseId}
+            orderId={task.inbound.orderId}
+            skuBatch={task.sku?.batchTracked ?? false}
+            disabled={locked}
+            send={async (request, label) => (await command.run(request, label)) !== null}
+          />
         </Collapsible>
       ) : null}
     </div>
   );
 }
 
-function Notice({ children }: { children: ReactNode }) {
-  return (
-    <p role="status" className="rounded-lg border bg-card p-4 text-sm">
-      {children}
-    </p>
-  );
-}
-
 function Collapsible({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <details className="rounded-lg border bg-card">
-      <summary className="cursor-pointer select-none p-4 text-sm font-medium">{title}</summary>
+    <details className="group rounded-lg border bg-card shadow-xs">
+      <summary className="flex min-h-13 cursor-pointer select-none items-center justify-between gap-3 rounded-lg px-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        {title}
+        <Icon name="chevronDown" className="size-5 text-muted-foreground transition-transform group-open:rotate-180" />
+      </summary>
       <div className="border-t p-4">{children}</div>
     </details>
   );
@@ -234,19 +262,23 @@ function Collapsible({ title, children }: { title: string; children: ReactNode }
 
 const MOVE_VERB = { PUTAWAY: 'Put away', PICK: 'Pick', STAGE: 'Stage', RECOVERY: 'Return' } as const;
 
-export const confirmLabel = (body: ConfirmTaskRequest): string => {
+const units = (count: number) => `${count} ${count === 1 ? 'unit' : 'units'}`;
+
+const confirmLabel = (body: ConfirmTaskRequest): string => {
   switch (body.type) {
     case 'RECEIPT':
-      return `Receive ${body.quantity} units`;
+      return `Receive ${units(body.quantity)}`;
     case 'QC':
-      return `Inspect ${body.accepted + body.held + body.rejected} units (${body.accepted} accepted, ${body.held} held, ${body.rejected} rejected)`;
+      return `Inspect ${units(body.accepted + body.held + body.rejected)} (${body.accepted} accepted, ${body.held} held, ${body.rejected} rejected)`;
     case 'PICK':
     case 'STAGE':
     case 'RECOVERY':
     case 'PUTAWAY':
-      return `${MOVE_VERB[body.type]} ${body.quantity} units to ${body.destinationLocationScan.trim().toUpperCase()}`;
-    case 'PACK': return 'Verify and pack complete contents';
-    case 'DISPATCH': return 'Confirm actual handover';
+      return `${MOVE_VERB[body.type]} ${units(body.quantity)} to ${body.destinationLocationScan.trim().toUpperCase()}`;
+    case 'PACK':
+      return 'Verify and pack complete contents';
+    case 'DISPATCH':
+      return 'Confirm actual handover';
   }
 };
 
@@ -289,8 +321,8 @@ function ConfirmForm({ task, base, command, locked }: { task: Task; base: string
           skuScan: text('sku'),
           batchScan: lotHasBatch ? text('batch') || null : null,
           destinationLocationScan: text('destination'),
-          ...(task.type==='STAGE'?{packageScan:text('package')}:{}),
-          ...(task.type==='RECOVERY'?{condition:text('condition'),expiryDate:text('expiry')||null}:{}),
+          ...(task.type === 'STAGE' ? { packageScan: text('package') } : {}),
+          ...(task.type === 'RECOVERY' ? { condition: text('condition'), expiryDate: text('expiry') || null } : {}),
         };
     }
   }
@@ -307,12 +339,13 @@ function ConfirmForm({ task, base, command, locked }: { task: Task; base: string
     await command.run({ method: 'POST', path: `${base}/confirm`, body: parsed.data }, confirmLabel(parsed.data));
   }
 
-  if (task.type==='PACK'||task.type==='DISPATCH') return <PackageWork task={task} base={base} command={command} locked={locked}/>;
+  if (task.type === 'PACK' || task.type === 'DISPATCH') return <PackageWork task={task} base={base} command={command} locked={locked} />;
+  const moves = ['PUTAWAY', 'PICK', 'STAGE', 'RECOVERY'].includes(task.type);
   const sourceHint = task.source ? `Go to ${task.source.locationCode}` : task.destination ? `Go to ${task.destination.locationCode}` : undefined;
   return (
-    <form onSubmit={(e) => void submit(e)} onKeyDown={advanceOnEnter} className="space-y-4 rounded-lg border bg-card p-4" aria-label="Confirm task" noValidate>
-      <h3 className="font-semibold">Confirm what you did</h3>
-      <ScanField id="scan-location" label={['PUTAWAY','PICK','STAGE','RECOVERY'].includes(task.type) ? 'Scan source location' : 'Scan location'} value={text('location')} onChange={set('location')} error={errors.locationScan ?? errors.sourceLocationScan} hint={sourceHint} autoFocus />
+    <form onSubmit={(e) => void submit(e)} onKeyDown={advanceOnEnter} className="space-y-5 rounded-lg border bg-card p-4 shadow-xs" aria-label="Confirm task" noValidate>
+      <h3 className="text-base font-semibold">Confirm what you did</h3>
+      <ScanField id="scan-location" label={moves ? 'Scan source location' : 'Scan location'} expected={task.source?.locationCode ?? task.destination?.locationCode} value={text('location')} onChange={set('location')} error={errors.locationScan ?? errors.sourceLocationScan} hint={sourceHint} autoFocus />
       <ScanField id="scan-sku" label="Scan item (SKU or barcode)" value={text('sku')} onChange={set('sku')} error={errors.skuScan} />
       {task.type === 'RECEIPT' && batchTracked ? <ScanField id="scan-batch" label="Batch" value={text('batch')} onChange={set('batch')} error={errors.batchCode} /> : null}
       {task.type === 'RECEIPT' && expiryTracked ? (
@@ -321,10 +354,10 @@ function ConfirmForm({ task, base, command, locked }: { task: Task; base: string
         </Field>
       ) : null}
       {task.type !== 'RECEIPT' && lotHasBatch ? <ScanField id="scan-batch" label="Scan batch" value={text('batch')} onChange={set('batch')} error={errors.batchScan} /> : null}
-      {['PUTAWAY','PICK','STAGE','RECOVERY'].includes(task.type) ? (
-        <ScanField id="scan-destination" label="Scan destination location" value={text('destination')} onChange={set('destination')} error={errors.destinationLocationScan} hint={task.destination ? `Take it to ${task.destination.locationCode}` : undefined} />
+      {moves ? (
+        <ScanField id="scan-destination" label="Scan destination location" expected={task.destination?.locationCode} value={text('destination')} onChange={set('destination')} error={errors.destinationLocationScan} hint={task.destination ? `Take it to ${task.destination.locationCode}` : undefined} />
       ) : null}
-      {task.type==='STAGE'&&<ScanField id="scan-package" label="Scan package" value={text('package')} onChange={set('package')} hint={task.outbound?.packageCode??undefined}/>}
+      {task.type === 'STAGE' ? <ScanField id="scan-package" label="Scan package" value={text('package')} onChange={set('package')} error={errors.packageScan} hint={task.outbound?.packageCode ? `Expected ${task.outbound.packageCode}` : undefined} /> : null}
       {task.type === 'RECOVERY' ? (
         <>
           <Field id="recovery-condition" label="Verified condition" error={errors.condition} hint={`The manager directed ${CONDITION_LABELS[(task.outbound?.recoveryCondition ?? 'RESTRICTED') as StockCondition].toLowerCase()}. If the goods differ, report a problem instead.`}>
@@ -351,7 +384,7 @@ function ConfirmForm({ task, base, command, locked }: { task: Task; base: string
           <QuantityField id="qc-rejected" label="Rejected" value={text('rejected')} onChange={set('rejected')} error={errors.rejected} />
         </div>
       ) : (
-        <QuantityField id="quantity" label="Actual quantity" value={text('quantity')} onChange={set('quantity')} error={errors.quantity} />
+        <QuantityField id="quantity" label="Actual quantity" stepper max={task.remaining} value={text('quantity')} onChange={set('quantity')} error={errors.quantity} hint={`${task.remaining} remaining`} />
       )}
       <Button type="submit" size="lg" className="w-full" disabled={locked}>
         Confirm
@@ -383,7 +416,7 @@ function ReportProblemForm({ task, base, command, locked }: { task: Task; base: 
         <Input id="problem-note" value={note} onChange={(e) => setNote(e.target.value)} />
       </Field>
       <QuantityField id="problem-observed" label={`Units actually there (optional; ${task.remaining} expected)`} value={observed} onChange={setObserved} error={errors.observedQuantity} />
-      <Button type="submit" variant="outline" disabled={locked}>
+      <Button type="submit" variant="danger" size="lg" className="w-full" disabled={locked}>
         Report problem
       </Button>
     </form>

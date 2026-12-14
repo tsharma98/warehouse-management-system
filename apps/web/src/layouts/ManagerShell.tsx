@@ -1,6 +1,11 @@
 import { warehouseResponseSchema } from '@wms/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { Link, NavLink, Route, Routes } from 'react-router';
+import { useState } from 'react';
+import { Link, NavLink, Route, Routes, useLocation } from 'react-router';
+import { Brand } from '@/components/brand';
+import { Dialog } from '@/components/dialog';
+import { Icon } from '@/components/icons';
+import { PageHeader } from '@/components/page';
 import { Button } from '@/components/ui/button';
 import { AdjustmentsPage } from '@/features/adjustments/AdjustmentsPage';
 import { AuditPage } from '@/features/audit/AuditPage';
@@ -9,6 +14,8 @@ import { InboundOrderCreatePage } from '@/features/inbound/InboundOrderCreatePag
 import { InboundOrderPage } from '@/features/inbound/InboundOrderPage';
 import { InboundOrdersPage } from '@/features/inbound/InboundOrdersPage';
 import { InventoryPage } from '@/features/inventory/InventoryPage';
+import { OrderEditorPage } from '@/features/orders/OrderEditorPage';
+import { OrderPage } from '@/features/orders/OrderPage';
 import { OrdersPage } from '@/features/orders/OrdersPage';
 import { OverviewPage } from '@/features/overview/OverviewPage';
 import { PlanningPage } from '@/features/planning/PlanningPage';
@@ -18,28 +25,14 @@ import { SkuEditorPage } from '@/features/setup/SkuEditorPage';
 import { SkusPage } from '@/features/setup/SkusPage';
 import { ZonesPage } from '@/features/setup/ZonesPage';
 import { ExceptionsPage } from '@/features/tasks/ExceptionsPage';
+import { useExceptions } from '@/features/tasks/data';
 import { TaskQueue } from '@/features/tasks/TaskQueue';
 import { TasksPage } from '@/features/tasks/TasksPage';
 import { TaskWorkRoute } from '@/features/tasks/TaskWork';
 import { apiRequest } from '@/lib/api';
 import { cn } from '@/lib/utils';
+import { locate, NAVIGATION } from './navigation';
 import { SignOutButton } from './SignOutButton';
-
-const NAV = [
-  { to: '/manager', label: 'Overview', end: true },
-  { to: '/manager/inbound', label: 'Inbound', end: false },
-  { to: '/manager/orders', label: 'Orders', end: false },
-  { to: '/manager/tasks', label: 'Tasks', end: false },
-  { to: '/manager/exceptions', label: 'Exceptions', end: false },
-  { to: '/manager/my-tasks', label: 'My tasks', end: false },
-  { to: '/manager/inventory', label: 'Inventory', end: false },
-  { to: '/manager/adjustments', label: 'Adjustments', end: false },
-  { to: '/manager/planning', label: 'Intelligence & planning', end: false },
-  { to: '/manager/audit', label: 'Audit trail', end: false },
-  { to: '/manager/setup/locations', label: 'Locations', end: false },
-  { to: '/manager/setup/skus', label: 'SKUs', end: false },
-  { to: '/manager/setup/zones', label: 'Zones', end: false },
-] as const;
 
 function useWarehouse(warehouseId: string) {
   return useQuery({
@@ -48,56 +41,114 @@ function useWarehouse(warehouseId: string) {
   });
 }
 
-const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-  cn(
-    'block whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium',
-    isActive ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+/** Open exceptions, shown beside the menu entry where they are handled. */
+function OpenExceptionCount({ warehouseId }: { warehouseId: string }) {
+  const exceptions = useExceptions(warehouseId, { status: 'OPEN', limit: 1, offset: 0 });
+  const total = exceptions.data?.page.total ?? 0;
+  if (total === 0) return null;
+  return (
+    <span className="ml-auto rounded-full bg-amber-400 px-1.5 text-xs font-semibold leading-5 tabular-nums text-amber-950">
+      {total > 99 ? '99+' : total}
+      <span className="sr-only"> open</span>
+    </span>
   );
+}
+
+function Navigation({ label, warehouseId, onNavigate }: { label: string; warehouseId: string; onNavigate?: () => void }) {
+  return (
+    <nav aria-label={label} className="flex-1 space-y-4 overflow-y-auto px-3 py-4">
+      {NAVIGATION.map((section) => (
+        <div key={section.title}>
+          <p className="px-2.5 pb-1 text-[0.6875rem] font-medium text-sidebar-muted">{section.title}</p>
+          <ul className="space-y-0.5">
+            {section.items.map((item) => (
+              <li key={item.to}>
+                <NavLink
+                  to={item.to}
+                  end={item.end ?? false}
+                  onClick={onNavigate}
+                  className={({ isActive }) =>
+                    cn(
+                      'flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 lg:py-1.5',
+                      isActive ? 'bg-sidebar-accent text-white' : 'text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-white',
+                    )
+                  }
+                >
+                  <Icon name={item.icon} className="size-4 opacity-85" />
+                  <span className="truncate">{item.label}</span>
+                  {item.to === '/manager/exceptions' ? <OpenExceptionCount warehouseId={warehouseId} /> : null}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
 
 /** Desktop workspace for managers. Every view and command is authorized again by the server. */
 export function ManagerShell({ me, membership }: ShellContext) {
   const { warehouseId } = membership;
   const warehouse = useWarehouse(warehouseId);
+  const here = locate(useLocation().pathname);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const warehouseLabel = `${membership.warehouseName} · ${membership.warehouseCode}`;
 
   return (
     <div className="flex min-h-dvh">
-      <aside className="hidden w-56 shrink-0 flex-col border-r bg-card lg:flex">
-        <div className="flex h-14 items-center border-b px-5 font-semibold">WMS · Manager</div>
-        <nav aria-label="Manager navigation" className="flex-1 space-y-1 p-3">
-          {NAV.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.end} className={navLinkClass}>
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
+      <a href="#content" className="sr-only z-50 rounded-md bg-card px-3 py-2 text-sm font-medium shadow-lg focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
+        Skip to content
+      </a>
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col bg-sidebar lg:flex">
+        <div className="flex h-14 items-center border-b border-sidebar-border px-4">
+          <Brand inverse subtitle={warehouseLabel} />
+        </div>
+        <Navigation label="Manager navigation" warehouseId={warehouseId} />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between gap-4 border-b bg-card px-6">
-          <div className="min-w-0">
-            <p className="truncate font-semibold">{membership.warehouseName}</p>
-            <p className="text-xs text-muted-foreground">{membership.warehouseCode}</p>
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-4 border-b bg-card px-4 lg:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <Button type="button" variant="outline" size="icon" className="lg:hidden" aria-label="Open menu" onClick={() => setMenuOpen(true)}>
+              <Icon name="menu" className="size-5" />
+            </Button>
+            {here ? (
+              <p className="flex min-w-0 items-center gap-1.5 text-sm">
+                <span className="hidden text-muted-foreground sm:inline">{here.section}</span>
+                <Icon name="chevronRight" className="hidden size-3.5 text-muted-foreground/70 sm:block" />
+                <span className="truncate font-medium">{here.item.label}</span>
+              </p>
+            ) : null}
           </div>
           <div className="flex items-center gap-3">
-            <span className="hidden text-sm text-muted-foreground sm:inline">
-              {me.user.displayName} · Manager
+            <span className="hidden text-right text-sm leading-tight sm:block">
+              <span className="block font-medium">{me.user.displayName}</span>
+              <span className="block text-xs text-muted-foreground">Manager</span>
             </span>
             <SignOutButton />
           </div>
         </header>
-        <nav aria-label="Manager sections" className="flex gap-1 overflow-x-auto border-b bg-card px-3 py-2 lg:hidden">
-          {NAV.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.end} className={navLinkClass}>
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
+        {menuOpen ? (
+          <Dialog title="Menu" placement="left" hideHeader onClose={() => setMenuOpen(false)} className="border-sidebar-border bg-sidebar text-sidebar-foreground">
+            <div className="flex items-center justify-between border-b border-sidebar-border px-4 py-3">
+              <Brand inverse subtitle={warehouseLabel} />
+              <Button type="button" variant="ghost" size="icon" aria-label="Close menu" className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-white" onClick={() => setMenuOpen(false)}>
+                <Icon name="close" />
+              </Button>
+            </div>
+            <Navigation label="Manager sections" warehouseId={warehouseId} onNavigate={() => setMenuOpen(false)} />
+          </Dialog>
+        ) : null}
 
-        <main className="min-w-0 flex-1 p-6">
+        <main id="content" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[100rem] flex-1 p-4 outline-none lg:p-6">
           <Routes>
             <Route path="planning" element={<PlanningPage warehouseId={warehouseId} userId={me.user.id} />} />
-            <Route path="orders" element={<OrdersPage warehouseId={warehouseId} userId={me.user.id} />} />
-            <Route path="adjustments" element={<AdjustmentsPage warehouseId={warehouseId} />} />
+            <Route path="orders" element={<OrdersPage warehouseId={warehouseId} />} />
+            <Route path="orders/new" element={<OrderEditorPage warehouseId={warehouseId} />} />
+            <Route path="orders/:orderId" element={<OrderPage warehouseId={warehouseId} userId={me.user.id} timezone={warehouse.data?.timezone} />} />
+            <Route path="orders/:orderId/edit" element={<OrderEditorPage warehouseId={warehouseId} />} />
+            <Route path="adjustments" element={<AdjustmentsPage warehouseId={warehouseId} timezone={warehouse.data?.timezone} />} />
             <Route index element={<OverviewPage warehouseId={warehouseId} warehouse={warehouse.data} />} />
             <Route path="inbound" element={<InboundOrdersPage warehouseId={warehouseId} />} />
             <Route path="inbound/new" element={<InboundOrderCreatePage warehouseId={warehouseId} />} />
@@ -108,7 +159,7 @@ export function ManagerShell({ me, membership }: ShellContext) {
               path="my-tasks"
               element={
                 <div className="max-w-md space-y-4">
-                  <h1 className="text-2xl font-semibold tracking-tight">My tasks</h1>
+                  <PageHeader title="My tasks" description="Work assigned to you. Start a task, then confirm what you actually did." />
                   <TaskQueue warehouseId={warehouseId} basePath="/manager/my-tasks" />
                 </div>
               }
@@ -134,7 +185,7 @@ export function ManagerShell({ me, membership }: ShellContext) {
               path="*"
               element={
                 <div className="space-y-3">
-                  <h1 className="text-lg font-semibold">Page not found</h1>
+                  <h1 className="text-xl font-semibold tracking-tight">Page not found</h1>
                   <Button asChild variant="outline">
                     <Link to="/manager">Back to overview</Link>
                   </Button>

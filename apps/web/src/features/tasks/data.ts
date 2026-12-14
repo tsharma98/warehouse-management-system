@@ -3,12 +3,13 @@ import {
   exceptionListSchema,
   taskListSchema,
   taskSchema,
-  type StockCondition,
   type Task,
   type TaskStatus,
   type TaskType,
 } from '@wms/contracts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import type { IconName } from '@/components/icons';
+import type { Tone } from '@/components/tone';
 import { apiRequest } from '@/lib/api';
 import { queryString, warehouseKey, warehousePath } from '../setup/data';
 
@@ -82,16 +83,17 @@ export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
   CANCELLED: 'Cancelled',
 };
 
-export const taskStatusTone = (status: TaskStatus): 'neutral' | 'good' | 'warn' | 'bad' =>
-  status === 'COMPLETED' ? 'good' : status === 'EXCEPTION' ? 'warn' : status === 'CANCELLED' ? 'bad' : 'neutral';
+export const taskStatusTone = (status: TaskStatus): Tone => (status === 'COMPLETED' ? 'good' : status === 'EXCEPTION' ? 'warn' : status === 'IN_PROGRESS' ? 'info' : 'neutral');
 
-export const CONDITION_LABELS: Record<StockCondition, string> = {
-  PENDING_QC: 'Pending QC',
-  ACCEPTED: 'Accepted',
-  QC_HOLD: 'QC hold',
-  REJECTED: 'Rejected',
-  DAMAGED: 'Damaged',
-  RESTRICTED: 'Restricted',
+export const TASK_TYPE_ICONS: Record<TaskType, IconName> = {
+  RECEIPT: 'inbound',
+  QC: 'inspect',
+  PUTAWAY: 'putaway',
+  PICK: 'pick',
+  PACK: 'pack',
+  STAGE: 'stage',
+  DISPATCH: 'truck',
+  RECOVERY: 'recover',
 };
 
 export const EXCEPTION_TYPE_LABELS: Record<string, string> = {
@@ -100,6 +102,16 @@ export const EXCEPTION_TYPE_LABELS: Record<string, string> = {
   UNIDENTIFIED_GOODS: 'Unidentified goods',
   ADJUSTMENT_RECONCILIATION: 'Adjustment needs a count',
   ACTUAL_DEPARTURE_UNRESOLVED: 'Unresolved departure',
+};
+
+export const RESOLUTION_LABELS: Record<string, string> = {
+  RESUME: 'Task resumed',
+  ACKNOWLEDGED: 'Acknowledged',
+  REMOVED: 'Goods removed',
+  ALL_UNITS_RECONCILED: 'Every unit identified or removed',
+  VERIFIED_NO_MOVEMENT: 'Verified: nothing moved unrecorded',
+  ACTUAL_COMPLETE_DEPARTURE: 'Verified complete departure recorded',
+  CLOSE_SHORT: 'Remainder closed short',
 };
 
 /** "RCV-1 → C-1" style route of a task, as far as it is known. */

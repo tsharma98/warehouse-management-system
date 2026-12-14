@@ -38,6 +38,7 @@ async function gainForm(page: Page, f: {
     locationId: string;
 }, quantity: number) {
     await page.goto('/manager/adjustments');
+    await page.getByRole('button', { name: 'New adjustment' }).click();
     await page.getByLabel('Adjustment type').selectOption('GAIN');
     await page.getByLabel('Adjustment SKU').selectOption(f.skuId);
     await page.getByLabel('Actual location').selectOption(f.locationId);
@@ -51,6 +52,7 @@ test('manager gains, reserves repeated lines, records loss and replaces deficits
     await page.getByRole('button', { name: 'Record adjustment' }).click();
     await expect(page.getByRole('status').filter({hasText:/^Adjustment recorded\.$/})).toBeVisible();
     await page.goto('/manager/orders');
+    await page.getByRole('link', { name: 'New order' }).click();
     await page.getByLabel('Order code').fill('O' + f.code);
     await page.getByLabel('SKU 1', { exact: true }).selectOption(f.skuId);
     await page.getByLabel('Quantity 1', { exact: true }).fill('50');
@@ -58,12 +60,19 @@ test('manager gains, reserves repeated lines, records loss and replaces deficits
     await page.getByLabel('SKU 2', { exact: true }).selectOption(f.skuId);
     await page.getByLabel('Quantity 2', { exact: true }).fill('30');
     await page.getByRole('button', { name: 'Save order' }).click();
-    const row = page.getByRole('row').filter({ hasText: 'O' + f.code });
-    await row.getByRole('button', { name: 'Allocate', exact: true }).click();
-    await expect(row).toContainText('RESERVED');
+    // Saving opens the order: its status, lines and next actions are there.
+    const status = page.getByTestId('order-status');
+    await expect(page.getByRole('heading', { name: 'O' + f.code })).toBeVisible();
+    await expect(status).toHaveText('Open');
+    const orderUrl = page.url();
+    await page.getByRole('button', { name: 'Allocate', exact: true }).click();
+    await expect(status).toHaveText('Reserved');
+    await page.goto('/manager/orders');
+    await expect(page.getByRole('row').filter({ hasText: 'O' + f.code })).toContainText('Reserved');
     const balances = balanceListSchema.parse(await (await page.request.get(f.base + '/inventory/balances')).json());
     const balance = balances.items.find(b => b.skuId === f.skuId)!;
     await page.goto('/manager/adjustments');
+    await page.getByRole('button', { name: 'New adjustment' }).click();
     await page.getByLabel('Verified balance').selectOption(balance.id);
     await page.getByLabel('Adjustment quantity').fill('30');
     await page.getByLabel('Adjustment reason').fill('Confirmed physical loss');
@@ -74,9 +83,16 @@ test('manager gains, reserves repeated lines, records loss and replaces deficits
     await gainForm(page, f, 10);
     await page.getByRole('button', { name: 'Record adjustment' }).click();
     await expect(page.getByRole('status').filter({hasText:/^Adjustment recorded\.$/})).toBeVisible();
-    await page.goto('/manager/orders');
-    await row.getByRole('button', { name: 'Reallocate', exact: true }).click();
-    await expect(row.getByRole('cell').nth(2)).toHaveText('—');
+    await page.goto(orderUrl);
+    // The loss hit one of the two lines; exactly its 10 units lack stock until they are replaced.
+    const lines = page.getByRole('table', { name: 'Order lines' });
+    const deficits = () => lines.getByRole('row').filter({ hasText: 'S' + f.code }).evaluateAll((rows, column) => rows.map((row) => Number((row as HTMLTableRowElement).cells[column]!.textContent)).sort((a, b) => a - b), 5);
+    await expect(lines.getByRole('columnheader').nth(5)).toHaveText('Deficit');
+    await expect.poll(deficits).toEqual([0, 10]);
+    await page.getByRole('button', { name: 'Reallocate', exact: true }).click();
+    await expect.poll(deficits).toEqual([0, 0]);
+    await expect(page.getByTestId('order-hold')).toHaveCount(0);
+    await page.getByText('Commitment lineage', { exact: true }).click();
     await expect(page.getByText(/replaces [a-f0-9-]{36}/)).toBeVisible();
 });
 test('stale order edit is refused and explicit reload permits a fresh edit', async ({ page }) => {
@@ -84,17 +100,18 @@ test('stale order edit is refused and explicit reload permits a fresh edit', asy
     const o = orderSchema.parse(await command(page, 'post', f.base + '/orders', { code: 'E' + f.code, lines: [{ skuId: f.skuId, quantity: 1 }] }));
     await page.goto('/manager/orders');
     const row = page.getByRole('row').filter({ hasText: o.code });
-    await row.getByRole('button', { name: 'Edit', exact: true }).click();
+    await row.getByRole('link', { name: 'Edit', exact: true }).click();
     await expect(page.getByText('Editing version 1.', { exact: false })).toBeVisible();
     await command(page, 'put', f.base + `/orders/${o.id}/lines`, { expectedVersion: 1, lines: [{ skuId: f.skuId, quantity: 2 }] });
     await page.getByLabel('Quantity 1', { exact: true }).fill('3');
     await page.getByRole('button', { name: 'Save order' }).click();
     await expect(page.getByRole('alert')).toContainText('Order changed');
-    await row.getByRole('button', { name: 'Edit', exact: true }).click();
+    await page.getByRole('alert').getByRole('button', { name: 'Reload' }).click();
     await expect(page.getByLabel('Quantity 1', { exact: true })).toHaveValue('2');
     await page.getByLabel('Quantity 1', { exact: true }).fill('3');
     await page.getByRole('button', { name: 'Save order' }).click();
-    await expect(page.getByRole('heading', { name: 'Create order', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: o.code })).toBeVisible();
+    await expect(page.getByTestId('order-status')).toHaveText('Open');
     expect(orderSchema.parse(await (await page.request.get(f.base + `/orders/${o.id}`)).json()).lines[0]?.quantity).toBe(3);
 });
 test('lost physical confirmation survives reload and retries the same operation once', async ({ page }) => {
@@ -122,6 +139,7 @@ test('manager corrects an accountable physical violation and closes its verified
   const balances=balanceListSchema.parse(await (await page.request.get(f.base+'/inventory/balances')).json());
   const balance=balances.items.find(b=>b.skuId===f.skuId)!;
   expect(balance.condition).toBe('RESTRICTED');
+  await page.getByRole('button',{name:'New adjustment'}).click();
   await page.getByLabel('Adjustment type').selectOption('LOSS');
   await page.getByLabel('Verified balance').selectOption(balance.id);
   await page.getByLabel('Adjustment quantity').fill('1000');

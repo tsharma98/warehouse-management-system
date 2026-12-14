@@ -454,3 +454,11 @@ The amendments D-010–D-012 supersede conflicting earlier scope exclusions only
 - **Decision:** One multi-stage `Dockerfile` (Node 24.24.0, frozen lockfile, production dependencies only, non-root user) that serves the API and web app. Migrations and the seed stay outside the app service. Service settings are entered in Railway's dashboard.
 - **Alternatives:** Railway's automatic builder, which cannot be rehearsed locally in the same form. `railway.json`, which [Railway no longer accepts for new services](https://docs.railway.com/config-as-code).
 - **Consequences:** The same image runs locally (`pnpm test:image`) and on any container host. The base image needs occasional updates. Its behaviour on Railway is unverified.
+
+### D-038 — Manager screens: record pages, and drawers for commands
+- **Status:** Proposed by Claude Code; owner approval required. No business rule, contract or dependency changes.
+- **Date:** 2026-12-14
+- **Context:** Forms, tables and recovery tools shared long pages, so the next step was hard to find.
+- **Decision:** Each order has its own page. Short commands open in a drawer, and destructive ones in a confirmation dialog, both on the browser's native `<dialog>`. The hook that holds the Idempotency-Key stays mounted outside the drawer, so closing it after a lost answer cannot create a second command (D-024). Icons are a small local set.
+- **Alternatives:** A component library and an icon package, which add dependencies for parts the browser already provides.
+- **Consequences:** New command forms should use `CommandDialog` and keep their command hook in the page.

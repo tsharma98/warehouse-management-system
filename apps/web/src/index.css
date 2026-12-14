@@ -1,24 +1,41 @@
 @import 'tailwindcss';
 
-/* shadcn/ui-style design tokens (light theme only for now). */
+/* Design tokens (light theme only for now). Semantic tones live in components/tone.ts. */
 :root {
   --radius: 0.5rem;
-  --background: oklch(0.985 0.002 247);
-  --foreground: oklch(0.21 0.03 265);
+  --background: oklch(0.975 0.003 250);
+  --foreground: oklch(0.235 0.025 262);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.21 0.03 265);
-  --primary: oklch(0.38 0.09 255);
-  --primary-foreground: oklch(0.985 0.002 247);
-  --secondary: oklch(0.95 0.01 250);
-  --secondary-foreground: oklch(0.25 0.03 265);
-  --muted: oklch(0.96 0.005 250);
-  --muted-foreground: oklch(0.5 0.02 260);
-  --accent: oklch(0.95 0.01 250);
-  --accent-foreground: oklch(0.25 0.03 265);
-  --destructive: oklch(0.55 0.2 27);
-  --border: oklch(0.91 0.008 250);
-  --input: oklch(0.88 0.01 250);
-  --ring: oklch(0.55 0.1 255);
+  --card-foreground: oklch(0.235 0.025 262);
+  --primary: oklch(0.475 0.135 257);
+  --primary-foreground: oklch(0.99 0.002 250);
+  --secondary: oklch(0.955 0.006 255);
+  --secondary-foreground: oklch(0.36 0.025 260);
+  --muted: oklch(0.968 0.004 250);
+  --muted-foreground: oklch(0.49 0.022 260);
+  --accent: oklch(0.955 0.012 255);
+  --accent-foreground: oklch(0.28 0.04 260);
+  --destructive: oklch(0.53 0.19 27);
+  --border: oklch(0.915 0.006 255);
+  --input: oklch(0.86 0.01 255);
+  --ring: oklch(0.6 0.13 257);
+
+  --sidebar: oklch(0.235 0.032 262);
+  --sidebar-foreground: oklch(0.8 0.018 258);
+  --sidebar-muted: oklch(0.65 0.022 258);
+  --sidebar-accent: oklch(0.325 0.04 260);
+  --sidebar-border: oklch(0.31 0.032 260);
+
+  /* Chart series. Adjacent-pair colour-vision separation was checked with a validator. */
+  --chart-available: #1f6fd1;
+  --chart-reserved: #00a888;
+  --chart-custody: #6a4ce2;
+  --chart-pending: #e09600;
+  --chart-restricted: #d93f40;
+  --chart-other: #94a0b3;
+  --chart-demand: #e8712c;
+  --chart-backlog: #9a5a1a;
+  --chart-track: oklch(0.935 0.006 255);
 }
 
 @theme inline {
@@ -38,6 +55,20 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-chart-available: var(--chart-available);
+  --color-chart-reserved: var(--chart-reserved);
+  --color-chart-custody: var(--chart-custody);
+  --color-chart-pending: var(--chart-pending);
+  --color-chart-restricted: var(--chart-restricted);
+  --color-chart-other: var(--chart-other);
+  --color-chart-demand: var(--chart-demand);
+  --color-chart-backlog: var(--chart-backlog);
+  --color-chart-track: var(--chart-track);
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) + 2px);
@@ -49,5 +80,30 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+  }
+  dialog::backdrop {
+    background: oklch(0.2 0.03 262 / 0.45);
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+
+@layer components {
+  /* Native select with one consistent chevron across browsers. */
+  .select-chevron {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2364748b' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    background-position: right 0.55rem center;
+    background-repeat: no-repeat;
+    background-size: 1rem;
   }
 }

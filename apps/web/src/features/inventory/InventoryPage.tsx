@@ -1,25 +1,16 @@
-import {
-  balanceListSchema,
-  inventorySummarySchema,
-  lotListSchema,
-  movementListSchema,
-  movementTypeSchema,
-  stockConditionSchema,
-  type Balance,
-  type IneligibilityReason,
-  type LotOrigin,
-  type Movement,
-  type MovementType,
-  type StockCondition,
-} from '@wms/contracts';
+import { balanceListSchema, lotListSchema, movementListSchema, movementTypeSchema, stockConditionSchema, type Balance, type Movement, type MovementType, type StockCondition } from '@wms/contracts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import { Checkbox } from '@/components/field';
-import { Badge, ErrorMessage, Loading, PageHeader, Pager } from '@/components/page';
+import { Badge, ErrorMessage, Loading, Notice, PageHeader, Pager, textLink, Toolbar } from '@/components/page';
+import { Stat, StatGrid } from '@/components/stat';
+import { Tabs } from '@/components/tabs';
 import { Select } from '@/components/ui/select';
-import { EmptyRow, NumTD, Table, TBody, TD, TH, THead, TR } from '@/components/ui/table';
+import { EmptyRow, NumTD, QtyTD, Table, TBody, TD, TH, THead, TR } from '@/components/ui/table';
 import { apiRequest } from '@/lib/api';
-import { cn } from '@/lib/utils';
+import { CONDITION_LABELS, CONDITION_TONES, MOVEMENT_LABELS, ORIGIN_LABELS, REASON_LABELS } from '@/lib/labels';
+import { stockTotals, useInventorySummary } from './data';
 import { queryString, useSkus, warehouseKey, warehousePath } from '../setup/data';
 
 const PAGE = 50;
@@ -31,33 +22,6 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
 
-const CONDITION_LABELS: Record<StockCondition, string> = {
-  PENDING_QC: 'Pending QC',
-  ACCEPTED: 'Accepted',
-  QC_HOLD: 'QC hold',
-  REJECTED: 'Rejected',
-  DAMAGED: 'Damaged',
-  RESTRICTED: 'Restricted',
-};
-
-const REASON_LABELS: Record<IneligibilityReason, string> = {
-  NOT_ACCEPTED: 'Not accepted',
-  NOT_STORAGE: 'Not in storage',
-  LOCATION_INACTIVE: 'Location inactive',
-  LOCATION_BLOCKED: 'Location blocked',
-  INCOMPATIBLE_LOCATION: 'Incompatible location',
-  COMMITTED_CUSTODY: 'Order custody',
-  EXPIRED: 'Expired',
-  FROZEN: 'Frozen (open exception)',
-  MISSING_METADATA: 'Tracking data missing',
-};
-
-const ORIGIN_LABELS: Record<LotOrigin, string> = {
-  RECEIPT: 'Receipt',
-  IDENTIFICATION: 'Identified goods',
-  ADJUSTMENT: 'Adjustment',
-};
-
 /**
  * Read-only inventory views (FR-005). Stock changes only through operational workflows, so there
  * is deliberately nothing here that edits quantities.
@@ -65,30 +29,9 @@ const ORIGIN_LABELS: Record<LotOrigin, string> = {
 export function InventoryPage({ warehouseId, timezone }: { warehouseId: string; timezone?: string }) {
   const [tab, setTab] = useState<Tab>('stock');
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Inventory"
-        description="Physical, eligible, reserved and available stock, every movement and every receipt layer. Read-only: stock changes only through receiving, putaway, picking, dispatch and authorized adjustments."
-      />
-      <div role="tablist" aria-label="Inventory views" className="flex flex-wrap gap-1 border-b">
-        {TABS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            id={`tab-${item.id}`}
-            aria-selected={tab === item.id}
-            aria-controls={`panel-${item.id}`}
-            onClick={() => setTab(item.id)}
-            className={cn(
-              '-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors',
-              tab === item.id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+    <div className="space-y-4">
+      <PageHeader title="Inventory" description="Every unit, movement and receipt. Read-only: stock changes only through recorded warehouse work and authorized adjustments." />
+      <Tabs label="Inventory views" idPrefix="" items={TABS} value={tab} onChange={setTab} />
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
         {tab === 'stock' ? <StockPosition warehouseId={warehouseId} /> : null}
         {tab === 'balances' ? <Balances warehouseId={warehouseId} timezone={timezone} /> : null}
@@ -114,24 +57,31 @@ function QueryState({ query, children }: { query: { isPending: boolean; isError:
 // ---------------------------------------------------------------- stock position
 
 function StockPosition({ warehouseId }: { warehouseId: string }) {
-  const summary = useQuery({
-    queryKey: [...warehouseKey(warehouseId), 'inventory', 'summary'],
-    queryFn: () => apiRequest(`${warehousePath(warehouseId)}/inventory/summary`, { schema: inventorySummarySchema }),
-  });
+  const summary = useInventorySummary(warehouseId);
+  const totals = summary.data ? stockTotals(summary.data) : undefined;
   return (
     <QueryState query={summary}>
-      {summary.data ? (
+      {summary.data && totals ? (
         <div className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            Business date <span className="font-medium text-foreground">{summary.data.businessDate}</span>. Stock expiring on or before this date is
-            expired and not available.
-          </p>
+          <StatGrid>
+            <Stat label="Physical inventory" value={totals.physical} note="identified units" />
+            <Stat label="Available stock" value={totals.available} note="can be reserved now" />
+            <Stat label="Reserved stock" value={totals.reserved} note="in storage, for orders" />
+            <Stat label="Unidentified custody" value={summary.data.unidentified.units} note="not in physical inventory" tone={summary.data.unidentified.units > 0 ? 'warn' : 'neutral'} />
+          </StatGrid>
           {summary.data.unidentified.units > 0 ? (
-            <p role="status" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-              {summary.data.unidentified.units} unidentified units in {summary.data.unidentified.exceptions} open{' '}
-              {summary.data.unidentified.exceptions === 1 ? 'exception' : 'exceptions'}: accountable custody, never available.
-            </p>
+            <Notice tone="warn" role="status">
+              <p>
+                {summary.data.unidentified.units} unidentified units in {summary.data.unidentified.exceptions} open {summary.data.unidentified.exceptions === 1 ? 'exception' : 'exceptions'}: accountable custody, never available.{' '}
+                <Link className={textLink} to="/manager/exceptions">
+                  Review exceptions
+                </Link>
+              </p>
+            </Notice>
           ) : null}
+          <p className="text-sm text-muted-foreground">
+            Business date <span className="font-medium text-foreground">{summary.data.businessDate}</span>. Stock expiring on or before this date is expired and not available.
+          </p>
           <Table aria-label="Stock position by SKU">
             <THead>
               <TR>
@@ -156,22 +106,16 @@ function StockPosition({ warehouseId }: { warehouseId: string }) {
                     <span className="font-mono font-medium">{sku.skuCode}</span>
                     <span className="block text-xs text-muted-foreground">{sku.skuName}</span>
                   </TD>
-                  <NumTD>{sku.physical}</NumTD>
-                  <NumTD>{sku.eligible}</NumTD>
-                  <NumTD>
-                    {sku.reserved}
-                    {sku.reservedIneligible > 0 ? <span className="block text-xs text-amber-700">{sku.reservedIneligible} need revalidation</span> : null}
-                  </NumTD>
-                  <NumTD className="font-semibold">{sku.available}</NumTD>
-                  <NumTD>
-                    {sku.fulfilmentCustody}
-                    {sku.fulfilmentCustodyExpired > 0 ? <span className="block text-xs text-amber-700">{sku.fulfilmentCustodyExpired} expired</span> : null}
-                  </NumTD>
-                  <NumTD>{sku.byCondition.PENDING_QC}</NumTD>
-                  <NumTD>{sku.restricted}</NumTD>
-                  <NumTD className={sku.expired > 0 ? 'text-amber-700' : undefined}>{sku.expired}</NumTD>
-                  <NumTD className={sku.frozen > 0 ? 'text-amber-700' : undefined}>{sku.frozen}</NumTD>
-                  <NumTD className={sku.deficit > 0 ? 'font-semibold text-destructive' : undefined}>{sku.deficit}</NumTD>
+                  <QtyTD value={sku.physical} className="font-medium" />
+                  <QtyTD value={sku.eligible} />
+                  <QtyTD value={sku.reserved}>{sku.reservedIneligible > 0 ? <span className="block text-xs text-amber-800">{sku.reservedIneligible} need revalidation</span> : null}</QtyTD>
+                  <QtyTD value={sku.available} className="font-semibold" />
+                  <QtyTD value={sku.fulfilmentCustody}>{sku.fulfilmentCustodyExpired > 0 ? <span className="block text-xs text-amber-800">{sku.fulfilmentCustodyExpired} expired</span> : null}</QtyTD>
+                  <QtyTD value={sku.byCondition.PENDING_QC} />
+                  <QtyTD value={sku.restricted} />
+                  <QtyTD value={sku.expired} className={sku.expired > 0 ? 'text-amber-800' : undefined} />
+                  <QtyTD value={sku.frozen} className={sku.frozen > 0 ? 'text-amber-800' : undefined} />
+                  <QtyTD value={sku.deficit} className={sku.deficit > 0 ? 'font-semibold text-red-700' : undefined} />
                 </TR>
               ))}
             </TBody>
@@ -187,7 +131,7 @@ function StockPosition({ warehouseId }: { warehouseId: string }) {
 function SkuFilter({ warehouseId, value, onChange }: { warehouseId: string; value: string; onChange: (skuId: string) => void }) {
   const skus = useSkus(warehouseId, { limit: 200, offset: 0 });
   return (
-    <Select aria-label="SKU" value={value} onChange={(e) => onChange(e.target.value)}>
+    <Select aria-label="SKU" className="sm:w-64" value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="">All SKUs</option>
       {skus.data?.items.map((sku) => (
         <option key={sku.id} value={sku.id}>
@@ -224,7 +168,7 @@ function Balances({ warehouseId, timezone }: { warehouseId: string; timezone?: s
   });
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-center" role="search" aria-label="Filter balances">
+      <Toolbar label="Filter balances">
         <SkuFilter
           warehouseId={warehouseId}
           value={skuId}
@@ -235,6 +179,7 @@ function Balances({ warehouseId, timezone }: { warehouseId: string; timezone?: s
         />
         <Select
           aria-label="Condition"
+          className="sm:w-44"
           value={condition}
           onChange={(e) => {
             setCondition(e.target.value as StockCondition | '');
@@ -249,7 +194,7 @@ function Balances({ warehouseId, timezone }: { warehouseId: string; timezone?: s
           ))}
         </Select>
         <Checkbox id="balances-empty" label="Show empty balances" checked={includeEmpty} onChange={setIncludeEmpty} />
-      </div>
+      </Toolbar>
       <QueryState query={balances}>
         {balances.data ? (
           <>
@@ -279,13 +224,13 @@ function Balances({ warehouseId, timezone }: { warehouseId: string; timezone?: s
                     <TD className="whitespace-nowrap">{balance.expiryDate ?? '—'}</TD>
                     <TD className="whitespace-nowrap">{formatTime(balance.receivedAt, timezone)}</TD>
                     <TD>
-                      {CONDITION_LABELS[balance.condition]}
+                      <Badge tone={CONDITION_TONES[balance.condition]}>{CONDITION_LABELS[balance.condition]}</Badge>
                       {balance.commitmentId ? <span className="block text-xs text-muted-foreground">order custody</span> : null}
                     </TD>
-                    <NumTD>{balance.quantity}</NumTD>
-                    <NumTD>{balance.reserved}</NumTD>
-                    <NumTD>{balance.claimed}</NumTD>
-                    <NumTD className="font-semibold">{balance.available}</NumTD>
+                    <QtyTD value={balance.quantity} className="font-medium" />
+                    <QtyTD value={balance.reserved} />
+                    <QtyTD value={balance.claimed} />
+                    <QtyTD value={balance.available} className="font-semibold" />
                     <TD>{balanceStatus(balance)}</TD>
                   </TR>
                 ))}
@@ -326,7 +271,7 @@ function Movements({ warehouseId, timezone }: { warehouseId: string; timezone?: 
   });
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" role="search" aria-label="Filter movements">
+      <Toolbar label="Filter movements">
         <SkuFilter
           warehouseId={warehouseId}
           value={skuId}
@@ -337,6 +282,7 @@ function Movements({ warehouseId, timezone }: { warehouseId: string; timezone?: 
         />
         <Select
           aria-label="Movement type"
+          className="sm:w-52"
           value={type}
           onChange={(e) => {
             setType(e.target.value as MovementType | '');
@@ -346,11 +292,11 @@ function Movements({ warehouseId, timezone }: { warehouseId: string; timezone?: 
           <option value="">All movement types</option>
           {movementTypeSchema.options.map((option) => (
             <option key={option} value={option}>
-              {option.replace('_', ' ').toLowerCase()}
+              {MOVEMENT_LABELS[option]}
             </option>
           ))}
         </Select>
-      </div>
+      </Toolbar>
       <QueryState query={movements}>
         {movements.data ? (
           <>
@@ -373,7 +319,7 @@ function Movements({ warehouseId, timezone }: { warehouseId: string; timezone?: 
                   <TR key={movement.id}>
                     <TD className="whitespace-nowrap">{formatTime(movement.createdAt, timezone)}</TD>
                     <TD>
-                      <Badge>{movement.type.replace('_', ' ')}</Badge>
+                      <Badge>{MOVEMENT_LABELS[movement.type]}</Badge>
                       {movement.unitCostSnapshot !== null ? <span className="block text-xs text-muted-foreground">@ {movement.unitCostSnapshot}</span> : null}
                     </TD>
                     <TD className="font-mono">{movement.skuCode}</TD>
@@ -413,7 +359,7 @@ function Lots({ warehouseId, timezone }: { warehouseId: string; timezone?: strin
   });
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" role="search" aria-label="Filter receipt layers">
+      <Toolbar label="Filter receipt layers">
         <SkuFilter
           warehouseId={warehouseId}
           value={skuId}
@@ -422,7 +368,7 @@ function Lots({ warehouseId, timezone }: { warehouseId: string; timezone?: strin
             setOffset(0);
           }}
         />
-      </div>
+      </Toolbar>
       <QueryState query={lots}>
         {lots.data ? (
           <>
@@ -451,7 +397,7 @@ function Lots({ warehouseId, timezone }: { warehouseId: string; timezone?: strin
                     <TD className="whitespace-nowrap">
                       {lot.expiryDate ?? '—'} {lot.expired ? <Badge tone="warn">Expired</Badge> : null}
                     </TD>
-                    <NumTD>{lot.physical}</NumTD>
+                    <QtyTD value={lot.physical} />
                   </TR>
                 ))}
               </TBody>
