@@ -694,5 +694,5 @@ Claude Code, Node 24.24.0, macOS (Apple M1). Branch `claude/visual-wms-3d` from 
 | `pnpm lint`, `pnpm typecheck`, `pnpm build` | Pass. Main bundle 768.29 kB (223.64 kB gzip) |
 | Unit tests | 61 contracts, 86 API, **183 web**: 330 pass. New: location rows in pressing order with their own utilization, the location types and shared capabilities, and the rounding fix |
 | Browser tests `visual`, `product-ux`, `spatial`, `camera-scan` on a **new** database (`v3r1_e2e`) | First run: **30 passed, 1 failed**. The failure was `visual.spec.ts:149`, the test already recorded as intermittent in FINAL-UX: a "Show all" group vanished when the task list finished loading. That test alone: 5 of 5. Second run of all four files: **31 passed, 0 failed** |
-| Screenshots | [r1/](screenshots/ux03/r1/) at 1440×900, 1280×800, 1440 full page, the 1,393-place warehouse at 1440, and 390 px |
+| Screenshots | [r1/](screenshots/ux03/r1/) at 1440×900, 1280×800, 1440 full page, the 1,393-place warehouse at 1440, and 390 px. The 1280 and 1440 shots were retaken after the zone type line was allowed to wrap. **Accepted by the owner** |
 

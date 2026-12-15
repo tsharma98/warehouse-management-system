@@ -552,7 +552,7 @@ The amendments D-010–D-012 supersede conflicting earlier scope exclusions only
   - No backend, API, contract, migration or workflow change.
   - Shadows switch off above 1,200 places.
   - Software rendering (no GPU) is slow on large warehouses; see [TEST_PLAN](TEST_PLAN.md) UX-03.
-- **UX-03A-R1 (2026-12-15, owner specification, supersedes the UX-03A presentation):** the owner rejected the first control tower presentation and supplied a concrete one.
+- **UX-03A-R1 (2026-12-15, owner specification, supersedes the UX-03A presentation; screenshot accepted by the owner the same day):** the owner rejected the first control tower presentation and supplied a concrete one.
   - KPI cards: radius 10, padding 16, 12px label, 30px figure, 12px note.
   - Zone cards sit flat on the workspace, not inside a panel. Each has an icon taken from the zone's flow area, or from a capability every location shares (CHILLED, CHEMICAL), and falls back to a generic icon.
   - Each zone card has location rows: code, a thin bar and the location's own percentage or state. The four most pressing come first, with the rest linked; counts by state cover every location.
