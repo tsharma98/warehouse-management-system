@@ -33,3 +33,6 @@ See the sections below as each increment lands.
 
 ### REP-01 — Dedicated picking configuration
 Strategy, storage role and policies with validation (D-050, D-051). API: `GET /replenishment/settings|locations|policies`, `POST /replenishment/settings`, `POST /replenishment/locations/:id/role`, `POST /replenishment/policies`, `POST /replenishment/policies/:id`. Manager only; idempotent, versioned and audited.
+
+### REP-02 — Replenishment planning
+Deterministic planner `evaluatePlan` / `applyPlan` (D-052). One evaluation serves the read-only preview (`GET /replenishment/plan`, `GET /replenishment` overview) and the manager command (`POST /replenishment/plan`, DEDICATED only). Level = pick-face available + incoming; MIN_MAX when level < min (toward max); DEMAND when OPEN-order demand + deficits exceed pick-face available + incoming; one need per policy when both apply; bounded by room (max, capacity, weight, net of all stock and pending incoming); sources = eligible reserve balances in FEFO/FIFO order; shortages reported, never planned. Tasks are OPEN and unassigned, with the planning evidence in `replenishment_basis`. Planning creates claims only.

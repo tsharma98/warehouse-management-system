@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import {
   commandResponseSchema,
+  orderSchema,
+  replenishmentOverviewSchema,
+  replenishmentPlanSchema,
   replenishmentPolicySchema,
   replenishmentSettingsSchema,
   storageLocationSchema,
@@ -30,7 +33,7 @@ export async function setupReplenishmentWorld(runtime: DataSource, owner: DataSo
   const pick = await catalog.location(zone.id, 'P-1', { unitCapacity: 60 });
   const coldPick = await catalog.location(zone.id, 'PC-1', { capabilities: ['CHILLED'], unitCapacity: 60 });
   const packing = await catalog.location(zone.id, 'PACK', { type: 'PACKING', capabilities: ['CHILLED'], unitCapacity: 500 });
-  const place = (location: Location, skuId: string, quantity: number, extra: { batchCode?: string; expiryDate?: string; receivedAt?: Date } = {}): Promise<PlacedStock> =>
+  const place = (location: Location, skuId: string, quantity: number, extra: { batchCode?: string; expiryDate?: string; receivedAt?: Date; condition?: 'ACCEPTED' | 'QC_HOLD' | 'DAMAGED' } = {}): Promise<PlacedStock> =>
     placeStock(world.runner, world.fixtures.warehouseId, world.manager, { skuId, locationId: location.id, quantity, ...extra });
   return { ...world, reserve1, reserve2, pick, coldPick, packing, place, rep: replenishmentApi(world.mgr), wrep: replenishmentApi(world.wrk) };
 }
@@ -51,6 +54,15 @@ export function replenishmentApi(api: Api) {
     createPolicy: (body: CreateReplenishmentPolicy, key?: string) => api.post('/replenishment/policies', body, key),
     updatePolicy: (policyId: string, body: Record<string, unknown>, key?: string) => api.post(`/replenishment/policies/${policyId}`, body, key),
     command,
+    plan: (skuId: string | null = null, key?: string) => api.post('/replenishment/plan', { skuId }, key),
+    async planned(skuId: string | null = null) {
+      return replenishmentPlanSchema.parse(commandResponseSchema.parse(expect200(await api.post('/replenishment/plan', { skuId })).body).result);
+    },
+    preview: async () => replenishmentPlanSchema.parse(expect200(await api.get('/replenishment/plan')).body),
+    overview: async () => replenishmentOverviewSchema.parse(expect200(await api.get('/replenishment')).body),
+    async order(lines: { skuId: string; quantity: number }[], code = `O-${randomUUID().slice(0, 8)}`) {
+      return orderSchema.parse(commandResponseSchema.parse(expect200(await api.post('/orders', { code, lines })).body).result);
+    },
   };
 }
 
@@ -121,3 +133,10 @@ export const REPLENISHMENT_INVARIANTS: InvariantCheck[] = [
            WHERE p.enabled AND (l.type <> 'STORAGE' OR NOT l.forward_pick OR p.min_quantity < 0 OR p.min_quantity >= p.max_quantity)`,
   },
 ];
+
+/** REPLENISHMENT tasks of the warehouse, oldest first. */
+export async function replenishmentTasks(owner: DataSource) {
+  return owner.query<{ id: string; status: string; planned: number; confirmed: number; closed_short: number; source_balance_id: string; destination_location_id: string; replenishment_trigger: string; replenishment_basis: Record<string, unknown>; assignee_user_id: string | null }[]>(
+    `SELECT id, status, planned, confirmed, closed_short, source_balance_id, destination_location_id, replenishment_trigger, replenishment_basis, assignee_user_id
+       FROM wms.tasks WHERE type = 'REPLENISHMENT' ORDER BY created_at, id`);
+}
