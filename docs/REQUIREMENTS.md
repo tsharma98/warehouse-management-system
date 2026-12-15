@@ -238,3 +238,7 @@ See ARCHITECTURE.md for detailed contracts. Unresolved abnormal partial actual d
 
 **Known limitation (preserved):** demand above the combined pick-face maxima of a SKU cannot be reserved whole under dedicated picking (D-053).
 
+
+## INT-02 review corrections (owner explicitly authorized, 2026-12-16)
+
+Resolve REVIEW-REP-01 R01–R04 without new features: share effective configured pick-face capacity between planning/oversize reporting/waiting-order progression; preserve outstanding work across source-role edits; permit authorized versioned policy deactivation when its location is unusable; distinguish unfulfilled shortage/blocked/no-room results from covered needs. Preserve claims, physical conservation, transaction/authentication/assignment/audit controls, explicit picking release and assessment defaults. Acceptance scenarios are the genuine review reproductions; add focused regressions plus integrated and migration rehearsal evidence. Existing proposed decisions remain proposed.
