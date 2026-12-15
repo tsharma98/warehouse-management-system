@@ -98,7 +98,7 @@ export function InboundOrderPage({ warehouseId, userId, timezone }: { warehouseI
       <CustodyRecovery command={command} />
       <StatGrid>
         <Stat label="Units expected" value={detail.expected} />
-        <Stat label="Units received" value={detail.received} note={detail.expected > 0 ? `${Math.floor((detail.received / detail.expected) * 100)}%` : undefined} />
+        <Stat label="Units received" value={detail.received} note={detail.expected > 0 ? `${Math.floor((detail.received * 100) / detail.expected)}%` : undefined} />
         <Stat label="Outstanding" value={detail.remaining} tone={overdue ? 'warn' : 'neutral'} note={detail.closedShort ? `${detail.closedShort} closed short` : undefined} />
         <Stat label="Exceptions to resolve" value={openExceptions} tone={openExceptions ? 'warn' : 'neutral'} icon={openExceptions ? 'alert' : undefined} />
       </StatGrid>

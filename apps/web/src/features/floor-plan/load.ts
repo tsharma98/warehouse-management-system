@@ -16,8 +16,8 @@ export interface Utilization {
  */
 export function utilization({ unitCapacity, maxWeightG, load }: Measured): Utilization | null {
   const weightUnknown = maxWeightG !== null && load.effectiveWeightG === null;
-  const units = unitCapacity === null ? null : (load.effectiveUnits / unitCapacity) * 100;
-  const weight = maxWeightG === null || load.effectiveWeightG === null ? null : (load.effectiveWeightG / maxWeightG) * 100;
+  const units = unitCapacity === null ? null : (load.effectiveUnits * 100) / unitCapacity;
+  const weight = maxWeightG === null || load.effectiveWeightG === null ? null : (load.effectiveWeightG * 100) / maxWeightG;
   if (units === null && weight === null) return null;
   return (weight ?? -1) > (units ?? -1) ? { percent: weight!, by: 'weight', weightUnknown } : { percent: units!, by: 'units', weightUnknown };
 }

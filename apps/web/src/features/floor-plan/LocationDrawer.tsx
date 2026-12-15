@@ -175,7 +175,7 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
 );
 
 function Limit({ name, used, limit, text, limitText }: { name: string; used: number | null; limit: number | null; text: string; limitText: string | null }) {
-  const percent = used !== null && limit !== null ? percentText((used / limit) * 100) : null;
+  const percent = used !== null && limit !== null ? percentText((used * 100) / limit) : null;
   return (
     <div className="space-y-1 text-sm">
       <p className="flex justify-between gap-3 tabular-nums">

@@ -75,6 +75,11 @@ describe('load of a location', () => {
     expect([0, 1, 24, 25, 49, 50, 84, 85, 100, 101].map(step)).toEqual(['empty', 'low', 'low', 'medium', 'medium', 'high', 'high', 'near', 'near', 'over']);
   });
 
+  it('computes the share without a rounding error: 57 of 100 is 57%, 110 of 100 is 110%', () => {
+    const text = (effectiveUnits: number, unitCapacity = 100) => loadText(place('A', 'A-1', { unitCapacity }, { effectiveUnits }));
+    expect([text(57), text(29), text(110), text(7, 50), text(85)]).toEqual(['57% of units', '29% of units', '110% of units', '14% of units', '85% of units']);
+  });
+
   it('rounds so that the text never contradicts a limit', () => {
     expect([0, 0.4, 84.9, 99.99, 100, 100.01, 120].map(percentText)).toEqual(['0%', 'below 1%', '84%', '99%', '100%', '101%', '120%']);
   });
