@@ -1,0 +1,49 @@
+WMS
+Demo Worker · Visual Review Warehouse
+Sign out
+Back to my tasks
+Pick · RICE-5KG
+
+Rice 5 kg bag
+
+In progress
+
+From
+
+DRY-B1
+
+To
+
+PACK-01
+
+4
+remaining of 10 · 6 done
+
+Batch
+R-OLD
+Expiry
+2026-12-20
+Stock
+Accepted
+Order
+SO-RICE-01
+
+Pick 6 units to PACK-01: recorded.
+
+Confirm what you did
+Scan source location
+
+Go to DRY-B1
+
+Scan item (SKU or barcode)
+Scan batch
+Scan destination location
+
+Take it to PACK-01
+
+Actual quantity
+
+4 remaining
+
+Confirm
+Report a problem

@@ -1,0 +1,576 @@
+{
+  "applicationSha": "c2260222741a182ebdd13d91cd148ee7cc3e707e",
+  "verdict": "PASS WITH LIMITATIONS",
+  "independentScenarioPasses": 23,
+  "scenarios": [
+    {
+      "name": "standard demo control tower",
+      "status": "PASS",
+      "detail": {
+        "height": 1589,
+        "zones": 5
+      },
+      "run": "baseline-corrected"
+    },
+    {
+      "name": "DRY-B2 weight limit, drill-down and keyboard return",
+      "status": "PASS",
+      "detail": [
+        {
+          "code": "DRY-B2",
+          "unit_capacity": 100,
+          "max_weight_g": "100000",
+          "units": 20,
+          "weight_g": "100000"
+        }
+      ],
+      "run": "baseline-corrected"
+    },
+    {
+      "name": "inventory composition and SQL totals",
+      "status": "PASS",
+      "detail": [
+        {
+          "code": "DETERGENT",
+          "physical": 28,
+          "held": 0,
+          "custody": 0
+        },
+        {
+          "code": "MILK-1L",
+          "physical": 60,
+          "held": 10,
+          "custody": 0
+        },
+        {
+          "code": "RICE-5KG",
+          "physical": 65,
+          "held": 0,
+          "custody": 0
+        }
+      ],
+      "run": "baseline-corrected"
+    },
+    {
+      "name": "zone distribution compared with independent SQL",
+      "status": "PASS",
+      "detail": [
+        {
+          "name": "Ambient storage",
+          "physical": 64
+        },
+        {
+          "name": "Chemical storage",
+          "physical": 28
+        },
+        {
+          "name": "Chilled storage",
+          "physical": 50
+        },
+        {
+          "name": "Packing and dispatch",
+          "physical": 0
+        },
+        {
+          "name": "Receiving",
+          "physical": 11
+        }
+      ],
+      "run": "baseline-corrected"
+    },
+    {
+      "name": "product distribution and table alternative",
+      "status": "PASS",
+      "detail": [
+        {
+          "code": "COLD-A1",
+          "quantity": 10
+        },
+        {
+          "code": "COLD-A2",
+          "quantity": 40
+        },
+        {
+          "code": "RCV-01",
+          "quantity": 10
+        }
+      ],
+      "run": "baseline-corrected"
+    },
+    {
+      "name": "standard cancelled order visual accounting",
+      "status": "PASS",
+      "detail": "Orders\nSO-MILK-02\nCancelled\n\nDemand date 2026-12-15 \u00b7 1 line\n\nRefresh order\n\nOrder cancelled\n\nNothing was dispatched, and the order holds no stock any more. Returns and losses of picked goods are recorded as movements under Inventory.\n\n5 units were picked. Where are they now?\nReturned\n5\nRecorded as lost\n0\nStill with this order\n0\nFulfilment\n\nNo further work.\n\nTasks\nTask\tStatus\tRemaining\tAssignee\t\nActions\n\nPick\tCompleted\t0\t\u2014\t\nRecover\tCompleted\t0\t\u2014\t\n\nReassign, cancel or short-close on the task board.\n\nLines\nSKU\tOrdered\tReserved in storage\tPicked\tDispatched\tDeficit\tInvalid backing\nMILK-1L\t8\t0\t0\t0\t0\t0\nCommitment lineage\nTechnical record of the stock behind each line and every replacement.\nPackage\nStatus\nVoid\nCode\nPKG-7C7E0B95-2BEE-4A55-9FDD-EED389FB4941\nPacked\nNot yet\nPacking at\nPACK-01\nStaging at\n\u2014\nWhat happened\n\nNewest first, times in Asia/Kolkata\n\nGoods recovered from order\nDemo Worker \u00b7 Dec 15, 2026, 11:41 AM\nOrder cancelled\nDemo Worker \u00b7 Dec 15, 2026, 11:41 AM\nCancellation requested\n\u201cCustomer cancelled\u201d\nDemo Manager \u00b7 Dec 15, 2026, 11:41 AM\nOrder released\nDemo Manager \u00b7 Dec 15, 2026, 11:41 AM\nOrder allocated\nDemo Manager \u00b7 Dec 15, 2026, 11:41 AM\nOrder created\nDemo Manager \u00b7 Dec 15, 2026, 11:41 AM\n\nChange history of this order",
+      "run": "baseline-corrected"
+    },
+    {
+      "name": "responsive manager layouts",
+      "status": "PASS",
+      "detail": [
+        {
+          "width": 390,
+          "path": "/manager",
+          "inner": 390,
+          "scroll": 390,
+          "height": 3204
+        },
+        {
+          "width": 390,
+          "path": "/manager/floor-plan",
+          "inner": 390,
+          "scroll": 390,
+          "height": 1390
+        },
+        {
+          "width": 390,
+          "path": "/manager/inventory",
+          "inner": 390,
+          "scroll": 390,
+          "height": 1629
+        },
+        {
+          "width": 390,
+          "path": "/manager/planning",
+          "inner": 390,
+          "scroll": 390,
+          "height": 5941
+        },
+        {
+          "width": 768,
+          "path": "/manager",
+          "inner": 768,
+          "scroll": 768,
+          "height": 2572
+        },
+        {
+          "width": 768,
+          "path": "/manager/floor-plan",
+          "inner": 768,
+          "scroll": 768,
+          "height": 900
+        },
+        {
+          "width": 768,
+          "path": "/manager/inventory",
+          "inner": 768,
+          "scroll": 768,
+          "height": 1380
+        },
+        {
+          "width": 768,
+          "path": "/manager/planning",
+          "inner": 768,
+          "scroll": 768,
+          "height": 3879
+        },
+        {
+          "width": 1024,
+          "path": "/manager",
+          "inner": 1024,
+          "scroll": 1024,
+          "height": 2261
+        },
+        {
+          "width": 1024,
+          "path": "/manager/floor-plan",
+          "inner": 1024,
+          "scroll": 1024,
+          "height": 900
+        },
+        {
+          "width": 1024,
+          "path": "/manager/inventory",
+          "inner": 1024,
+          "scroll": 1024,
+          "height": 1396
+        },
+        {
+          "width": 1024,
+          "path": "/manager/planning",
+          "inner": 1024,
+          "scroll": 1024,
+          "height": 3727
+        },
+        {
+          "width": 1440,
+          "path": "/manager",
+          "inner": 1440,
+          "scroll": 1440,
+          "height": 1589
+        },
+        {
+          "width": 1440,
+          "path": "/manager/floor-plan",
+          "inner": 1440,
+          "scroll": 1440,
+          "height": 900
+        },
+        {
+          "width": 1440,
+          "path": "/manager/inventory",
+          "inner": 1440,
+          "scroll": 1440,
+          "height": 1110
+        },
+        {
+          "width": 1440,
+          "path": "/manager/planning",
+          "inner": 1440,
+          "scroll": 1440,
+          "height": 3494
+        }
+      ],
+      "run": "baseline-corrected"
+    },
+    {
+      "name": "V-15 worker mobile refused scan, offline, reload, retry and recorded feedback",
+      "status": "PASS",
+      "detail": {
+        "viewport": "360x640",
+        "received": 100,
+        "workerManagerRead": 403
+      },
+      "run": "corrections"
+    },
+    {
+      "name": "VQ-05 warehouse-local date across three device time zones and unread state",
+      "status": "PASS",
+      "detail": [
+        {
+          "timezoneId": "Asia/Kolkata",
+          "device": "Tue Dec 15 2026 00:45:00 GMT+0530 (India Standard Time)",
+          "utc": "2026-12-14T19:15:00.000Z",
+          "proposed": "2026-12-15"
+        },
+        {
+          "timezoneId": "UTC",
+          "device": "Mon Dec 14 2026 19:15:00 GMT+0000 (Coordinated Universal Time)",
+          "utc": "2026-12-14T19:15:00.000Z",
+          "proposed": "2026-12-15"
+        },
+        {
+          "timezoneId": "America/Los_Angeles",
+          "device": "Mon Dec 14 2026 11:15:00 GMT-0800 (Pacific Standard Time)",
+          "utc": "2026-12-14T19:15:00.000Z",
+          "proposed": "2026-12-15"
+        }
+      ],
+      "run": "corrections"
+    },
+    {
+      "name": "VQ-01 and VQ-02 large control tower, complete groups, critical expiry first",
+      "status": "PASS",
+      "detail": {
+        "totalLocations": 231,
+        "visibleCards": 12,
+        "totalCards": 15,
+        "height": 2089,
+        "attention": [
+          "3 units unidentifiedExceptionPO-MILK-01. At RCV-01.Since Dec 15, 2026, 11:40 AM",
+          "3 units unidentifiedExceptionREV-UNKNOWN. At ZZZ-REVIEW-UNKNOWN.Since Dec 15, 2026, 11:47 AM",
+          "SO-DET-01On holdOn hold: Insufficient eligible stock for the complete order allocation.",
+          "3 products with expired stockExpired6 units expired and still in the building. Most: REV-EXPIRED-0, REV-EXPIRED-1, REV-EXPIRED-2.Show all 3",
+          "RICE-5KGExpiry12 units expire within 7 days.",
+          "206 places at 85 to 100% of a limitLimitFullest: DRY-B2, REV-000, REV-001, \u2026Show all 206"
+        ],
+        "groupLocations": 206
+      },
+      "run": "resume"
+    },
+    {
+      "name": "VQ-03 select late packing, staging, recovery and stock loss beyond first 200",
+      "status": "PASS",
+      "detail": {
+        "locations": 231,
+        "balances": 220,
+        "lateBalanceInitial": 17,
+        "lateBalanceAfter": 14,
+        "orderId": "e9d5f86e-1112-4035-805f-ecab36efdae6"
+      },
+      "run": "resume"
+    },
+    {
+      "name": "unknown weight and blocked location are explicit in drill-down",
+      "status": "PASS",
+      "detail": [
+        {
+          "code": "ZZZ-REVIEW-UNKNOWN",
+          "blocked": false,
+          "unit_capacity": 100,
+          "max_weight_g": null
+        },
+        {
+          "code": "ZZZ-REVIEW-BLOCKED",
+          "blocked": true,
+          "unit_capacity": 100,
+          "max_weight_g": null
+        }
+      ],
+      "run": "resume"
+    },
+    {
+      "name": "incomplete attention after a failed actual source read",
+      "status": "PASS",
+      "detail": "Failed exceptions read is disclosed; other panels remain.",
+      "run": "resume"
+    },
+    {
+      "name": "outbound six picked, four reserved: final visual and SQL comparison",
+      "status": "PASS",
+      "detail": [
+        {
+          "storage": 4,
+          "custody": 6
+        }
+      ],
+      "run": "final-probes"
+    },
+    {
+      "name": "VQ-04 picked stock labelled, actions absent, failed read unknown",
+      "status": "PASS",
+      "detail": [
+        {
+          "code": "DRY-B1",
+          "units": 38
+        },
+        {
+          "code": "PACK-01",
+          "units": 6
+        }
+      ],
+      "run": "final-probes"
+    },
+    {
+      "name": "VQ-04 positive control: accepted dock goods still offer putaway",
+      "status": "PASS",
+      "detail": {
+        "acceptedAtDock": 3,
+        "action": "Put away\u2026"
+      },
+      "run": "final-probes"
+    },
+    {
+      "name": "unit capacity includes incoming claims and unknown weight is not zero",
+      "status": "PASS",
+      "detail": [
+        {
+          "pending": 2,
+          "unidentified": 3
+        }
+      ],
+      "run": "final-probes"
+    },
+    {
+      "name": "busy responsive and keyboard navigation",
+      "status": "PASS",
+      "detail": [
+        {
+          "width": 390,
+          "path": "/manager",
+          "scroll": 390,
+          "height": 4430
+        },
+        {
+          "width": 390,
+          "path": "/manager/floor-plan",
+          "scroll": 390,
+          "height": 11236
+        },
+        {
+          "width": 390,
+          "path": "/manager/inventory",
+          "scroll": 390,
+          "height": 2533
+        },
+        {
+          "width": 390,
+          "path": "/manager/orders/ca5a6d5e-d540-4f9e-8abd-cd4c64046199",
+          "scroll": 390,
+          "height": 3058
+        },
+        {
+          "width": 390,
+          "path": "/manager/inbound/9ccc72f5-1de0-4625-bf9f-2ae18409c821",
+          "scroll": 390,
+          "height": 2475
+        },
+        {
+          "width": 768,
+          "path": "/manager",
+          "scroll": 768,
+          "height": 3303
+        },
+        {
+          "width": 768,
+          "path": "/manager/floor-plan",
+          "scroll": 768,
+          "height": 10628
+        },
+        {
+          "width": 768,
+          "path": "/manager/inventory",
+          "scroll": 768,
+          "height": 2164
+        },
+        {
+          "width": 768,
+          "path": "/manager/orders/ca5a6d5e-d540-4f9e-8abd-cd4c64046199",
+          "scroll": 768,
+          "height": 2357
+        },
+        {
+          "width": 768,
+          "path": "/manager/inbound/9ccc72f5-1de0-4625-bf9f-2ae18409c821",
+          "scroll": 768,
+          "height": 1944
+        },
+        {
+          "width": 1024,
+          "path": "/manager",
+          "scroll": 1024,
+          "height": 2892
+        },
+        {
+          "width": 1024,
+          "path": "/manager/floor-plan",
+          "scroll": 1024,
+          "height": 10644
+        },
+        {
+          "width": 1024,
+          "path": "/manager/inventory",
+          "scroll": 1024,
+          "height": 2180
+        },
+        {
+          "width": 1024,
+          "path": "/manager/orders/ca5a6d5e-d540-4f9e-8abd-cd4c64046199",
+          "scroll": 1024,
+          "height": 2373
+        },
+        {
+          "width": 1024,
+          "path": "/manager/inbound/9ccc72f5-1de0-4625-bf9f-2ae18409c821",
+          "scroll": 1024,
+          "height": 1960
+        },
+        {
+          "width": 1440,
+          "path": "/manager",
+          "scroll": 1440,
+          "height": 2089
+        },
+        {
+          "width": 1440,
+          "path": "/manager/floor-plan",
+          "scroll": 1440,
+          "height": 9790
+        },
+        {
+          "width": 1440,
+          "path": "/manager/inventory",
+          "scroll": 1440,
+          "height": 1894
+        },
+        {
+          "width": 1440,
+          "path": "/manager/orders/ca5a6d5e-d540-4f9e-8abd-cd4c64046199",
+          "scroll": 1440,
+          "height": 1631
+        },
+        {
+          "width": 1440,
+          "path": "/manager/inbound/9ccc72f5-1de0-4625-bf9f-2ae18409c821",
+          "scroll": 1440,
+          "height": 1575
+        }
+      ],
+      "run": "final-probes"
+    },
+    {
+      "name": "sampled text contrast on six rendered page-size combinations",
+      "status": "PASS",
+      "detail": [
+        {
+          "width": 390,
+          "path": "/manager",
+          "count": 210,
+          "min": 5.7158843329718225
+        },
+        {
+          "width": 390,
+          "path": "/manager/floor-plan?zone=REV-BUSY",
+          "count": 673,
+          "min": 5.4750177129541
+        },
+        {
+          "width": 390,
+          "path": "/manager/inventory",
+          "count": 188,
+          "min": 5.7158843329718225
+        },
+        {
+          "width": 1440,
+          "path": "/manager",
+          "count": 237,
+          "min": 5.173143952027672
+        },
+        {
+          "width": 1440,
+          "path": "/manager/floor-plan?zone=REV-BUSY",
+          "count": 700,
+          "min": 5.173143952027672
+        },
+        {
+          "width": 1440,
+          "path": "/manager/inventory",
+          "count": 215,
+          "min": 5.173143952027672
+        }
+      ],
+      "run": "final-probes"
+    },
+    {
+      "name": "VQ-03 location list failure is visible and retry restores late locations",
+      "status": "PASS",
+      "detail": "Failure visible, retry restores ZZZ-REVIEW-STAGE.",
+      "run": "final-resume"
+    },
+    {
+      "name": "synthetic planning is explicitly labelled and demo forecast is still explainable",
+      "status": "PASS",
+      "detail": "Warehouse Intelligence Centre\n\nBusiness date 2026-12-15, planning through 2026-12-21. Calculated 12/15/2026, 11:50:14 AM. Nothing here changes stock or work.\n\nDemand evidence\nReal order history\nSynthetic demo history (separate)\nRefresh calculations\n\nSynthetic demo history\n\nThe forecast, shortages, workforce and labour cost below use invented demand for demonstration, never mixed with real orders. Stock, open orders, storage and financial values are real.\n\nCritical recommendations\n3of 215\nSKUs with a projected shortage\n2of 7\nWorkers required\n10 available, 1 short\nEstimated labour cost\n2240.33INR over 7 days\nRecommendations\nDemand\nWorkforce\nFinancials\nStorage\nAssumptions\nRecommendations\n\nMost severe first. Each links to the screen where an authorized person can act.\n\nCritical\nExpired stock\nSKU REV-EXPIRED-0: 2 expired physical units.\nInspect and reconcile restricted stock.\nCritical\nExpired stock\nSKU REV-EXPIRED-1: 2 expired physical units.\nInspect and reconcile restricted stock.\nCritical\nExpired stock\nSKU REV-EXPIRED-2: 2 expired physical units.\nInspect and reconcile restricted stock.\nWarning\nProjected shortage\nSKU DETERGENT: forecast 26 + unbacked backlog 50 - available 28 = shortage 48.\nReview inbound requirements.\nWarning\nProjected shortage\nSKU MILK-1L: forecast 84 + unbacked backlog 0 - available 50 = shortage 34.\nReview inbound requirements.\nWarning\nNear expiry\nSKU RICE-5KG: 12 physical units expire after 2026-12-15 through 2026-12-22; 6 units are eligible for FEFO allocation.\nPrioritize eligible FEFO allocation.\nWarning\nLabour gap\nRequired 1, available 0, gap 1 over 7 days.\nReview staffing and manual assignments.\nWarning\nLocation near weight limit\nDRY-B2: effective 100000/100000 grams, including pending incoming.\nPrevent capacity-increasing moves; valid claim conversion remains subject to operational validation.\nWarning\nLocation nearly full\nREV-000: effective 1/1 units, including pending incoming.\nPrevent capacity-increasing moves; valid claim conversion remains subject to operational validation.\nWarning\nLocation nearly full\nREV-001: effective 1/1 units, including pending incoming.\nPrevent capacity-increasing moves; valid claim conversion remains subject to ",
+      "run": "final-resume"
+    },
+    {
+      "name": "keyboard focus ring remains visible",
+      "status": "PASS",
+      "detail": {
+        "focusVisible": true,
+        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+      },
+      "run": "accessibility-hold"
+    },
+    {
+      "name": "390px worker held feedback is visible and leaves custody unchanged",
+      "status": "PASS",
+      "detail": {
+        "before": [
+          {
+            "custody": 6
+          }
+        ],
+        "after": [
+          {
+            "custody": 6
+          }
+        ],
+        "remaining": 4
+      },
+      "run": "accessibility-hold"
+    }
+  ],
+  "materialFinding": "FVA-01: tile border contrast below proposed 3:1 design target",
+  "secondEngine": "WebKit unavailable; launch executable absent",
+  "screenReader": "Not executed"
+}

@@ -1,0 +1,40 @@
+[
+  {
+    "name": "V-15 worker mobile refused scan, offline, reload, retry and recorded feedback",
+    "status": "PASS",
+    "detail": {
+      "viewport": "360x640",
+      "received": 100,
+      "workerManagerRead": 403
+    }
+  },
+  {
+    "name": "outbound visualization and VQ-04 picked receipt stock",
+    "status": "FAIL",
+    "error": "TimeoutError: locator.selectOption: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByLabel('Assigned picker')\u001b[22m\n"
+  },
+  {
+    "name": "VQ-05 warehouse-local date across three device time zones and unread state",
+    "status": "PASS",
+    "detail": [
+      {
+        "timezoneId": "Asia/Kolkata",
+        "device": "Tue Dec 15 2026 00:45:00 GMT+0530 (India Standard Time)",
+        "utc": "2026-12-14T19:15:00.000Z",
+        "proposed": "2026-12-15"
+      },
+      {
+        "timezoneId": "UTC",
+        "device": "Mon Dec 14 2026 19:15:00 GMT+0000 (Coordinated Universal Time)",
+        "utc": "2026-12-14T19:15:00.000Z",
+        "proposed": "2026-12-15"
+      },
+      {
+        "timezoneId": "America/Los_Angeles",
+        "device": "Mon Dec 14 2026 11:15:00 GMT-0800 (Pacific Standard Time)",
+        "utc": "2026-12-14T19:15:00.000Z",
+        "proposed": "2026-12-15"
+      }
+    ]
+  }
+]

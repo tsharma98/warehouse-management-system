@@ -1,5 +1,11 @@
 # Test Plan
 
+## Final visual acceptance — Codex, 2026-12-15
+
+Application `c2260222741a182ebdd13d91cd148ee7cc3e707e`, exact archive and new PostgreSQL 17.12 database. Actual results: build/typecheck PASS; **36 focused web unit tests / 6 files PASS**; standard demo setup/walkthrough PASS; **23 distinct independent browser/SQL scenario groups PASS**, including VQ-01–05, 231 locations/15 zones, late selection among 220 balances, mobile refusal/pending/reload/retry/held feedback, SQL quantity comparisons and keyboard navigation. No document overflow in 36 manager page/width combinations. Text sample: 2,223 checks, minimum 5.17:1. Tile borders miss the proposed 3:1 target (FVA-01). WebKit unavailable; actual screen reader not run. Full author suites/CI and lint not repeated. Earlier harness/setup failures and corrected results retained.
+
+**Visual verdict: PASS WITH LIMITATIONS; overall release remains blocked separately.** Restricted functional investigation not resumed. [Findings, exact evidence and limitations](reviews/FINAL_VISUAL_ACCEPTANCE_CODEX.md). Publication preparation reviewed artifacts only; no further tests were executed.
+
 > **Status (2026-12-14):** AT-01–AT-24 pass locally on `bb2dd36`; see the [P0 acceptance matrix](P0_ACCEPTANCE_MATRIX.md) and FINAL-ACCEPTANCE in §8. Independent revalidation, hosted validation and CI on that commit are pending. Record only real results in §8.
 
 Tests trace to requirement IDs in [REQUIREMENTS.md](REQUIREMENTS.md). Tooling is chosen after architecture is accepted. Acceptance tests AT-01–AT-27 and the demo scenario are defined once, in REQUIREMENTS.md §4–5 (not duplicated here); AT-## also names EC-##.

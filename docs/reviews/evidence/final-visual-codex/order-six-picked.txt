@@ -1,0 +1,167 @@
+Skip to content
+WMS
+Visual Review Warehouse · VISUAL
+
+Workspace
+
+Overview
+Floor plan
+
+Operations
+
+Inbound
+Orders
+Tasks
+My tasks
+Exceptions
+2
+open
+
+Inventory
+
+Inventory
+Adjustments
+
+Planning
+
+Intelligence & planning
+
+Warehouse setup
+
+Locations
+Zones
+SKUs
+
+Administration
+
+Audit trail
+
+Operations
+Orders
+
+Demo Manager
+Manager
+Sign out
+Orders
+SO-RICE-01
+Released
+
+Demand date 2026-12-15 · 1 line
+
+Refresh order
+Revalidate
+Ordered
+(done)
+Reserved
+(done)
+Released
+(done)
+4
+Picked
+5
+Packed
+6
+Staged
+7
+Dispatched
+
+6 of 10 units picked. Packing, staging and dispatch count for the complete package, not per unit.
+
+Picked
+6
+Reserved in storage
+4
+Without stock
+0
+Fulfilment
+
+Pick, pack, stage and hand over. Each step is verified by scan.
+
+Execution assignee
+Unassigned
+Demo Worker
+Demo Manager (manager)
+
+Gets the tasks created below. Tasks can be reassigned later.
+
+Pack
+
+After every unit is picked: one task to verify and pack the whole order.
+
+Create packing task
+
+Stage
+
+After packing: move the package to a staging location.
+
+Staging location
+Choose staging
+STAGE-01
+ZZZ-REVIEW-STAGE
+Create staging tasks
+
+Dispatch
+
+After staging: one task to confirm the complete handover.
+
+Create dispatch task
+
+Stock problem?
+
+Replaces backing that was lost or became ineligible and creates new pick tasks for it.
+
+Replace backing and regenerate picks
+Tasks
+Task	Status	Remaining	Assignee	
+Actions
+
+Pick	In progress	4	
+Demo Worker	
+
+Reassign, cancel or short-close on the task board.
+
+Picked goods in this order's custody
+SKU	Batch	Expiry	Location	Condition	Quantity
+RICE-5KG	R-OLD	2026-12-20	PACK-01	Accepted	6
+Lines
+SKU	Ordered	Reserved in storage	Picked	Dispatched	Deficit	Invalid backing
+RICE-5KG	10	4	6	0	0	0
+Recovery
+
+Only for goods and work that were physically verified. Record a physical loss under Adjustments first.
+
+Direct verified physical recovery
+Create a task that moves picked goods out of this order's custody.
+Verify stopped work or a found short-pick remainder
+No task of this order is waiting for a manager.
+Commitment lineage
+Technical record of the stock behind each line and every replacement.
+Package
+Status
+Needs packing
+Code
+PKG-A241A194-08F5-430E-A26D-41B0447A4C76
+Packed
+Not yet
+Packing at
+PACK-01
+Staging at
+—
+Cancel order
+
+Cannot be undone. Work stops, and every picked unit must be returned by scan or recorded as lost before the order closes.
+
+Cancellation reason
+Request cancellation
+What happened
+
+Newest first, times in Asia/Kolkata
+
+Order released
+Demo Manager · Dec 15, 2026, 11:47 AM
+Order allocated
+Demo Manager · Dec 15, 2026, 11:40 AM
+Order created
+Demo Manager · Dec 15, 2026, 11:40 AM
+
+Change history of this order

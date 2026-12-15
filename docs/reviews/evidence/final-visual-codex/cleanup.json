@@ -1,0 +1,12 @@
+{
+  "applicationListener3256": "stopped; lsof returned no listener",
+  "disposableContainer": "removed; docker ps -a name filter returned no match",
+  "existingReviewFilesChecked": 26,
+  "existingReviewFilesChanged": [],
+  "applicationCandidateFilesChanged": [],
+  "workspaceHead": "27e99c70904aa2ef72a807f0d398272d91a2130d",
+  "branchesCreated": 0,
+  "commitsCreated": 0,
+  "prsCreated": 0,
+  "deployments": 0
+}

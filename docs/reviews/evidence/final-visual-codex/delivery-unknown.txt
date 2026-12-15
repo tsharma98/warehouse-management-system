@@ -1,0 +1,163 @@
+Skip to content
+WMS
+Visual Review Warehouse · VISUAL
+
+Workspace
+
+Overview
+Floor plan
+
+Operations
+
+Inbound
+Orders
+Tasks
+My tasks
+Exceptions
+2
+open
+
+Inventory
+
+Inventory
+Adjustments
+
+Planning
+
+Intelligence & planning
+
+Warehouse setup
+
+Locations
+Zones
+SKUs
+
+Administration
+
+Audit trail
+
+Operations
+Inbound
+
+Demo Manager
+Manager
+Sign out
+Inbound
+Expectation PO-RICE-01
+Received
+
+Expected 2026-12-15 at RCV-01
+
+Report unexpected goods…
+Close expectation…
+Units expected
+44
+Units received
+44100%
+Outstanding
+0
+Exceptions to resolve
+0
+44 units received. Where are they now?
+Waiting for inspection
+0
+Accepted, outside storage
+0
+In storage
+38
+Picked for an order
+0
+Outside storage, state not known
+6
+Held or rejected
+0
+No longer in this list
+0
+Expected lines
+SKU	Expected	Received	Outstanding	Closed short	Progress	Receiving task
+RICE-5KG
+Rice 5 kg bag
+	44	44	0	0	
+	
+Completed
+Demo Worker
+Received goods
+
+Where the received goods are now and what they need next. Restricted unexpected goods never become available; they leave by verified removal.
+
+It is not known which goods outside storage are already picked for an order, so no putaway or removal is offered for them.
+
+Unexpected server response (400).
+
+Try again
+Location	SKU	Batch / expiry	Condition	Quantity	In tasks	
+Actions
+
+DRY-B1	RICE-5KG	R-OLD
+exp 2026-12-20
+	Accepted	6	0	
+
+PACK-01	RICE-5KG	R-OLD
+exp 2026-12-20
+	Accepted
+Picked or not: not known
+	6	0	
+
+DRY-B1	RICE-5KG	R-NEW
+exp 2027-06-13
+	Accepted	32	0	
+Tasks
+Task	Where	Status	Progress	Assignee and actions
+
+Receive RICE-5KG
+	RCV-01	
+Completed	44 / 44
+	
+Demo Worker
+
+
+Inspect (QC) RICE-5KG
+Batch R-OLD
+	RCV-01	
+Completed	12 / 12
+	
+Demo Worker
+
+
+Put away RICE-5KG
+Batch R-OLD
+	RCV-01 → DRY-B1	
+Completed	12 / 12
+	
+Demo Worker
+
+
+Inspect (QC) RICE-5KG
+Batch R-NEW
+	RCV-01	
+Completed	32 / 32
+	
+Demo Worker
+
+
+Put away RICE-5KG
+Batch R-NEW
+	RCV-01 → DRY-B1	
+Completed	32 / 32
+	
+Demo Worker
+
+
+Pick RICE-5KG
+Batch R-OLD
+	DRY-B1 → PACK-01	
+In progress	6 / 10
+	
+Demo Worker
+Receipts
+
+One record per receipt, never merged: its receipt time stays with the goods and decides picking order.
+
+SKU	Batch	Expiry	Received	Quantity
+RICE-5KG	R-OLD	2026-12-20	Dec 15, 2026, 11:40 AM	12
+RICE-5KG	R-NEW	2027-06-13	Dec 15, 2026, 11:40 AM	32

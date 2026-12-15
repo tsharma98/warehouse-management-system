@@ -1,0 +1,21 @@
+PASS outbound six picked, four reserved: final visual and SQL comparison [{"storage":4,"custody":6}]
+PASS VQ-04 picked stock labelled, actions absent, failed read unknown [{"code":"DRY-B1","units":38},{"code":"PACK-01","units":6}]
+PASS VQ-04 positive control: accepted dock goods still offer putaway {"acceptedAtDock":3,"action":"Put away…"}
+PASS unit capacity includes incoming claims and unknown weight is not zero [{"pending":2,"unidentified":3}]
+PASS busy responsive and keyboard navigation [{"width":390,"path":"/manager","scroll":390,"height":4430},{"width":390,"path":"/manager/floor-plan","scroll":390,"height":11236},{"width":390,"path":"/manager/inventory","scroll":390,"height":2533},{"width":390,"path":"/manager/orders/ca5a6d5e-d540-4f9e-8abd-cd4c64046199","scroll":390,"height":3058},{"width":390,"path":"/manager/inbound/9ccc72f5-1de0-4625-bf9f-2ae18409c821","scroll":390,"height":2475},{"width":768,"path":"/manager","scroll":768,"height":3303},{"width":768,"path":"/manager/floor-plan","scroll":768,"height":10628},{"width":768,"path":"/manager/inventory","scroll":768,"height":2164},{"width":768,"path":"/manager/orders/ca5a6d5e-d540-4f9e-8abd-cd4c64046199","scroll":768,"height":2357},{"width":768,"path":"/manager/inbound/9ccc72f5-1de0-4625-bf9f-2ae18409c821","scroll":768,"height":1944},{"width":1024,"path":"/manager","scroll":1024,"height":2892},{"width":1024,"path":"/manager/floor-plan","scroll":1024,"height":10644},{"width":1024,"path":"/manager/inventory","scroll":1024,"height":2180},{"width":1024,"path":"/manager/orders/ca5a6d5e-d540-4f9e-8abd-cd4c64046199","scroll":1024,"height":2373},{"width":1024,"path":"/manager/inbound/9ccc72f5-1de0-4625-bf9f-2ae18409c821","scroll":1024,"height":1960},{"width":1440,"path":"/manager","scroll":1440,"height":2089},{"width":1440,"path":"/manager/floor-plan","scroll":1440,"height":9790},{"width":1440,"path":"/manager/inventory","scroll":1440,"height":1894},{"width":1440,"path":"/manager/orders/ca5a6d5e-d540-4f9e-8abd-cd4c64046199","scroll":1440,"height":1631},{"width":1440,"path":"/manager/inbound/9ccc72f5-1de0-4625-bf9f-2ae18409c821","scroll":1440,"height":1575}]
+FAIL VQ-03 location list failure is visible and retry restores late locations Error: expect(locator).toBeVisible() failed
+
+Locator: getByRole('alert').filter({ hasText: 'Staging locations could not be read.' })
+Expected: visible
+Timeout: 5000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toBeVisible" getByRole('alert').filter({ hasText: 'Staging locations could not be read.' }) with timeout 5000ms
+  - waiting for getByRole('alert').filter({ hasText: 'Staging locations could not be read.' })
+
+FAIL synthetic planning is explicitly labelled and demo forecast is still explainable TimeoutError: locator.check: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByLabel('Synthetic demo history')[22m
+
+PASS sampled text contrast on six rendered page-size combinations [{"width":390,"path":"/manager","count":210,"min":5.7158843329718225},{"width":390,"path":"/manager/floor-plan?zone=REV-BUSY","count":673,"min":5.4750177129541},{"width":390,"path":"/manager/inventory","count":188,"min":5.7158843329718225},{"width":1440,"path":"/manager","count":237,"min":5.173143952027672},{"width":1440,"path":"/manager/floor-plan?zone=REV-BUSY","count":700,"min":5.173143952027672},{"width":1440,"path":"/manager/inventory","count":215,"min":5.173143952027672}]

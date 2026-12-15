@@ -1,0 +1,15 @@
+FAIL outbound visualization and VQ-04 picked receipt stock Error: expect(locator).toContainText(expected) failed
+
+Locator: getByRole('list', { name: 'Ordered units', exact: true }).getByRole('listitem').filter({ hasText: 'Picked' })
+Expected substring: "6"
+Timeout: 5000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toContainText" getByRole('list', { name: 'Ordered units', exact: true }).getByRole('listitem').filter({ hasText: 'Picked' }) with timeout 5000ms
+  - waiting for getByRole('list', { name: 'Ordered units', exact: true }).getByRole('listitem').filter({ hasText: 'Picked' })
+
+PASS VQ-01 and VQ-02 large control tower, complete groups, critical expiry first {"totalLocations":231,"visibleCards":12,"totalCards":15,"height":2089,"attention":["3 units unidentifiedExceptionPO-MILK-01. At RCV-01.Since Dec 15, 2026, 11:40 AM","3 units unidentifiedExceptionREV-UNKNOWN. At ZZZ-REVIEW-UNKNOWN.Since Dec 15, 2026, 11:47 AM","SO-DET-01On holdOn hold: Insufficient eligible stock for the complete order allocation.","3 products with expired stockExpired6 units expired and still in the building. Most: REV-EXPIRED-0, REV-EXPIRED-1, REV-EXPIRED-2.Show all 3","RICE-5KGExpiry12 units expire within 7 days.","206 places at 85 to 100% of a limitLimitFullest: DRY-B2, REV-000, REV-001, …Show all 206"],"groupLocations":206}
+PASS VQ-03 select late packing, staging, recovery and stock loss beyond first 200 {"locations":231,"balances":220,"lateBalanceInitial":17,"lateBalanceAfter":14,"orderId":"e9d5f86e-1112-4035-805f-ecab36efdae6"}
+PASS unknown weight and blocked location are explicit in drill-down [{"code":"ZZZ-REVIEW-UNKNOWN","blocked":false,"unit_capacity":100,"max_weight_g":null},{"code":"ZZZ-REVIEW-BLOCKED","blocked":true,"unit_capacity":100,"max_weight_g":null}]
+PASS incomplete attention after a failed actual source read "Failed exceptions read is disclosed; other panels remain."

@@ -1,0 +1,116 @@
+Skip to content
+WMS
+Visual Review Warehouse · VISUAL
+
+Workspace
+
+Overview
+Floor plan
+
+Operations
+
+Inbound
+Orders
+Tasks
+My tasks
+Exceptions
+1
+open
+
+Inventory
+
+Inventory
+Adjustments
+
+Planning
+
+Intelligence & planning
+
+Warehouse setup
+
+Locations
+Zones
+SKUs
+
+Administration
+
+Audit trail
+
+Inventory
+Inventory
+
+Demo Manager
+Manager
+Sign out
+Inventory
+
+Every unit, movement and receipt. Read-only: stock changes only through recorded warehouse work and authorized adjustments.
+
+Stock position
+Balances
+Movements
+Receipt layers
+Physical inventory
+153identified units
+Available stock
+132can be reserved now
+Reserved stock
+10in storage, for orders
+Unidentified custody
+3not in physical inventory
+
+3 unidentified units in 1 open exception: accountable custody, never available. Review exceptions
+
+What the stock can be used for
+
+Physical units by state
+
+Available to reserve
+132
+Reserved for orders
+10
+Picked, in order custody
+0
+Pending QC
+0
+Held or restricted
+10
+Accepted, not reservable now
+1
+Where the stock is
+
+Physical units by zone
+
+Floor plan
+Ambient storage
+64
+Chilled storage
+50
+Chemical storage
+28
+Receiving
+11 + 3 unidentified
+Packing and dispatch
+0
+
+No or little room
+
+DRY-B1
+88% of units
+DRY-B2
+100% of weight
+
+Business date 2026-12-15. Stock expiring on or before this date is expired and not available.
+
+SKU	Physical	Eligible	Reserved	Available	Order custody	Pending QC	Restricted	Expired	Frozen	Deficit
+DETERGENT
+Detergent 1 kg
+Where is it?	28	28	0	28	0	0	0	0	0	0
+MILK-1L
+Milk 1 litre
+Where is it?	60	50	0	50	0	0	10	0	0	0
+RICE-5KG
+Rice 5 kg bag
+Where is it?	65	64	10	54	0	0	0	0
+12 within 7 days
+	0	0

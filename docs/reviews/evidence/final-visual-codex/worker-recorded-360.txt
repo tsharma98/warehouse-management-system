@@ -1,0 +1,23 @@
+WMS
+Demo Worker · Visual Review Warehouse
+Sign out
+Back to my tasks
+Receive · MILK-1L
+
+Milk 1 litre
+
+Completed
+
+At
+
+RCV-01
+
+0
+remaining of 100 · 100 done
+
+Delivery
+PO-MILK-01
+
+Receive 10 units: recorded. Task completed.
+
+This task is completed.

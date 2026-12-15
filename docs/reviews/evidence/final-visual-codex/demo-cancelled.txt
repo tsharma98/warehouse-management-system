@@ -1,0 +1,111 @@
+Skip to content
+WMS
+Visual Review Warehouse · VISUAL
+
+Workspace
+
+Overview
+Floor plan
+
+Operations
+
+Inbound
+Orders
+Tasks
+My tasks
+Exceptions
+1
+open
+
+Inventory
+
+Inventory
+Adjustments
+
+Planning
+
+Intelligence & planning
+
+Warehouse setup
+
+Locations
+Zones
+SKUs
+
+Administration
+
+Audit trail
+
+Operations
+Orders
+
+Demo Manager
+Manager
+Sign out
+Orders
+SO-MILK-02
+Cancelled
+
+Demand date 2026-12-15 · 1 line
+
+Refresh order
+
+Order cancelled
+
+Nothing was dispatched, and the order holds no stock any more. Returns and losses of picked goods are recorded as movements under Inventory.
+
+5 units were picked. Where are they now?
+Returned
+5
+Recorded as lost
+0
+Still with this order
+0
+Fulfilment
+
+No further work.
+
+Tasks
+Task	Status	Remaining	Assignee	
+Actions
+
+Pick	Completed	0	—	
+Recover	Completed	0	—	
+
+Reassign, cancel or short-close on the task board.
+
+Lines
+SKU	Ordered	Reserved in storage	Picked	Dispatched	Deficit	Invalid backing
+MILK-1L	8	0	0	0	0	0
+Commitment lineage
+Technical record of the stock behind each line and every replacement.
+Package
+Status
+Void
+Code
+PKG-7C7E0B95-2BEE-4A55-9FDD-EED389FB4941
+Packed
+Not yet
+Packing at
+PACK-01
+Staging at
+—
+What happened
+
+Newest first, times in Asia/Kolkata
+
+Goods recovered from order
+Demo Worker · Dec 15, 2026, 11:41 AM
+Order cancelled
+Demo Worker · Dec 15, 2026, 11:41 AM
+Cancellation requested
+“Customer cancelled”
+Demo Manager · Dec 15, 2026, 11:41 AM
+Order released
+Demo Manager · Dec 15, 2026, 11:41 AM
+Order allocated
+Demo Manager · Dec 15, 2026, 11:41 AM
+Order created
+Demo Manager · Dec 15, 2026, 11:41 AM
+
+Change history of this order

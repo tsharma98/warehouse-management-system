@@ -1,0 +1,420 @@
+Skip to content
+WMS
+Visual Review Warehouse · VISUAL
+
+Workspace
+
+Overview
+Floor plan
+
+Operations
+
+Inbound
+Orders
+Tasks
+My tasks
+Exceptions
+2
+open
+
+Inventory
+
+Inventory
+Adjustments
+
+Planning
+
+Intelligence & planning
+
+Warehouse setup
+
+Locations
+Zones
+SKUs
+
+Administration
+
+Audit trail
+
+Operations
+Orders
+
+Demo Manager
+Manager
+Sign out
+Orders
+REV-LATE-ORDER
+Released
+
+Demand date 2026-12-15 · 1 line
+
+Refresh order
+Revalidate
+Ordered
+(done)
+Reserved
+(done)
+Released
+(done)
+4
+Picked
+5
+Packed
+6
+Staged
+7
+Dispatched
+
+0 of 2 units picked. Packing, staging and dispatch count for the complete package, not per unit.
+
+Picked
+0
+Reserved in storage
+2
+Without stock
+0
+Fulfilment
+
+Pick, pack, stage and hand over. Each step is verified by scan.
+
+Release order: recorded.
+
+Execution assignee
+Unassigned
+Demo Worker
+Demo Manager (manager)
+
+Gets the tasks created below. Tasks can be reassigned later.
+
+Pack
+
+After every unit is picked: one task to verify and pack the whole order.
+
+Create packing task
+
+Stage
+
+After packing: move the package to a staging location.
+
+Staging location
+Choose staging
+STAGE-01
+ZZZ-REVIEW-STAGE
+Create staging tasks
+
+Dispatch
+
+After staging: one task to confirm the complete handover.
+
+Create dispatch task
+
+Stock problem?
+
+Replaces backing that was lost or became ineligible and creates new pick tasks for it.
+
+Replace backing and regenerate picks
+Tasks
+Task	Status	Remaining	Assignee	
+Actions
+
+Pick	Not started	1	Unassigned	
+Pick	Not started	1	Unassigned	
+
+Reassign, cancel or short-close on the task board.
+
+Lines
+SKU	Ordered	Reserved in storage	Picked	Dispatched	Deficit	Invalid backing
+REV-COUNT	2	2	0	0	0	0
+Recovery
+
+Only for goods and work that were physically verified. Record a physical loss under Adjustments first.
+
+Direct verified physical recovery
+Create a task that moves picked goods out of this order's custody.
+Custody to recover
+Choose custody
+Recovery quantity
+Recovery destination
+Choose destination
+CHEM-C1 · Storage
+COLD-A1 · Storage
+COLD-A2 · Storage
+DRY-B1 · Storage
+DRY-B2 · Storage
+PACK-01 · Packing
+QUAR-01 · Quarantine
+RCV-01 · Receiving
+REV-000 · Storage
+REV-001 · Storage
+REV-002 · Storage
+REV-003 · Storage
+REV-004 · Storage
+REV-005 · Storage
+REV-006 · Storage
+REV-007 · Storage
+REV-008 · Storage
+REV-009 · Storage
+REV-010 · Storage
+REV-011 · Storage
+REV-012 · Storage
+REV-013 · Storage
+REV-014 · Storage
+REV-015 · Storage
+REV-016 · Storage
+REV-017 · Storage
+REV-018 · Storage
+REV-019 · Storage
+REV-020 · Storage
+REV-021 · Storage
+REV-022 · Storage
+REV-023 · Storage
+REV-024 · Storage
+REV-025 · Storage
+REV-026 · Storage
+REV-027 · Storage
+REV-028 · Storage
+REV-029 · Storage
+REV-030 · Storage
+REV-031 · Storage
+REV-032 · Storage
+REV-033 · Storage
+REV-034 · Storage
+REV-035 · Storage
+REV-036 · Storage
+REV-037 · Storage
+REV-038 · Storage
+REV-039 · Storage
+REV-040 · Storage
+REV-041 · Storage
+REV-042 · Storage
+REV-043 · Storage
+REV-044 · Storage
+REV-045 · Storage
+REV-046 · Storage
+REV-047 · Storage
+REV-048 · Storage
+REV-049 · Storage
+REV-050 · Storage
+REV-051 · Storage
+REV-052 · Storage
+REV-053 · Storage
+REV-054 · Storage
+REV-055 · Storage
+REV-056 · Storage
+REV-057 · Storage
+REV-058 · Storage
+REV-059 · Storage
+REV-060 · Storage
+REV-061 · Storage
+REV-062 · Storage
+REV-063 · Storage
+REV-064 · Storage
+REV-065 · Storage
+REV-066 · Storage
+REV-067 · Storage
+REV-068 · Storage
+REV-069 · Storage
+REV-070 · Storage
+REV-071 · Storage
+REV-072 · Storage
+REV-073 · Storage
+REV-074 · Storage
+REV-075 · Storage
+REV-076 · Storage
+REV-077 · Storage
+REV-078 · Storage
+REV-079 · Storage
+REV-080 · Storage
+REV-081 · Storage
+REV-082 · Storage
+REV-083 · Storage
+REV-084 · Storage
+REV-085 · Storage
+REV-086 · Storage
+REV-087 · Storage
+REV-088 · Storage
+REV-089 · Storage
+REV-090 · Storage
+REV-091 · Storage
+REV-092 · Storage
+REV-093 · Storage
+REV-094 · Storage
+REV-095 · Storage
+REV-096 · Storage
+REV-097 · Storage
+REV-098 · Storage
+REV-099 · Storage
+REV-100 · Storage
+REV-101 · Storage
+REV-102 · Storage
+REV-103 · Storage
+REV-104 · Storage
+REV-105 · Storage
+REV-106 · Storage
+REV-107 · Storage
+REV-108 · Storage
+REV-109 · Storage
+REV-110 · Storage
+REV-111 · Storage
+REV-112 · Storage
+REV-113 · Storage
+REV-114 · Storage
+REV-115 · Storage
+REV-116 · Storage
+REV-117 · Storage
+REV-118 · Storage
+REV-119 · Storage
+REV-120 · Storage
+REV-121 · Storage
+REV-122 · Storage
+REV-123 · Storage
+REV-124 · Storage
+REV-125 · Storage
+REV-126 · Storage
+REV-127 · Storage
+REV-128 · Storage
+REV-129 · Storage
+REV-130 · Storage
+REV-131 · Storage
+REV-132 · Storage
+REV-133 · Storage
+REV-134 · Storage
+REV-135 · Storage
+REV-136 · Storage
+REV-137 · Storage
+REV-138 · Storage
+REV-139 · Storage
+REV-140 · Storage
+REV-141 · Storage
+REV-142 · Storage
+REV-143 · Storage
+REV-144 · Storage
+REV-145 · Storage
+REV-146 · Storage
+REV-147 · Storage
+REV-148 · Storage
+REV-149 · Storage
+REV-150 · Storage
+REV-151 · Storage
+REV-152 · Storage
+REV-153 · Storage
+REV-154 · Storage
+REV-155 · Storage
+REV-156 · Storage
+REV-157 · Storage
+REV-158 · Storage
+REV-159 · Storage
+REV-160 · Storage
+REV-161 · Storage
+REV-162 · Storage
+REV-163 · Storage
+REV-164 · Storage
+REV-165 · Storage
+REV-166 · Storage
+REV-167 · Storage
+REV-168 · Storage
+REV-169 · Storage
+REV-170 · Storage
+REV-171 · Storage
+REV-172 · Storage
+REV-173 · Storage
+REV-174 · Storage
+REV-175 · Storage
+REV-176 · Storage
+REV-177 · Storage
+REV-178 · Storage
+REV-179 · Storage
+REV-180 · Storage
+REV-181 · Storage
+REV-182 · Storage
+REV-183 · Storage
+REV-184 · Storage
+REV-185 · Storage
+REV-186 · Storage
+REV-187 · Storage
+REV-188 · Storage
+REV-189 · Storage
+REV-190 · Storage
+REV-191 · Storage
+REV-192 · Storage
+REV-193 · Storage
+REV-194 · Storage
+REV-195 · Storage
+REV-196 · Storage
+REV-197 · Storage
+REV-198 · Storage
+REV-199 · Storage
+REV-200 · Storage
+REV-201 · Storage
+REV-202 · Storage
+REV-203 · Storage
+REV-204 · Storage
+REV-EXP-0 · Storage
+REV-EXP-1 · Storage
+REV-EXP-2 · Storage
+REV-ZONE-0 · Storage
+REV-ZONE-1 · Storage
+REV-ZONE-2 · Storage
+REV-ZONE-3 · Storage
+REV-ZONE-4 · Storage
+REV-ZONE-5 · Storage
+REV-ZONE-6 · Storage
+REV-ZONE-7 · Storage
+REV-ZONE-8 · Storage
+STAGE-01 · Staging
+ZZZ-REVIEW-BLOCKED · Storage
+ZZZ-REVIEW-PACK · Packing
+ZZZ-REVIEW-RETURN · Storage
+ZZZ-REVIEW-STAGE · Staging
+ZZZ-REVIEW-UNKNOWN · Receiving
+Recovery purpose
+Cancellation return
+Recover before replacement
+Return custody to packing
+Directed condition
+Accepted
+Restricted
+Damaged
+Rejected
+
+The condition the goods are recorded in on arrival.
+
+Recovery assignee
+Unassigned
+Demo Worker
+Demo Manager (manager)
+Recovery reason
+Create recovery task
+Verify stopped work or a found short-pick remainder
+No task of this order is waiting for a manager.
+Commitment lineage
+Technical record of the stock behind each line and every replacement.
+Package
+Status
+Needs packing
+Code
+PKG-50EF62CF-DBAC-4488-8297-702F7117AEA5
+Packed
+Not yet
+Packing at
+ZZZ-REVIEW-PACK
+Staging at
+—
+Cancel order
+
+Cannot be undone. Work stops, and every picked unit must be returned by scan or recorded as lost before the order closes.
+
+Cancellation reason
+Request cancellation
+What happened
+
+Newest first, times in Asia/Kolkata
+
+Order released
+Demo Manager · Dec 15, 2026, 11:47 AM
+Order allocated
+Demo Manager · Dec 15, 2026, 11:47 AM
+Order created
+Demo Manager · Dec 15, 2026, 11:47 AM
+
+Change history of this order

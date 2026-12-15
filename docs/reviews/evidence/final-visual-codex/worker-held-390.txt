@@ -1,0 +1,45 @@
+WMS
+Demo Worker · Visual Review Warehouse
+Sign out
+Back to my tasks
+Pick · RICE-5KG
+
+Rice 5 kg bag
+
+In progress
+
+From
+
+DRY-B1
+
+To
+
+PACK-01
+
+4
+remaining of 10 · 6 done
+
+Batch
+R-OLD
+Expiry
+2026-12-20
+Stock
+Accepted
+Order
+SO-RICE-01
+
+Not recorded: Pick 1 unit to PACK-01.
+
+The order is on hold, so the system did not move any stock. Stop here. If you already moved goods, report a problem and say where they are.
+
+Stop: this order is on hold
+
+Backing, custody or an operational discrepancy requires reconciliation. A manager must reconcile this order before execution.
+
+Report a problem
+
+Use this when the physical situation does not match the task (fewer units, damaged goods, blocked location). The task pauses until a manager reviews it.
+
+What did you find?
+Units actually there (optional; 4 expected)
+Report problem

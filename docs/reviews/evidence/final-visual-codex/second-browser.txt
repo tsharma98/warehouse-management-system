@@ -1,0 +1,3 @@
+Error: browserType.launch: Executable doesn't exist at <USER_HOME>/Library/Caches/ms-playwright/webkit-2405/pw_run.sh
+╔════════════════════════════════════════════════════════════╗
+║ Looks like Playwright was just installed or updated.       ║

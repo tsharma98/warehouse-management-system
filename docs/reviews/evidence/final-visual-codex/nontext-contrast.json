@@ -1,0 +1,47 @@
+[
+  {
+    "code": "DRY-B1",
+    "border": "oklch(0.86 0.01 255)",
+    "fill": "oklch(0.82 0.085 255)",
+    "outer": "oklch(0.968 0.004 250)",
+    "borderVsOuter": 1.3991881335606762,
+    "borderVsFill": 1.1388290338002605,
+    "focusRingVsWhite": 3.9598743171727957
+  },
+  {
+    "code": "DRY-B2",
+    "border": "oklch(0.769 0.188 70.08)",
+    "fill": "oklch(0.962 0.059 95.617)",
+    "outer": "oklch(0.968 0.004 250)",
+    "borderVsOuter": 1.9498474504727104,
+    "borderVsFill": 1.9163346094299802,
+    "focusRingVsWhite": 3.9598743171727957
+  },
+  {
+    "code": "COLD-A1",
+    "border": "oklch(0.86 0.01 255)",
+    "fill": "oklch(0.955 0.022 255)",
+    "outer": "oklch(0.968 0.004 250)",
+    "borderVsOuter": 1.3991881335606762,
+    "borderVsFill": 1.3440661988600626,
+    "focusRingVsWhite": 3.9598743171727957
+  },
+  {
+    "code": "RCV-01",
+    "border": "oklch(0.86 0.01 255)",
+    "fill": "oklch(0.955 0.022 255)",
+    "outer": "oklch(0.968 0.004 250)",
+    "borderVsOuter": 1.3991881335606762,
+    "borderVsFill": 1.3440661988600626,
+    "focusRingVsWhite": 3.9598743171727957
+  },
+  {
+    "code": "PACK-01",
+    "border": "oklch(0.86 0.01 255)",
+    "fill": "oklch(0.955 0.022 255)",
+    "outer": "oklch(0.968 0.004 250)",
+    "borderVsOuter": 1.3991881335606762,
+    "borderVsFill": 1.3440661988600626,
+    "focusRingVsWhite": 3.9598743171727957
+  }
+]

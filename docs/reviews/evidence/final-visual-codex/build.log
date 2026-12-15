@@ -1,0 +1,25 @@
+
+> wms@ build /private/tmp/wms-final-visual-codex
+> pnpm -r build
+
+Scope: 3 of 4 workspace projects
+packages/contracts build$ tsc -p tsconfig.build.json
+packages/contracts build: Done
+apps/web build$ vite build
+apps/api build$ tsc -p tsconfig.build.json
+apps/web build: vite v8.4.2 building client environment for production...
+apps/web build: transforming...
+apps/web build: ✓ 359 modules transformed.
+apps/web build: rendering chunks...
+apps/web build: computing gzip size...
+apps/web build: dist/index.html                   0.43 kB │ gzip:   0.27 kB
+apps/web build: dist/assets/index-DEsROg3b.css   47.47 kB │ gzip:   9.60 kB
+apps/web build: dist/assets/index-DeCN6eek.js   732.68 kB │ gzip: 212.25 kB
+apps/web build: [plugin builtin:vite-reporter] 
+apps/web build: (!) Some chunks are larger than 500 kB after minification. Consider:
+apps/web build: - Using dynamic import() to code-split the application
+apps/web build: - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+apps/web build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+apps/web build: ✓ built in 271ms
+apps/web build: Done
+apps/api build: Done

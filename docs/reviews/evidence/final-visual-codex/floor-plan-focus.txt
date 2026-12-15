@@ -1,0 +1,861 @@
+Skip to content
+WMS
+Visual Review Warehouse · VISUAL
+
+Workspace
+
+Overview
+Floor plan
+
+Operations
+
+Inbound
+Orders
+Tasks
+My tasks
+Exceptions
+2
+open
+
+Inventory
+
+Inventory
+Adjustments
+
+Planning
+
+Intelligence & planning
+
+Warehouse setup
+
+Locations
+Zones
+SKUs
+
+Administration
+
+Audit trail
+
+Workspace
+Floor plan
+
+Demo Manager
+Manager
+Sign out
+Floor plan
+
+Where goods, work and problems are. Choose a zone to see only that zone, or a location for its stock and limits.
+
+Zones and locations
+Utilization
+Held stock
+Active work
+One product
+Plan
+Table
+Refresh
+In
+Receiving
+
+24 / 400 units
+
+Aisle IN
+
+RCV-01
+8% of units
+Receiving
+QUAR-01
+Empty
+Quarantine
+Storage
+Chemical storage
+
+28 / 80 units
+
+Aisle C
+
+CHEM-C1
+35% of units
+rack 1, level 1
+Chilled storage
+
+50 / 120 units
+
+Aisle A
+
+COLD-A1
+16% of units
+rack 1, level 1
+COLD-A2
+66% of units
+rack 1, level 2
+Ambient storage
+
+58 / 150 units
+
+Aisle B
+
+DRY-B1
+1
+76% of units
+rack 1, level 1
+DRY-B2
+100% of weight
+rack 1, level 2
+Independent busy zone
+
+232 / 3705 units · 1 blocked
+
+Aisle B
+
+REV-000
+100% of units
+rack 1, level 1
+REV-001
+100% of units
+rack 1, level 1
+REV-002
+100% of units
+rack 1, level 1
+REV-003
+100% of units
+rack 1, level 1
+REV-004
+100% of units
+rack 1, level 1
+REV-005
+100% of units
+rack 1, level 1
+REV-006
+100% of units
+rack 1, level 1
+REV-007
+100% of units
+rack 1, level 1
+REV-008
+100% of units
+rack 1, level 1
+REV-009
+100% of units
+rack 1, level 1
+REV-010
+100% of units
+rack 1, level 1
+REV-011
+100% of units
+rack 1, level 1
+REV-012
+100% of units
+rack 1, level 1
+REV-013
+100% of units
+rack 1, level 1
+REV-014
+100% of units
+rack 1, level 1
+REV-015
+100% of units
+rack 1, level 1
+REV-016
+100% of units
+rack 1, level 1
+REV-017
+100% of units
+rack 1, level 1
+REV-018
+100% of units
+rack 1, level 1
+REV-019
+100% of units
+rack 1, level 1
+REV-020
+100% of units
+rack 1, level 1
+REV-021
+100% of units
+rack 1, level 1
+REV-022
+100% of units
+rack 1, level 1
+REV-023
+100% of units
+rack 1, level 1
+REV-024
+100% of units
+rack 1, level 1
+REV-025
+1
+100% of units
+rack 1, level 1
+REV-026
+100% of units
+rack 1, level 1
+REV-027
+100% of units
+rack 1, level 1
+REV-028
+100% of units
+rack 1, level 1
+REV-029
+100% of units
+rack 1, level 1
+REV-030
+100% of units
+rack 1, level 1
+REV-031
+100% of units
+rack 1, level 1
+REV-032
+100% of units
+rack 1, level 1
+REV-033
+100% of units
+rack 1, level 1
+REV-034
+100% of units
+rack 1, level 1
+REV-035
+100% of units
+rack 1, level 1
+REV-036
+100% of units
+rack 1, level 1
+REV-037
+100% of units
+rack 1, level 1
+REV-038
+100% of units
+rack 1, level 1
+REV-039
+100% of units
+rack 1, level 1
+REV-040
+100% of units
+rack 1, level 1
+REV-041
+100% of units
+rack 1, level 1
+REV-042
+100% of units
+rack 1, level 1
+REV-043
+100% of units
+rack 1, level 1
+REV-044
+100% of units
+rack 1, level 1
+REV-045
+100% of units
+rack 1, level 1
+REV-046
+100% of units
+rack 1, level 1
+REV-047
+100% of units
+rack 1, level 1
+REV-048
+100% of units
+rack 1, level 1
+REV-049
+100% of units
+rack 1, level 1
+REV-050
+100% of units
+rack 1, level 1
+REV-051
+100% of units
+rack 1, level 1
+REV-052
+100% of units
+rack 1, level 1
+REV-053
+100% of units
+rack 1, level 1
+REV-054
+100% of units
+rack 1, level 1
+REV-055
+100% of units
+rack 1, level 1
+REV-056
+100% of units
+rack 1, level 1
+REV-057
+100% of units
+rack 1, level 1
+REV-058
+100% of units
+rack 1, level 1
+REV-059
+100% of units
+rack 1, level 1
+REV-060
+100% of units
+rack 1, level 1
+REV-061
+100% of units
+rack 1, level 1
+REV-062
+100% of units
+rack 1, level 1
+REV-063
+100% of units
+rack 1, level 1
+REV-064
+100% of units
+rack 1, level 1
+REV-065
+100% of units
+rack 1, level 1
+REV-066
+100% of units
+rack 1, level 1
+REV-067
+100% of units
+rack 1, level 1
+REV-068
+100% of units
+rack 1, level 1
+REV-069
+100% of units
+rack 1, level 1
+REV-070
+100% of units
+rack 1, level 1
+REV-071
+100% of units
+rack 1, level 1
+REV-072
+100% of units
+rack 1, level 1
+REV-073
+100% of units
+rack 1, level 1
+REV-074
+100% of units
+rack 1, level 1
+REV-075
+100% of units
+rack 1, level 1
+REV-076
+100% of units
+rack 1, level 1
+REV-077
+100% of units
+rack 1, level 1
+REV-078
+100% of units
+rack 1, level 1
+REV-079
+100% of units
+rack 1, level 1
+REV-080
+100% of units
+rack 1, level 1
+REV-081
+100% of units
+rack 1, level 1
+REV-082
+100% of units
+rack 1, level 1
+REV-083
+100% of units
+rack 1, level 1
+REV-084
+100% of units
+rack 1, level 1
+REV-085
+100% of units
+rack 1, level 1
+REV-086
+100% of units
+rack 1, level 1
+REV-087
+100% of units
+rack 1, level 1
+REV-088
+100% of units
+rack 1, level 1
+REV-089
+100% of units
+rack 1, level 1
+REV-090
+100% of units
+rack 1, level 1
+REV-091
+100% of units
+rack 1, level 1
+REV-092
+100% of units
+rack 1, level 1
+REV-093
+100% of units
+rack 1, level 1
+REV-094
+100% of units
+rack 1, level 1
+REV-095
+100% of units
+rack 1, level 1
+REV-096
+100% of units
+rack 1, level 1
+REV-097
+100% of units
+rack 1, level 1
+REV-098
+100% of units
+rack 1, level 1
+REV-099
+100% of units
+rack 1, level 1
+REV-100
+100% of units
+rack 1, level 1
+REV-101
+100% of units
+rack 1, level 1
+REV-102
+100% of units
+rack 1, level 1
+REV-103
+100% of units
+rack 1, level 1
+REV-104
+100% of units
+rack 1, level 1
+REV-105
+100% of units
+rack 1, level 1
+REV-106
+100% of units
+rack 1, level 1
+REV-107
+100% of units
+rack 1, level 1
+REV-108
+100% of units
+rack 1, level 1
+REV-109
+100% of units
+rack 1, level 1
+REV-110
+100% of units
+rack 1, level 1
+REV-111
+100% of units
+rack 1, level 1
+REV-112
+100% of units
+rack 1, level 1
+REV-113
+100% of units
+rack 1, level 1
+REV-114
+100% of units
+rack 1, level 1
+REV-115
+100% of units
+rack 1, level 1
+REV-116
+100% of units
+rack 1, level 1
+REV-117
+100% of units
+rack 1, level 1
+REV-118
+100% of units
+rack 1, level 1
+REV-119
+100% of units
+rack 1, level 1
+REV-120
+100% of units
+rack 1, level 1
+REV-121
+100% of units
+rack 1, level 1
+REV-122
+100% of units
+rack 1, level 1
+REV-123
+100% of units
+rack 1, level 1
+REV-124
+100% of units
+rack 1, level 1
+REV-125
+100% of units
+rack 1, level 1
+REV-126
+100% of units
+rack 1, level 1
+REV-127
+100% of units
+rack 1, level 1
+REV-128
+100% of units
+rack 1, level 1
+REV-129
+100% of units
+rack 1, level 1
+REV-130
+100% of units
+rack 1, level 1
+REV-131
+100% of units
+rack 1, level 1
+REV-132
+100% of units
+rack 1, level 1
+REV-133
+100% of units
+rack 1, level 1
+REV-134
+100% of units
+rack 1, level 1
+REV-135
+100% of units
+rack 1, level 1
+REV-136
+100% of units
+rack 1, level 1
+REV-137
+100% of units
+rack 1, level 1
+REV-138
+100% of units
+rack 1, level 1
+REV-139
+100% of units
+rack 1, level 1
+REV-140
+100% of units
+rack 1, level 1
+REV-141
+100% of units
+rack 1, level 1
+REV-142
+100% of units
+rack 1, level 1
+REV-143
+100% of units
+rack 1, level 1
+REV-144
+100% of units
+rack 1, level 1
+REV-145
+100% of units
+rack 1, level 1
+REV-146
+100% of units
+rack 1, level 1
+REV-147
+100% of units
+rack 1, level 1
+REV-148
+100% of units
+rack 1, level 1
+REV-149
+100% of units
+rack 1, level 1
+REV-150
+100% of units
+rack 1, level 1
+REV-151
+100% of units
+rack 1, level 1
+REV-152
+100% of units
+rack 1, level 1
+REV-153
+100% of units
+rack 1, level 1
+REV-154
+100% of units
+rack 1, level 1
+REV-155
+100% of units
+rack 1, level 1
+REV-156
+100% of units
+rack 1, level 1
+REV-157
+100% of units
+rack 1, level 1
+REV-158
+100% of units
+rack 1, level 1
+REV-159
+100% of units
+rack 1, level 1
+REV-160
+100% of units
+rack 1, level 1
+REV-161
+100% of units
+rack 1, level 1
+REV-162
+100% of units
+rack 1, level 1
+REV-163
+100% of units
+rack 1, level 1
+REV-164
+100% of units
+rack 1, level 1
+REV-165
+100% of units
+rack 1, level 1
+REV-166
+100% of units
+rack 1, level 1
+REV-167
+100% of units
+rack 1, level 1
+REV-168
+100% of units
+rack 1, level 1
+REV-169
+100% of units
+rack 1, level 1
+REV-170
+100% of units
+rack 1, level 1
+REV-171
+100% of units
+rack 1, level 1
+REV-172
+100% of units
+rack 1, level 1
+REV-173
+100% of units
+rack 1, level 1
+REV-174
+100% of units
+rack 1, level 1
+REV-175
+100% of units
+rack 1, level 1
+REV-176
+100% of units
+rack 1, level 1
+REV-177
+100% of units
+rack 1, level 1
+REV-178
+100% of units
+rack 1, level 1
+REV-179
+100% of units
+rack 1, level 1
+REV-180
+100% of units
+rack 1, level 1
+REV-181
+100% of units
+rack 1, level 1
+REV-182
+100% of units
+rack 1, level 1
+REV-183
+100% of units
+rack 1, level 1
+REV-184
+100% of units
+rack 1, level 1
+REV-185
+100% of units
+rack 1, level 1
+REV-186
+100% of units
+rack 1, level 1
+REV-187
+100% of units
+rack 1, level 1
+REV-188
+100% of units
+rack 1, level 1
+REV-189
+100% of units
+rack 1, level 1
+REV-190
+100% of units
+rack 1, level 1
+REV-191
+100% of units
+rack 1, level 1
+REV-192
+100% of units
+rack 1, level 1
+REV-193
+100% of units
+rack 1, level 1
+REV-194
+100% of units
+rack 1, level 1
+REV-195
+100% of units
+rack 1, level 1
+REV-196
+100% of units
+rack 1, level 1
+REV-197
+100% of units
+rack 1, level 1
+REV-198
+100% of units
+rack 1, level 1
+REV-199
+100% of units
+rack 1, level 1
+REV-200
+1
+100% of units
+rack 1, level 1
+REV-201
+100% of units
+rack 1, level 1
+REV-202
+100% of units
+rack 1, level 1
+REV-203
+100% of units
+rack 1, level 1
+REV-204
+100% of units
+rack 1, level 1
+REV-EXP-0
+2% of units
+rack 1, level 1
+REV-EXP-1
+2% of units
+rack 1, level 1
+REV-EXP-2
+2% of units
+rack 1, level 1
+ZZZ-REVIEW-BLOCKED
+Blocked · Empty
+rack 1, level 1
+ZZZ-REVIEW-PACK
+2
+below 1% of units
+Packing
+ZZZ-REVIEW-RETURN
+1% of units
+rack 1, level 1
+ZZZ-REVIEW-STAGE
+Empty
+Staging
+ZZZ-REVIEW-UNKNOWN
+1
+5% of units
+Receiving
+Independent zone 0
+
+0 / 10 units
+
+Aisle B
+
+REV-ZONE-0
+Empty
+rack 1, level 1
+Independent zone 1
+
+0 / 10 units
+
+Aisle B
+
+REV-ZONE-1
+Empty
+rack 1, level 1
+Independent zone 2
+
+0 / 10 units
+
+Aisle B
+
+REV-ZONE-2
+Empty
+rack 1, level 1
+Independent zone 3
+
+0 / 10 units
+
+Aisle B
+
+REV-ZONE-3
+Empty
+rack 1, level 1
+Independent zone 4
+
+0 / 10 units
+
+Aisle B
+
+REV-ZONE-4
+Empty
+rack 1, level 1
+Independent zone 5
+
+0 / 10 units
+
+Aisle B
+
+REV-ZONE-5
+Empty
+rack 1, level 1
+Independent zone 6
+
+0 / 10 units
+
+Aisle B
+
+REV-ZONE-6
+Empty
+rack 1, level 1
+Independent zone 7
+
+0 / 10 units
+
+Aisle B
+
+REV-ZONE-7
+Empty
+rack 1, level 1
+Independent zone 8
+
+0 / 10 units
+
+Aisle B
+
+REV-ZONE-8
+Empty
+rack 1, level 1
+Out
+Packing and dispatch
+
+10 / 200 units
+
+Aisle OUT
+
+PACK-01
+1
+10% of units
+Packing
+STAGE-01
+Empty
+Staging
+Empty
+Below 25%
+25 to 49%
+50 to 84%
+85 to 100%
+Above the limit
+No limit, or load unknown
+Blocked: takes no new goods
+Open exception
+2
+Active tasks
+
+Schematic: arranged by zone, aisle and rack. Not a measured drawing.

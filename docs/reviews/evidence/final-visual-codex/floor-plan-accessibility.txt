@@ -1,0 +1,321 @@
+- link "Skip to content":
+  - /url: "#content"
+- complementary:
+  - text: WMS Visual Review Warehouse · VISUAL
+  - navigation "Manager navigation":
+    - paragraph: Workspace
+    - list:
+      - listitem:
+        - link "Overview":
+          - /url: /manager
+      - listitem:
+        - link "Floor plan":
+          - /url: /manager/floor-plan
+    - paragraph: Operations
+    - list:
+      - listitem:
+        - link "Inbound":
+          - /url: /manager/inbound
+      - listitem:
+        - link "Orders":
+          - /url: /manager/orders
+      - listitem:
+        - link "Tasks":
+          - /url: /manager/tasks
+      - listitem:
+        - link "My tasks":
+          - /url: /manager/my-tasks
+      - listitem:
+        - link "Exceptions 2 open":
+          - /url: /manager/exceptions
+    - paragraph: Inventory
+    - list:
+      - listitem:
+        - link "Inventory":
+          - /url: /manager/inventory
+      - listitem:
+        - link "Adjustments":
+          - /url: /manager/adjustments
+    - paragraph: Planning
+    - list:
+      - listitem:
+        - link "Intelligence & planning":
+          - /url: /manager/planning
+    - paragraph: Warehouse setup
+    - list:
+      - listitem:
+        - link "Locations":
+          - /url: /manager/setup/locations
+      - listitem:
+        - link "Zones":
+          - /url: /manager/setup/zones
+      - listitem:
+        - link "SKUs":
+          - /url: /manager/setup/skus
+    - paragraph: Administration
+    - list:
+      - listitem:
+        - link "Audit trail":
+          - /url: /manager/audit
+- banner:
+  - paragraph: Inventory Inventory
+  - text: Demo Manager Manager
+  - button "Sign out"
+- main:
+  - heading "Inventory" [level=1]
+  - paragraph: "Every unit, movement and receipt. Read-only: stock changes only through recorded warehouse work and authorized adjustments."
+  - tablist "Inventory views":
+    - tab "Stock position" [selected]
+    - tab "Balances"
+    - tab "Movements"
+    - tab "Receipt layers"
+  - tabpanel "Stock position":
+    - term: Physical inventory
+    - definition: 388identified units
+    - term: Available stock
+    - definition: 349can be reserved now
+    - term: Reserved stock
+    - definition: 6in storage, for orders
+    - term: Unidentified custody
+    - definition: 6not in physical inventory
+    - status:
+      - paragraph:
+        - text: "6 unidentified units in 2 open exceptions: accountable custody, never available."
+        - link "Review exceptions":
+          - /url: /manager/exceptions
+    - region "What the stock can be used for":
+      - heading "What the stock can be used for" [level=2]
+      - paragraph: Physical units by state
+      - 'img "Physical stock by state, in units: Available to reserve 349, Reserved for orders 6, Picked, in order custody 6, Pending QC 7, Held or restricted 10, Accepted, not reservable now 10"'
+      - list:
+        - listitem: Available to reserve 349
+        - listitem: Reserved for orders 6
+        - listitem: Picked, in order custody 6
+        - listitem: Pending QC 7
+        - listitem: Held or restricted 10
+        - listitem: Accepted, not reservable now 10
+    - region "Where the stock is":
+      - heading "Where the stock is" [level=2]
+      - paragraph: Physical units by zone
+      - link "Floor plan":
+        - /url: /manager/floor-plan
+      - list "Physical units by zone":
+        - listitem:
+          - link "Independent busy zone":
+            - /url: /manager/floor-plan?zone=REV-BUSY
+          - text: 225 + 3 unidentified
+        - listitem:
+          - link "Ambient storage":
+            - /url: /manager/floor-plan?zone=DRY
+          - text: "58"
+        - listitem:
+          - link "Chilled storage":
+            - /url: /manager/floor-plan?zone=COLD
+          - text: "50"
+        - listitem:
+          - link "Chemical storage":
+            - /url: /manager/floor-plan?zone=CHEM
+          - text: "28"
+        - listitem:
+          - link "Receiving":
+            - /url: /manager/floor-plan?zone=IN
+          - text: 21 + 3 unidentified
+        - listitem:
+          - link "Packing and dispatch":
+            - /url: /manager/floor-plan?zone=OUT
+          - text: "6"
+        - listitem:
+          - link "Independent zone 0":
+            - /url: /manager/floor-plan?zone=REV-Z0
+          - text: "0"
+        - listitem:
+          - link "Independent zone 1":
+            - /url: /manager/floor-plan?zone=REV-Z1
+          - text: "0"
+        - listitem:
+          - link "Independent zone 2":
+            - /url: /manager/floor-plan?zone=REV-Z2
+          - text: "0"
+        - listitem:
+          - link "Independent zone 3":
+            - /url: /manager/floor-plan?zone=REV-Z3
+          - text: "0"
+        - listitem:
+          - link "Independent zone 4":
+            - /url: /manager/floor-plan?zone=REV-Z4
+          - text: "0"
+        - listitem:
+          - link "Independent zone 5":
+            - /url: /manager/floor-plan?zone=REV-Z5
+          - text: "0"
+        - listitem:
+          - link "Independent zone 6":
+            - /url: /manager/floor-plan?zone=REV-Z6
+          - text: "0"
+        - listitem:
+          - link "Independent zone 7":
+            - /url: /manager/floor-plan?zone=REV-Z7
+          - text: "0"
+        - listitem:
+          - link "Independent zone 8":
+            - /url: /manager/floor-plan?zone=REV-Z8
+          - text: "0"
+      - paragraph: No or little room
+      - list:
+        - listitem:
+          - link "DRY-B2":
+            - /url: /manager/floor-plan?location=DRY-B2
+          - text: 100% of weight
+        - listitem:
+          - link "REV-000":
+            - /url: /manager/floor-plan?location=REV-000
+          - text: 100% of units
+        - listitem:
+          - link "REV-001":
+            - /url: /manager/floor-plan?location=REV-001
+          - text: 100% of units
+        - listitem:
+          - link "REV-002":
+            - /url: /manager/floor-plan?location=REV-002
+          - text: 100% of units
+        - listitem:
+          - link "REV-003":
+            - /url: /manager/floor-plan?location=REV-003
+          - text: 100% of units
+      - link "202 more":
+        - /url: /manager/floor-plan
+    - paragraph: Business date 2026-12-15. Stock expiring on or before this date is expired and not available.
+    - table "Stock position by SKU":
+      - rowgroup:
+        - row "SKU Physical Eligible Reserved Available Order custody Pending QC Restricted Expired Frozen Deficit":
+          - columnheader "SKU"
+          - columnheader "Physical"
+          - columnheader "Eligible"
+          - columnheader "Reserved"
+          - columnheader "Available"
+          - columnheader "Order custody"
+          - columnheader "Pending QC"
+          - columnheader "Restricted"
+          - columnheader "Expired"
+          - columnheader "Frozen"
+          - columnheader "Deficit"
+      - rowgroup:
+        - 'row "DETERGENT Detergent 1 kg DETERGENT by state: Available to reserve 28, Reserved for orders 0, Picked, in order custody 0, Pending QC 0, Held or restricted 0, Accepted, not reservable now 0 Where is it? DETERGENT 28 28 0 28 0 0 0 0 0 0"':
+          - 'cell "DETERGENT Detergent 1 kg DETERGENT by state: Available to reserve 28, Reserved for orders 0, Picked, in order custody 0, Pending QC 0, Held or restricted 0, Accepted, not reservable now 0 Where is it? DETERGENT"':
+            - text: DETERGENT Detergent 1 kg
+            - 'img "DETERGENT by state: Available to reserve 28, Reserved for orders 0, Picked, in order custody 0, Pending QC 0, Held or restricted 0, Accepted, not reservable now 0"'
+            - link "Where is it? DETERGENT":
+              - /url: /manager/floor-plan?colour=product&sku=2a126e02-d73d-4d37-8d79-0b276c9242ba
+              - text: Where is it?
+          - cell "28"
+          - cell "28"
+          - cell "0"
+          - cell "28"
+          - cell "0"
+          - cell "0"
+          - cell "0"
+          - cell "0"
+          - cell "0"
+          - cell "0"
+        - 'row "MILK-1L Milk 1 litre MILK-1L by state: Available to reserve 50, Reserved for orders 0, Picked, in order custody 0, Pending QC 7, Held or restricted 10, Accepted, not reservable now 3 Where is it? MILK-1L 70 50 0 50 0 7 10 0 0 0"':
+          - 'cell "MILK-1L Milk 1 litre MILK-1L by state: Available to reserve 50, Reserved for orders 0, Picked, in order custody 0, Pending QC 7, Held or restricted 10, Accepted, not reservable now 3 Where is it? MILK-1L"':
+            - text: MILK-1L Milk 1 litre
+            - 'img "MILK-1L by state: Available to reserve 50, Reserved for orders 0, Picked, in order custody 0, Pending QC 7, Held or restricted 10, Accepted, not reservable now 3"'
+            - link "Where is it? MILK-1L":
+              - /url: /manager/floor-plan?colour=product&sku=a89514a0-d0cc-4857-9720-4d4903b52e79
+              - text: Where is it?
+          - cell "70"
+          - cell "50"
+          - cell "0"
+          - cell "50"
+          - cell "0"
+          - cell "7"
+          - cell "10"
+          - cell "0"
+          - cell "0"
+          - cell "0"
+        - 'row "REV-COUNT Independent counted units REV-COUNT by state: Available to reserve 217, Reserved for orders 2, Picked, in order custody 0, Pending QC 0, Held or restricted 0, Accepted, not reservable now 0 Where is it? REV-COUNT 219 219 2 217 0 0 0 0 0 0"':
+          - 'cell "REV-COUNT Independent counted units REV-COUNT by state: Available to reserve 217, Reserved for orders 2, Picked, in order custody 0, Pending QC 0, Held or restricted 0, Accepted, not reservable now 0 Where is it? REV-COUNT"':
+            - text: REV-COUNT Independent counted units
+            - 'img "REV-COUNT by state: Available to reserve 217, Reserved for orders 2, Picked, in order custody 0, Pending QC 0, Held or restricted 0, Accepted, not reservable now 0"'
+            - link "Where is it? REV-COUNT":
+              - /url: /manager/floor-plan?colour=product&sku=339428da-5904-4eb8-a2a6-bad79a7b908d
+              - text: Where is it?
+          - cell "219"
+          - cell "219"
+          - cell "2"
+          - cell "217"
+          - cell "0"
+          - cell "0"
+          - cell "0"
+          - cell "0"
+          - cell "0"
+          - cell "0"
+        - 'row "REV-EXPIRED-0 Expired review item 0 REV-EXPIRED-0 by state: Available to reserve 0, Reserved for orders 0, Picked, in order custody 0, Pending QC 0, Held or restricted 0, Accepted, not reservable now 2 Where is it? REV-EXPIRED-0 2 0 0 0 0 0 0 2 0 0"':
+          - 'cell "REV-EXPIRED-0 Expired review item 0 REV-EXPIRED-0 by state: Available to reserve 0, Reserved for orders 0, Picked, in order custody 0, Pending QC 0, Held or restricted 0, Accepted, not reservable now 2 Where is it? REV-EXPIRED-0"':
+            - text: REV-EXPIRED-0 Expired review item 0
+            - 'img "REV-EXPIRED-0 by state: Available to reserve 0, Reserved for orders 0, Picked, in order custody 0, Pending QC 0, Held or restricted 0, Accepted, not reservable now 2"'
+            - link "Where is it? REV-EXPIRED-0":
+              - /url: /manager/floor-plan?colour=product&sku=5d0ebe4a-528c-4bc1-bdd2-0162347ab55b
+              - text: Where is it?
+          - cell "2"
+          - cell "0"
+          - cell "0"
+          - cell "0"
+          - cell "0"
+          - cell "0"
+          - cell "0"
+          - cell "2"
+          - cell "0"
+          - cell "0"
+        - 'row "REV-EXPIRED-1 Expired review item 1 REV-EXPIRED-1 by state: Available to reserve 0, Reserved for orders 0, Picked, in order custody 0, Pending QC 0, Held or restricted 0, Accepted, not reservable now 2 Where is it? REV-EXPIRED-1 2 0 0 0 0 0 0 2 0 0"':
+          - 'cell "REV-EXPIRED-1 Expired review item 1 REV-EXPIRED-1 by state: Available to reserve 0, Reserved for orders 0, Picked, in order custody 0, Pending QC 0, Held or restricted 0, Accepted, not reservable now 2 Where is it? REV-EXPIRED-1"':
+            - text: REV-EXPIRED-1 Expired review item 1
+            - 'img "REV-EXPIRED-1 by state: Available to reserve 0, Reserved for orders 0, Picked, in order custody 0, Pending QC 0, Held or restricted 0, Accepted, not reservable now 2"'
+            - link "Where is it? REV-EXPIRED-1":
+              - /url: /manager/floor-plan?colour=product&sku=10108a98-9f8c-4fdd-92da-2a8f3a45336a
+              - text: Where is it?
+          - cell "2"
+          - cell "0"
+          - cell "0"
+          - cell "0"
+          - cell "0"
+          - cell "0"
+          - cell "0"
+          - cell "2"
+          - cell "0"
+          - cell "0"
+        - 'row "REV-EXPIRED-2 Expired review item 2 REV-EXPIRED-2 by state: Available to reserve 0, Reserved for orders 0, Picked, in order custody 0, Pending QC 0, Held or restricted 0, Accepted, not reservable now 2 Where is it? REV-EXPIRED-2 2 0 0 0 0 0 0 2 0 0"':
+          - 'cell "REV-EXPIRED-2 Expired review item 2 REV-EXPIRED-2 by state: Available to reserve 0, Reserved for orders 0, Picked, in order custody 0, Pending QC 0, Held or restricted 0, Accepted, not reservable now 2 Where is it? REV-EXPIRED-2"':
+            - text: REV-EXPIRED-2 Expired review item 2
+            - 'img "REV-EXPIRED-2 by state: Available to reserve 0, Reserved for orders 0, Picked, in order custody 0, Pending QC 0, Held or restricted 0, Accepted, not reservable now 2"'
+            - link "Where is it? REV-EXPIRED-2":
+              - /url: /manager/floor-plan?colour=product&sku=bac5cad0-6d93-466d-bba7-9870779718b5
+              - text: Where is it?
+          - cell "2"
+          - cell "0"
+          - cell "0"
+          - cell "0"
+          - cell "0"
+          - cell "0"
+          - cell "0"
+          - cell "2"
+          - cell "0"
+          - cell "0"
+        - 'row "RICE-5KG Rice 5 kg bag RICE-5KG by state: Available to reserve 54, Reserved for orders 4, Picked, in order custody 6, Pending QC 0, Held or restricted 0, Accepted, not reservable now 1 Where is it? RICE-5KG 65 58 4 54 6 0 0 0 12 within 7 days 0 0"':
+          - 'cell "RICE-5KG Rice 5 kg bag RICE-5KG by state: Available to reserve 54, Reserved for orders 4, Picked, in order custody 6, Pending QC 0, Held or restricted 0, Accepted, not reservable now 1 Where is it? RICE-5KG"':
+            - text: RICE-5KG Rice 5 kg bag
+            - 'img "RICE-5KG by state: Available to reserve 54, Reserved for orders 4, Picked, in order custody 6, Pending QC 0, Held or restricted 0, Accepted, not reservable now 1"'
+            - link "Where is it? RICE-5KG":
+              - /url: /manager/floor-plan?colour=product&sku=59fa546a-e02d-4c93-b74b-f3b990659ada
+              - text: Where is it?
+          - cell "65"
+          - cell "58"
+          - cell "4"
+          - cell "54"
+          - cell "6"
+          - cell "0"
+          - cell "0"
+          - cell "0 12 within 7 days"
+          - cell "0"
+          - cell "0"
