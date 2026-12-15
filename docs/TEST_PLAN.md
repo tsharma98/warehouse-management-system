@@ -829,3 +829,7 @@ Coverage of the owner's INT-01 acceptance list:
 | No eligible worker | acceptance "no eligible worker…"; demo step 6 |
 | Manual and direct-picking mode | acceptance "manual assignment and direct picking are unchanged…"; assessment walkthrough; demo step 7; all regression suites |
 | Provider refuses unusable replenishment | acceptance "expired reserve stock is not assigned" |
+
+## INT-02 actual executions (Codex, 2026-12-16)
+
+Starting integrated SHA `04096ea8da44045f7a10c528de84c425d2fdaf87`; own PostgreSQL 17.12 container/volume on 55571. R01: both unit/weight review regressions failed on the starting candidate; after correction, 20/20 focused integration (capacity, replenishment planning/outbound) and 2/2 configured-capacity unit tests passed. Broader integrated and compatibility validation follows below; earlier task results are not counted as INT-02 execution.

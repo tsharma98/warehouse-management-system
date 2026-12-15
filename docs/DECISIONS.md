@@ -656,3 +656,7 @@ The amendments D-010–D-012 supersede conflicting earlier scope exclusions only
   - Assignment ignores location and travel.
   - Time-only changes (an expiry passing) need the manager's **Allocate**.
   - Limitations: [OPERATIONAL_AUTOMATION_HANDOFF](OPERATIONAL_AUTOMATION_HANDOFF.md) §9.
+
+### INT-02 correction notes on proposed D-050–D-054/D-056 (2026-12-16)
+
+Owner explicitly requests REVIEW-REP-01 remediation; these design details remain **Proposed**, not Accepted. R01 clarifies D-052/D-053: one shared configured maximum is the minimum of policy maximum, unit capacity and known whole-unit weight capacity. Oversized reporting and waiting-order progression use the same bound as planning. Temporary occupancy, claims, blocking and inactivity do not reduce that configured bound and cannot justify overtaking FIFO. Missing weight remains a fail-closed placement/planning condition; it does not prove an order permanently impossible. No allocation, commitment or ledger mechanism changes. Alternatives: rejecting all later capacity edits would remove supported behavior; separate calculations caused the reviewed inconsistency.

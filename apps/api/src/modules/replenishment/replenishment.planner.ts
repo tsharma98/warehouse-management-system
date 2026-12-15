@@ -1,3 +1,4 @@
+import { configuredFaceMaximum } from './replenishment.capacity.js';
 import type { PlannedMove, PolicyPlan, PolicyPlanStatus, ReplenishmentPlan, ReplenishmentTrigger, SkuDemand } from '@wms/contracts';
 import type { EntityManager } from 'typeorm';
 import { toSafeInteger } from '../../db/numbers.js';
@@ -145,7 +146,7 @@ function roomOf(policy: PolicyRow, load: Awaited<ReturnType<typeof faceNumbers>>
     return { room: 0, blocked: `${policy.location_code} holds or expects another SKU or unidentified goods.` };
   }
   const effective = Number(load.effectiveUnits);
-  let room = policy.max_quantity - effective;
+  let room = configuredFaceMaximum(policy) - effective;
   if (policy.unit_capacity !== null) room = Math.min(room, policy.unit_capacity - effective);
   if (policy.max_weight_g !== null) {
     if (policy.unit_weight_g === null || load.effectiveGrams === null) {
@@ -195,7 +196,7 @@ export async function evaluatePlan(env: PlanEnv, scope: { skuIds: string[] | nul
     const active = skuPolicies.filter((p) => p.enabled && p.forward_pick && strategy === 'DEDICATED');
     const numbers = await skuNumbers(env, skuId);
     const shortfall = clamp(numbers.demand - numbers.pickAvailable - numbers.incoming);
-    const pickFaceMaximum = active.reduce((sum, p) => sum + p.max_quantity, 0);
+    const pickFaceMaximum = active.reduce((sum, p) => sum + configuredFaceMaximum(p), 0);
     skus.push({
       skuId,
       skuCode: skuPolicies[0]!.sku_code,

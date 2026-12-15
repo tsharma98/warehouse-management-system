@@ -1,3 +1,4 @@
+import { configuredFaceMaximum, type FaceCapacity } from './replenishment.capacity.js';
 import type { ConfirmReplenishmentRequest, IneligibilityReason } from '@wms/contracts';
 import type { EntityManager } from 'typeorm';
 import { AppError } from '../../plugins/errors.js';
@@ -131,15 +132,17 @@ async function orderFits(ctx: CommandContext, lines: { skuId: string; quantity: 
  */
 export async function reserveWaitingOrders(ctx: CommandContext, skuId: string): Promise<string[]> {
   const reserved: string[] = [];
-  const [limit] = await ctx.manager.query<{ units: number }[]>(
-    `SELECT coalesce(sum(p.max_quantity), 0)::int AS units FROM wms.replenishment_policies p
-       JOIN wms.locations l ON l.id = p.location_id
-      WHERE p.warehouse_id = $1 AND p.sku_id = $2 AND p.enabled AND l.forward_pick`,
+  const faces = await ctx.manager.query<FaceCapacity[]>(
+    `SELECT p.max_quantity,l.unit_capacity,l.max_weight_g::text,s.unit_weight_g
+       FROM wms.replenishment_policies p JOIN wms.locations l ON l.id=p.location_id
+       JOIN wms.skus s ON s.id=p.sku_id
+      WHERE p.warehouse_id=$1 AND p.sku_id=$2 AND p.enabled AND l.forward_pick`,
     [ctx.warehouse.id, skuId],
   );
+  const maximum = faces.reduce((sum, face) => sum + configuredFaceMaximum(face), 0);
   for (const order of await listWaitingOrders(ctx.manager, ctx.warehouse.id, skuId)) {
     const need = order.lines.filter((line) => line.skuId === skuId).reduce((sum, line) => sum + line.quantity, 0);
-    if (need > (limit?.units ?? 0)) continue;
+    if (need > maximum) continue;
     if (need > (await allocatableUnits(ctx, skuId))) break;
     if (!(await orderFits(ctx, order.lines))) continue;
     const response = await reserveOrderCommand.execute({ ...ctx, target: order.id }, { expectedVersion: order.version });

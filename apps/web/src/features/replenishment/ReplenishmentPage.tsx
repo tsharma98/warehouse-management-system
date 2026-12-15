@@ -133,7 +133,7 @@ function LivePlan({ data }: { data: ReplenishmentOverview }) {
       {oversized.map((sku) => (
         <Notice key={sku.skuId} tone="warn" className="m-3" role="status">
           <p>
-            {sku.skuCode}: an order line of {sku.largestLineUnits} is above the pick-face maximum of {sku.pickFaceMaximumUnits}. Such an order can never be reserved whole; raise the maximum or add a pick face.
+            {sku.skuCode}: an order line of {sku.largestLineUnits} is above the configured pick-face capacity of {sku.pickFaceMaximumUnits}. Such an order cannot be reserved whole; review policy and location limits or add a pick face.
           </p>
         </Notice>
       ))}
