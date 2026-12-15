@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Icon } from '@/components/icons';
+import { Icon, type IconName } from '@/components/icons';
 import { Notice, textLink } from '@/components/page';
-import { MARK_TONES } from '@/components/tone';
+import type { Tone } from '@/components/tone';
 import { cn } from '@/lib/utils';
 import { formatDateTime } from '../tasks/data';
 import type { AttentionEntry, AttentionItem } from './attention';
@@ -31,17 +31,32 @@ export function AttentionList({ entries, missing, loading, partial, timezone }: 
           Nothing waits for you.
         </p>
       ) : null}
-      <ol aria-label="Needs attention" className="divide-y">
+      <ol aria-label="Needs attention" className="-mx-1.5 space-y-px">
         {entries.map((entry) => ('items' in entry ? <Group key={entry.key} group={entry} timezone={timezone} /> : <Single key={entry.key} item={entry} timezone={timezone} />))}
       </ol>
     </div>
   );
 }
 
-function Single({ item, timezone }: { item: AttentionItem; timezone?: string }) {
+/** Severity as a rail and a tinted icon. The kind is always written too: never colour alone. */
+const RAIL: Record<Tone, string> = { neutral: 'bg-neutral/40', info: 'bg-info', good: 'bg-success', warn: 'bg-chart-pending', bad: 'bg-error' };
+
+function Marker({ tone, icon }: { tone: Tone; icon: IconName }) {
   return (
-    <li className="relative flex gap-2.5 py-2.5 first:pt-0 hover:bg-muted/60">
-      <Icon name={item.icon} className={cn('mt-0.5 size-4.5 shrink-0', MARK_TONES[item.tone])} />
+    <>
+      <span aria-hidden="true" className={cn('absolute inset-y-2 left-0 w-[3px] rounded-full', RAIL[tone])} />
+      <span aria-hidden="true" className={cn('mt-px flex size-7 shrink-0 items-center justify-center rounded-md', TILE[tone])}>
+        <Icon name={icon} className="size-4" />
+      </span>
+    </>
+  );
+}
+const TILE: Record<Tone, string> = { neutral: 'bg-neutral-subtle text-neutral', info: 'bg-info-subtle text-info', good: 'bg-success-subtle text-success', warn: 'bg-warning-subtle text-warning', bad: 'bg-error-subtle text-error' };
+
+function Single({ item, timezone, nested = false }: { item: AttentionItem; timezone?: string; nested?: boolean }) {
+  return (
+    <li className={cn('relative flex gap-2.5 rounded-md py-2 pl-3 pr-1.5 hover:bg-muted/70', nested && 'py-1.5')}>
+      <Marker tone={item.tone} icon={item.icon} />
       <Text
         title={
           <Link to={item.to} className="min-w-0 break-words rounded-sm font-medium outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring">
@@ -51,7 +66,7 @@ function Single({ item, timezone }: { item: AttentionItem; timezone?: string }) 
         kind={item.kind}
         detail={item.detail}
       >
-        {item.since ? <span className="block text-xs text-muted-foreground">Since {formatDateTime(item.since, timezone)}</span> : null}
+        {item.since ? <span className="block text-[0.6875rem] text-muted-foreground">Since {formatDateTime(item.since, timezone)}</span> : null}
       </Text>
     </li>
   );
@@ -60,19 +75,20 @@ function Single({ item, timezone }: { item: AttentionItem; timezone?: string }) 
 function Group({ group, timezone }: { group: Extract<AttentionEntry, { items: AttentionItem[] }>; timezone?: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <li className="py-2.5 first:pt-0">
-      <div className="flex gap-2.5">
-        <Icon name={group.icon} className={cn('mt-0.5 size-4.5 shrink-0', MARK_TONES[group.tone])} />
+    <li className="py-0.5">
+      <div className="relative flex gap-2.5 rounded-md py-2 pl-3 pr-1.5">
+        <Marker tone={group.tone} icon={group.icon} />
         <Text title={<span className="min-w-0 break-words font-medium">{group.title}</span>} kind={group.kind} detail={group.detail}>
-          <button type="button" className={`${textLink} text-[0.8125rem]`} aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show all'} ${group.title}`} onClick={() => setOpen(!open)}>
+          <button type="button" className={`${textLink} mt-0.5 inline-flex items-center gap-0.5 text-[0.8125rem]`} aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show all'} ${group.title}`} onClick={() => setOpen(!open)}>
+            <Icon name="chevronRight" className={cn('size-3.5 transition-transform', open && 'rotate-90')} />
             {open ? 'Hide' : `Show all ${group.items.length}`}
           </button>
         </Text>
       </div>
       {open ? (
-        <ol aria-label={group.title} className="mt-2 max-h-80 divide-y overflow-y-auto border-l-2 pl-3 pr-1">
+        <ol aria-label={group.title} className="mb-1 ml-[1.375rem] max-h-80 overflow-y-auto border-l pl-1.5 pr-1">
           {group.items.map((item) => (
-            <Single key={item.key} item={item} timezone={timezone} />
+            <Single key={item.key} item={item} timezone={timezone} nested />
           ))}
         </ol>
       ) : null}
@@ -81,12 +97,12 @@ function Group({ group, timezone }: { group: Extract<AttentionEntry, { items: At
 }
 
 const Text = ({ title, kind, detail, children }: { title: ReactNode; kind: string; detail: string; children?: ReactNode }) => (
-  <span className="min-w-0 flex-1 text-sm leading-5">
+  <span className="min-w-0 flex-1 text-[0.8125rem] leading-5">
     <span className="flex items-baseline justify-between gap-2">
       {title}
-      <span className="shrink-0 text-xs text-muted-foreground">{kind}</span>
+      <span className="shrink-0 text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">{kind}</span>
     </span>
-    <span className="block break-words text-[0.8125rem] text-muted-foreground">{detail}</span>
+    {detail ? <span className="block break-words text-[0.75rem] leading-[1.125rem] text-muted-foreground">{detail}</span> : null}
     {children}
   </span>
 );

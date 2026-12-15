@@ -45,6 +45,8 @@ export function OverviewPage({ warehouseId, warehouse }: { warehouseId: string; 
   });
   const reading = [active, exceptions, waitingOrders, planning].some((query) => query.isPending);
   const partial = ([['tasks', active], ['exceptions', exceptions], ['orders', waitingOrders]] as const).flatMap(([name, query]) => (query.data?.complete === false ? [name] : []));
+  // Counted only when every source was read in full: a partial count would read as a total.
+  const attentionCount = reading || attention.missing.length > 0 || partial.length > 0 ? null : attention.entries.reduce((sum, entry) => sum + ('items' in entry ? entry.items.length : 1), 0);
 
   return (
     <div className="space-y-4">
@@ -59,7 +61,12 @@ export function OverviewPage({ warehouseId, warehouse }: { warehouseId: string; 
 
       {/* On a narrow screen the list comes first: what to do matters more than where. */}
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_21rem]">
-        <Panel title="Needs attention" description="Stopped work, places above a limit and expired goods first; then warnings and the forecast" className="xl:order-last">
+        <Panel
+          title="Needs attention"
+          description="Stopped work, places above a limit and expired goods first; then warnings and the forecast"
+          className="xl:order-last"
+          actions={attentionCount ? <Badge tone="neutral" data-testid="attention-count">{attentionCount} {attentionCount === 1 ? 'item' : 'items'}</Badge> : undefined}
+        >
           <AttentionList entries={attention.entries} missing={attention.missing} loading={reading} partial={partial} timezone={warehouse?.timezone} />
         </Panel>
         <Panel

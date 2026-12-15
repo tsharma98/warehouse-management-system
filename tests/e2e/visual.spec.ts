@@ -447,6 +447,10 @@ test('a warehouse with more than 200 locations: every place can be chosen, and t
   const locations = locationListSchema.parse(await read(page, `${f.base}/locations?zoneId=${f.zone.id}&limit=200`));
   const card = zones.locator('> li').filter({ hasText: `Visual ${f.run}` });
   await expect(card).toContainText(`${locations.page.total} locations`);
+  // Zone quantities are units; utilization is shown per location, never as a zone percentage.
+  await expect(card.getByRole('definition').first()).toContainText('units stored');
+  await expect(card).toContainText('Location utilization');
+  await expect(card).not.toContainText(/\d+% of the zone/);
   await card.getByRole('link', { name: `Visual ${f.run}` }).click();
   await expect(page).toHaveURL(new RegExp(`floor-plan\\?zone=${f.zone.code}`));
 });
