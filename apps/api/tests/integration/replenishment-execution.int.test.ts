@@ -1,7 +1,7 @@
 import { commandResponseSchema, confirmTaskResultSchema, EMPTY_SPATIAL, type ConfirmTaskRequest } from '@wms/contracts';
 import type { DataSource } from 'typeorm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { replenishmentExecutability } from '../../src/modules/replenishment/replenishment.execution.js';
+import { replenishmentExecutability, replenishmentExecutionReason } from '../../src/modules/replenishment/replenishment.execution.js';
 import { errorOf } from '../helpers/app.js';
 import { createTestDataSource } from '../helpers/database.js';
 import { expectInventoryInvariants } from '../helpers/inventory-oracle.js';
@@ -202,6 +202,9 @@ describe('REP-03 replenishment execution', () => {
     const expired = await w.wrk.start(taskId!);
     expect([expired.status, errorOf(expired).code]).toEqual([409, 'INELIGIBLE_STOCK']);
     expect(await executability('2026-12-20')).toEqual({ executable: false, reasons: ['SOURCE_EXPIRED'] });
+    const provider = (businessDate: string) => replenishmentExecutionReason({ manager: db.manager, warehouse: { id: w.fixtures.warehouseId }, businessDate }, { id: taskId! });
+    expect(await provider('2026-12-20')).toBe('The reserve stock has expired.');
+    expect(await provider('2026-12-15')).toBeNull();
 
     w.clock.set('2026-12-15T06:00:00.000Z');
     const face = (await w.rep.locations()).find((l) => l.id === w.coldPick.id)!;
@@ -212,6 +215,7 @@ describe('REP-03 replenishment execution', () => {
     const onto = await w.wrk.start(taskId!);
     expect([onto.status, errorOf(onto).code]).toEqual([409, 'LOCATION_UNAVAILABLE']);
     expect(await executability('2026-12-15')).toEqual({ executable: false, reasons: ['DESTINATION_BLOCKED'] });
+    expect(await provider('2026-12-15')).toBe('The pick face is blocked.');
     expect(await taskRow(taskId!)).toMatchObject({ status: 'OPEN', confirmed: 0 });
   });
 

@@ -743,7 +743,7 @@ Claude Code, 2026-12-15 to 16. Application **`c0e8b48`** (the code on `assessmen
 | Browser, new spec alone | 2/2 passed |
 | Browser, full suite | **Run 1:** 77 passed, 1 failed. The new spec read the strategy button before the page had loaded, so it never switched strategy; fixed by waiting for either button. **Run 2,** on the same, now reused database: 75 passed, 3 failed (`inbound.spec.ts:53`, `reserve-adjust.spec.ts:49` and `:134`). Their fixtures fell off the first page of lists that had grown across three runs; `inbound` ran before the replenishment spec. **Run 3,** on a freshly reset `wms_e2e` schema: **78/78 passed** (76 existing + 2 new) |
 | Demo | `pnpm demo` then `pnpm demo:replenishment` on `wms_demo`: fixture created as described in [REPLENISHMENT_HANDOFF](REPLENISHMENT_HANDOFF.md) §4. The assessment's `pnpm demo:walkthrough` then **passed in full** on the same database with dedicated picking enabled |
-| CI (GitHub Actions `CI`) | `f46785f` success (run 49627659588); `5bbfa1a` success (49629417618); `7a584be` cancelled by `cancel-in-progress` when `6f6590c` was pushed (its code is contained in `6f6590c`); later runs in [REPLENISHMENT_HANDOFF](REPLENISHMENT_HANDOFF.md) §5 |
+| CI (GitHub Actions `CI`) | `f46785f` success (run 49627659588); `5bbfa1a` success (49629417618); `7a584be` cancelled by `cancel-in-progress` when `6f6590c` was pushed (its code is in `6f6590c`). `6f6590c` **failure** in the browser step only (49631916253); every other step passed. The job log needs authentication and was not read. The likely cause is the page-load race in the new spec, which failed the same way locally. `9574692`, with the fix, **success** (49634334482), browser step included |
 
 Coverage against the owner's acceptance scenarios:
 

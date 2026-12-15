@@ -182,5 +182,28 @@ export async function replenishmentExecutability(db: Queryable, warehouseId: str
   return { executable: reasons.length === 0, reasons };
 }
 
+const REASON_TEXT: Record<string, string> = {
+  DESTINATION_INACTIVE: 'The pick face is inactive.',
+  DESTINATION_BLOCKED: 'The pick face is blocked.',
+  SOURCE_MISSING: 'The reserve source no longer exists.',
+  SOURCE_EXPIRED: 'The reserve stock has expired.',
+  SOURCE_FROZEN: 'The reserve stock is frozen by an open exception.',
+  SOURCE_LOCATION_BLOCKED: 'The reserve location is blocked.',
+  SOURCE_LOCATION_INACTIVE: 'The reserve location is inactive.',
+  SOURCE_MISSING_METADATA: 'The reserve stock lacks its batch or expiry.',
+  SOURCE_SHORT: 'The reserve stock no longer covers its claims.',
+};
+
+/**
+ * The same check in the shape of an executable-state provider of automatic assignment
+ * (`codex/auto-assignment`, D-048): null when executable, otherwise a manager-readable reason.
+ * Typed structurally so this branch does not depend on that one. Read-only.
+ */
+export async function replenishmentExecutionReason(ctx: { manager: Queryable; warehouse: { id: string }; businessDate: string }, task: { id: string }): Promise<string | null> {
+  const { executable, reasons } = await replenishmentExecutability(ctx.manager, ctx.warehouse.id, task.id, ctx.businessDate);
+  if (executable) return null;
+  return reasons.map((reason) => REASON_TEXT[reason] ?? (reason.startsWith('TASK_') ? 'The task is no longer open work.' : reason)).join(' ');
+}
+
 /** Active replenishment work of the warehouse, for read models. */
 export const ACTIVE_REPLENISHMENT_SQL = `t.type = 'REPLENISHMENT' AND t.status IN ${CLAIMING_STATUSES_SQL}`;

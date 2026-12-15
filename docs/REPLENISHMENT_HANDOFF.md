@@ -27,7 +27,7 @@ Decision numbers D-050 to D-054 are used here; Codex records D-048 (and may use 
 - **Task type:** `REPLENISHMENT`, single-line move: `source_balance_id` (reserve balance), `lot_id`, `sku_id`, `destination_location_id` (pick face), `planned`. No order, no commitment.
 - **Lifecycle:** the generic one (`task.assign`, `task.start`, `task.confirm`, `task.report-exception`, `task.close-short`, `task.cancel`). Assignment is allowed only while OPEN, as for every task.
 - **Eligibility information (explicit, no inventory logic needed):** required capabilities = the SKU's `required_capabilities`; zones = the source location's zone and the destination's zone; permission = any active member (no qualification is recorded in the application, so none is invented).
-- **Executability provider:** `replenishmentExecutability(db, warehouseId, taskId, businessDate)` in `modules/replenishment/replenishment.execution.ts` (added in REP-03) returns `{ executable, reasons }`. Unknown types should keep failing closed.
+- **Executability provider:** `replenishmentExecutability(db, warehouseId, taskId, businessDate)` in `modules/replenishment/replenishment.execution.ts` returns `{ executable, reasons }`. `replenishmentExecutionReason(ctx, task)` returns the same check in the shape of Codex's `ExecutableProvider` (`codex/auto-assignment` `eligibility.ts`): it is read-only, returns null when the task is executable, and otherwise a manager-readable reason. It is typed structurally, so neither branch imports the other. At integration: `createAssignmentEngine({ providers: { ...executableProviders, REPLENISHMENT: replenishmentExecutionReason } })` in `assignment.service.ts`. No `WorkerEligibility` predicate is needed, because no qualification data exists. Unknown types keep failing closed.
 - **Creation points** (for an "executable task created" trigger): every REPLENISHMENT task is inserted by `applyPlan` in `replenishment.planner.ts`. It is reached from the manager command `replenishment.plan` and from `autoPlan`, which runs inside order reservation (held: `ORDER_HELD`; applied: `ORDER_RESERVED`), PICK confirmation (`PICK_CONFIRMED`) and REPLENISHMENT confirmation (`REPLENISHMENT_CONFIRMED`). Tasks are created OPEN and unassigned, and each creation is audited `task.create` with its cause. If AUTO-01 adds a command-runner after-execute hook, it sees these tasks after the triggering command commits.
 - **Workers and workloads:** nothing replenishment-specific. The demo fixture provides two workers with different open work (§4).
 
@@ -100,7 +100,10 @@ See [TEST_PLAN](TEST_PLAN.md) §8 "REPLENISHMENT". Summary:
 - **Integration:** 26 files and 370 tests (the baseline's 336 plus 34 new). Replenishment suites: 9 config, 12 planning, 8 execution, 6 outbound.
 - **Browser:** the full suite passes 78/78 on a fresh `wms_e2e` (76 existing + 2 new). Two earlier runs failed: one on a race in the new spec, which is fixed, and one on a reused database. Both are recorded in TEST_PLAN.
 - **Static checks:** unit tests, lint, typecheck and build pass.
-- **CI:** `CI` is green on `f46785f` and `5bbfa1a`; later runs are listed in TEST_PLAN.
+- **CI:**
+  - Green on `f46785f`, `5bbfa1a` and `9574692`.
+  - `6f6590c` failed in the browser step only, most likely on the page-load race fixed in `9574692`.
+  - Details: TEST_PLAN.
 
 ## 6. Limitations and open questions for the owner
 
