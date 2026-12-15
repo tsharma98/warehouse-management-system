@@ -108,7 +108,8 @@ export const setStorageRoleCommand: CommandDefinition<SetStorageRoleRequest, Sto
  *   expects no other SKU and no unidentified goods (MIXED_SKU, homogeneous storage);
  * - max fits the unit capacity (CAPACITY_EXCEEDED) and, where a weight limit is set, max × unit
  *   weight fits it; an unknown unit weight fails closed (WEIGHT_UNKNOWN, BP-01).
- * Disabled policies are validated too, so enabling one later cannot bypass these rules.
+ * Creation (including disabled drafts) and enabling validate in full. Administrative disabling
+ * retains identity/version/authorization/audit checks without requiring unusable configuration.
  */
 async function validatePolicy(ctx: CommandContext, skuId: string, locationId: string, maxQuantity: number): Promise<void> {
   const sku = await findSku(ctx.manager, ctx.warehouse.id, skuId);
@@ -196,7 +197,9 @@ export const updatePolicyCommand: CommandDefinition<UpdateReplenishmentPolicy, R
   async execute(ctx, payload) {
     const before = await requirePolicy(ctx.manager, ctx.warehouse.id, ctx.target);
     if (before.version !== payload.expectedVersion) throw stale('The policy');
-    await validatePolicy(ctx, before.sku.id, before.location.id, payload.maxQuantity);
+    // Disabling is an administrative recovery action; never require unusable stock/location
+    // configuration to become usable first. Creation and every enable still validate in full.
+    if (payload.enabled) await validatePolicy(ctx, before.sku.id, before.location.id, payload.maxQuantity);
     await ctx.manager.query(
       `UPDATE wms.replenishment_policies
           SET min_quantity = $3, max_quantity = $4, enabled = $5, threshold_enabled = $6, demand_enabled = $7,

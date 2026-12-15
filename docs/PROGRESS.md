@@ -238,3 +238,7 @@ R01 focused results: 20/20 integration tests passed (queue correction, existing 
 INT-02 R02: before correction, 4/5 focused role tests failed (all three active statuses and the historical-role provider check). Source promotion now refuses active outgoing replenishment; source execution/provider also fail closed on inconsistent historical roles. Explicit task completion/cancellation/reconciliation remains required; claims are not silently released.
 
 R02 focused validation: 21/21 passed. Owner's INT-02 amendment authorizes autonomous ordinary corrections/release preparation; no routine approval is required. Rich-demo data is optional and must not delay the validated automation candidate.
+
+INT-02 R03: draft probes required a valid UUID key and an empty inactive SKU fixture (the existing SKU-in-use guard correctly refused deactivation with stock). Validated regressions and results are recorded in TEST_PLAN. Disabling now retains schema, version, authorization and audit checks without requiring an unusable location/SKU to be reactivated. Creation/enabling still validate fully; existing task claims remain unchanged.
+
+R03 final focused result: 12/12 passed. Original-validation mutation fails both valid unavailable-configuration cases. No inventory claims are released by policy deactivation.
