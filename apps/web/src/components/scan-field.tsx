@@ -1,5 +1,6 @@
 import type { KeyboardEvent } from 'react';
 import { cn } from '@/lib/utils';
+import { CameraScanButton } from './camera-scanner';
 import { Field } from './field';
 import { Icon } from './icons';
 import { Button } from './ui/button';
@@ -23,6 +24,9 @@ const TOUCH = 'h-13 text-lg sm:h-13 sm:text-lg';
 /**
  * A code to scan or type. `expected` shows a tick once the entry equals the expected code; it is
  * only a convenience, and the server still resolves and compares every scan (AT-17).
+ *
+ * Three ways in: typing, a hardware scanner (keyboard wedge, ends with Enter) and the camera button
+ * (UX-01). A camera scan only replaces this field's text; nothing is submitted.
  */
 export function ScanField({ id, label, value, onChange, error, hint, autoFocus, expected, required, 'aria-label': ariaLabel }: { id: string; label: string; value: string; onChange: (value: string) => void; error?: string; hint?: string; autoFocus?: boolean; expected?: string; required?: boolean; 'aria-label'?: string }) {
   const matches = expected !== undefined && value.trim().toUpperCase() === expected.toUpperCase();
@@ -30,8 +34,11 @@ export function ScanField({ id, label, value, onChange, error, hint, autoFocus, 
   const note = error ?? hint;
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      <div className="relative">
+      <Label id={`${id}-label`} htmlFor={id}>
+        {label}
+      </Label>
+      <div className="flex gap-2">
+      <div className="relative min-w-0 flex-1">
         <Icon name="scan" className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
         <Input
           id={id}
@@ -49,6 +56,8 @@ export function ScanField({ id, label, value, onChange, error, hint, autoFocus, 
           className={cn(TOUCH, 'px-10 font-mono')}
         />
         {matches ? <Icon name="checkCircle" className="pointer-events-none absolute right-3 top-1/2 size-5 -translate-y-1/2 text-emerald-600" /> : null}
+      </div>
+      <CameraScanButton label={label} describedBy={`${id}-label`} fieldId={id} onDetected={onChange} />
       </div>
       {note ? (
         <p id={noteId} className={error ? 'text-sm font-medium text-destructive' : 'text-sm text-muted-foreground'}>
