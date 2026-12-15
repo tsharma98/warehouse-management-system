@@ -634,3 +634,31 @@ Claude Code. A startup check, not a regression run: the application is unchanged
 
 **RELEASE-SAFETY-01** is a documentation-only design assessment ([report](RELEASE_SAFETY_01_ASSESSMENT.md)). It ran no tests and changed no application code. Its acceptance criteria (§8 of the report) apply to a future implementation. RV-02 was not investigated.
 
+
+### FINAL-UX — UX-01 camera scanning and UX-02 visual refinement (2026-12-15)
+
+Claude Code, Node 24.24.0, macOS, Chromium (Playwright). The application code is `4c01b83` (UX-01 `963e84f` + `cdb50d5`, UX-02 `4c01b83`). State-changing browser tests ran only on local databases: the shared `ri_e2e` test database, and two **new** databases (`fresh_e2e`, `final_e2e`) in a throwaway container. The hosted staging database was not used.
+
+| Check | Actual result |
+|---|---|
+| `pnpm lint`, `pnpm typecheck` (including `tests/e2e`), `pnpm build` | Pass |
+| Unit tests (`pnpm test`) | 61 contracts, 86 API, **160 web**: 307 in all, was 253 on `c226022`. 54 are new: 17 scanner and 37 label tests |
+| New scanner unit tests | 17: one result per session, repeated frames ignored, camera released on result, close, double close and a start after close, permission and device errors mapped, labels with several values refused |
+| New label unit tests | 37: the Code 128 table equals ZXing's reader table symbol by symbol; all 17 demo codes appear in `apps/api/scripts/demo.ts`; **every Code 128 and QR label decodes with ZXing** to its code |
+| New browser tests (`camera-scan.spec.ts`), fake camera playing a generated Code 128 video | 2 pass (also 2 repeated runs): the camera fills only the chosen field and focuses it, no confirm request is sent, the video element is gone, and only Confirm records the receipt; a refused camera explains itself and typing still works |
+| Full browser suite, UX-01, shared `ri_e2e` | 65 passed, 2 failed (`reserve-adjust` ×2) |
+| Full browser suite, UX-02, shared `ri_e2e` | 63 passed, 4 failed (`reserve-adjust` ×2, `inbound`, `pending-recovery` navigation) |
+| Same four, cause | Each looks for a newly created record in the first page of a list, and the reused database had grown past it (419 balances; lists page at 50). **All four pass on a new database.** Not caused by these changes; the tests were not changed |
+| Full browser suite, UX-02, new `fresh_e2e` | 66 passed, 1 failed: the camera permission test depended on a task from another test. Corrected in `cdb50d5`, then 2 of 2 runs pass |
+| Full browser suite, committed `4c01b83`, new `final_e2e` | **66 passed, 1 failed:** `visual.spec.ts:149`, the control-tower attention list. It passed in the previous full run, and passes **3 of 3** run alone. **Intermittent.** Not shown to be caused by UX-02, and not shown to be unrelated |
+| Rendered text contrast (13 manager and worker screens, 1440 and 390 px) | 2,311 text elements, **0 below 4.5:1** (3:1 for large text). Gradients, disabled controls and hidden elements are skipped |
+| Token pairs (computed) | Semantic pairs 5.14–6.27:1; primary text and focus ring 5.13:1; input boundary 3.16:1 on cards and **3.00:1 on the workspace (the minimum)**; sidebar text 7.25–11.19:1 |
+| Before/after screenshots | 27 + 27 at 1440×900, 1280×800 (control tower), 390×844 and 375×812: [before](screenshots/ux02/before/), [after](screenshots/ux02/after/). "Before" is UX-01, which differs from `c226022` only by the camera buttons |
+| Demonstration labels | `docs/demo/demo-labels.html`, 17 labels, rendered and checked in Chromium |
+| CI on `963e84f` (UX-01) | **Failure** in `pnpm test:e2e` (run 49549231178). The logs need a GitHub sign-in, so the failing test is unknown. The fresh-database failure that `cdb50d5` corrects matches it |
+| CI on `4c01b83` (UX-01 + fix + UX-02) | **Success** (run 49551892308): lint, typecheck, build, unit, integration, provisioning and browser tests on a clean database |
+
+**Not tested:**
+- **iPhone Safari over hosted HTTPS** (camera, rear camera choice, decoding from the MacBook screen and from paper, the V09 date fix). This is mandatory for acceptance and **pending the owner**.
+- WebKit or Safari in any form, Android, hardware scanners on a device, screen readers, and the 336 API integration tests locally (no API change; CI runs them).
+- Optional visual items V10–V13 were not built.

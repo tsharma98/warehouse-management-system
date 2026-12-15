@@ -507,3 +507,26 @@ The amendments D-010–D-012 supersede conflicting earlier scope exclusions only
 - **Direction:** The screen distinguishes Confirmed, Rejected and Uncertain. An Uncertain command is never settled by the browser alone. It is settled by a stored outcome, by a refusal that proves nothing was recorded, or by authorized manual reconciliation.
 - **Deferred with it:** an audited server-side void of an uncertain request (C2). It needs business requirements and design validation.
 - **Open (owner):** without C2 or an interim manager-authorized path, a command that never reached the server cannot be closed and stays pending in that browser. Implementation of this direction waits for that decision.
+
+### D-044 — "Operational Precision" visual refinement (UX-02)
+- **Status:** **Approved** (owner and Central Command, 2026-12-15, as an exception to the feature freeze). Implemented by Claude Code; **not independently reviewed**.
+- **Date:** 2026-12-15
+- **Context:** The owner supplied the design specification with the assignment: premium enterprise SaaS (Stripe-like typography and figures, Linear-like component precision) at warehouse information density.
+- **Decision:** The approved tokens are central CSS variables in `apps/web/src/index.css`: indigo primary `#635BDF` (hover `#5145CD`, active `#4539B8`), cool workspace `#F7F9FC`, midnight-navy manager sidebar `#192236` with an indigo active marker, and the five semantic foreground/background pairs, used by Badge, Notice and Stat through `tone.ts`. Page titles are 24px, primary figures 26–28px, section headings 15px, body 14px, tables 13px with 12px headers. Figures use tabular numerals.
+- **Deviations, measured:**
+  - Form controls use the "strong control boundary" `#8492A6` as their border, because `#CBD5E1` reaches only 1.48:1 against white. `#8492A6` reaches 3.16:1 on cards and 3.00:1 on the workspace. `#CBD5E1` is kept for secondary controls and decorative containers.
+  - Inter is not bundled. The system stack (San Francisco on Apple devices) avoids a new font dependency on freeze day.
+- **Unchanged:** layouts, routes, actions, metrics, thresholds, chart and floor-plan colours (D-040's data rules), worker flows. No dark mode.
+- **iPhone Safari date input (V09):** native date inputs are reset so they cannot be wider than their form (`appearance`, `min-width: 0`, `max-width: 100%`, left-aligned value with a minimum height). The native picker stays. Verified only in Chromium; **the iPhone check is pending**.
+
+### D-045 — Camera scanning on the worker's phone (UX-01)
+- **Status:** **Approved** (owner and Central Command, 2026-12-15, as an exception to the feature freeze). Implemented by Claude Code; **not independently reviewed. The iPhone test is pending.**
+- **Date:** 2026-12-15
+- **Decision:** Every `ScanField` gets a camera button. ZXing (`@zxing/browser` 0.2.1 with `@zxing/library` 0.23.0, MIT and Apache-2.0) decodes QR, Code 128, Code 39, EAN-13/8, UPC-A/E and Data Matrix on the device. It is loaded only when the scanner opens, and the rear camera is preferred. A decoded code only replaces that field's text. Nothing is submitted, and validation, Confirm and the pending-command behaviour are unchanged.
+- **Why ZXing:** iPhone Safari has no `BarcodeDetector`, and ZXing decodes from the camera stream in any browser with `getUserMedia` over HTTPS. Native `BarcodeDetector` was not used even where available, so behaviour is the same everywhere.
+- **Rules:**
+  - Each session gives one result. The camera is released on a result, on close and on unmount, also when it starts after the dialog closed.
+  - A label holding several values (GS1 control characters) is refused, not parsed. No composite-label rules exist, and none were invented.
+  - Refused permission, no camera, a busy camera, an insecure page and an unsupported browser each explain themselves and offer typing.
+- **Demonstration labels:** `docs/demo/demo-labels.html` (`pnpm demo:labels`) has a Code 128 and a QR code for each demo location, SKU code, product barcode and batch. Every code comes from `apps/api/scripts/demo.ts`. The product barcodes (`8900000000011` …) are printed as Code 128, not EAN-13, because their check digits are not valid EAN-13.
+- **Consequences:** two runtime dependencies, about 121 kB gzip in two chunks that load only when a scanner opens (the main bundle is unchanged apart from the button). No backend, API, contract or migration change.

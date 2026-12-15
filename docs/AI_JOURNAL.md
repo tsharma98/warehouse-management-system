@@ -490,3 +490,20 @@ _Numbered J-029 on `codex/ux-review`; renumbered here because J-029 and J-030 we
   - Removing the browser's *Discard* without a server-side void leaves commands that never reached the server with no way to close. This was raised to the owner, not decided.
 - Validation: none. No tests were run, and none were needed for documentation.
 - Reflection: The assessing agent also wrote the code assessed. RV-02 stays open until Codex validates a correction.
+
+### J-043 — Camera scanning and visual refinement (2026-12-15)
+- Tool / model: Claude Code (Claude Opus 5.5), owner- and Central Command-assigned exceptions to the freeze, branch `claude/visual-wms`.
+- Goal: Let workers scan labels with the phone camera (UX-01), then apply the owner's "Operational Precision" visual specification (UX-02), without touching the backend.
+- Approach:
+  - All worker scan inputs already went through one `ScanField`, so the camera went there.
+  - The scanner rules (one result, camera release, errors) are a framework-free module with unit tests.
+  - Labels are proven readable by decoding them with ZXing's own readers, and a browser test feeds Chromium's fake camera a generated label video.
+  - UX-02 changed central tokens first, then shared components, then three places that misused a token.
+- What was learned / corrected:
+  - The demo product barcodes have invalid EAN-13 check digits, so they are printed as Code 128. An EAN-13 label would have been refused by any scanner.
+  - The first camera-button name contained the field label, so Playwright's `getByLabel('Scan location')` matched both the field and the button. Existing tests would have failed. The button is now "Scan with camera", described by the field label.
+  - Focusing the field from a timeout raced the dialog returning focus to its button. It now happens in an effect after the dialog closed.
+  - Four browser "failures" came from a reused test database that had grown past list pages. All four pass on a new database, so they were not regressions. One genuine defect was in my own new test (order dependence), and it was corrected.
+  - The approved control border `#CBD5E1` reaches only 1.48:1, so form controls use the approved strong boundary `#8492A6` instead (measured 3.00–3.16:1).
+- Validation: [TEST_PLAN.md](TEST_PLAN.md) FINAL-UX.
+- Reflection: The same agent built and tested both changes. A fake camera is not an iPhone; physical-device acceptance belongs to the owner.
