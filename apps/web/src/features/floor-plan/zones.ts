@@ -1,9 +1,24 @@
-import type { Location, Task, WarehouseException } from '@wms/contracts';
+import type { Location, LocationType, Task, WarehouseException } from '@wms/contracts';
 import type { PlanArea } from './layout';
+import { AREAS } from './layout';
 import { loadStep, loadText, utilization, type LoadStep } from './load';
 
 /** What a tile shows of a place: blocked hides the load colour, as on the floor plan. */
 export type PlaceState = LoadStep | 'blocked';
+
+/** One location of a zone card: its own utilization, never a share of the zone. */
+export interface PlaceRow {
+  id: string;
+  code: string;
+  state: PlaceState;
+  step: LoadStep;
+  /** Share of the tighter known limit, counting goods on the way; null when no limit has a known load. */
+  percent: number | null;
+  text: string;
+  weightUnknown: boolean;
+  onTheWay: number;
+  unidentified: number;
+}
 
 export interface ZoneOverview {
   id: string;
@@ -20,7 +35,22 @@ export interface ZoneOverview {
   tasks: number;
   exceptions: number;
   fullest: { code: string; text: string } | null;
+  /** Every active location, the most pressing first (`byPressure`). */
+  rows: PlaceRow[];
+  /** Location types present, in the order of the flow. */
+  types: LocationType[];
+  /** Capabilities that every location of the zone has. */
+  capabilities: string[];
 }
+
+/** Above a limit, then from 85%, then blocked, then fullest; unknown and empty last. */
+const PRESSURE: Record<LoadStep, number> = { over: 0, near: 1, high: 3, medium: 3, low: 3, unknown: 4, empty: 5 };
+const pressure = (row: PlaceRow) => (row.state === 'blocked' && row.step !== 'over' && row.step !== 'near' ? 2 : PRESSURE[row.step]);
+export function byPressure(a: PlaceRow, b: PlaceRow): number {
+  return pressure(a) - pressure(b) || (b.percent ?? -1) - (a.percent ?? -1) || a.code.localeCompare(b.code);
+}
+
+const FLOW: readonly LocationType[] = AREAS.flatMap((area) => [...area.types]);
 
 /** One entry per zone with a location. A task between two places of a zone counts once. */
 export function zoneOverviews(areas: PlanArea[], tasksAt: Map<string, Task[]>, exceptionsAt: Map<string, WarehouseException[]>): ZoneOverview[] {
@@ -47,6 +77,24 @@ export function zoneOverviews(areas: PlanArea[], tasksAt: Map<string, Task[]>, e
         tasks: distinct(tasksAt),
         exceptions: distinct(exceptionsAt),
         fullest: fullest && { code: fullest.code, text: loadText(fullest) },
+        rows: locations
+          .map((location, index): PlaceRow => {
+            const used = utilization(location);
+            return {
+              id: location.id,
+              code: location.code,
+              state: places[index]!,
+              step: loadStep(location),
+              percent: used?.percent ?? null,
+              text: loadText(location),
+              weightUnknown: used?.weightUnknown ?? false,
+              onTheWay: location.load.pendingIncomingUnits,
+              unidentified: location.load.unidentifiedUnits,
+            };
+          })
+          .sort(byPressure),
+        types: FLOW.filter((type) => locations.some((location) => location.type === type)),
+        capabilities: locations.reduce<string[]>((shared, location, index) => (index === 0 ? [...location.capabilities] : shared.filter((tag) => location.capabilities.includes(tag))), []),
       };
     }),
   );

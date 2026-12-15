@@ -1,10 +1,12 @@
 import type { InboundOrderSummary, PlanningReport, Task, WarehouseResponse } from '@wms/contracts';
 import type { ReactNode } from 'react';
+import type { IconName } from '@/components/icons';
 import { Link } from 'react-router';
 import { Icon } from '@/components/icons';
 import { Meter, share } from '@/components/meter';
-import { Badge, CodeLink, ErrorMessage, Loading, Notice, PageHeader, Panel, Person, textLink } from '@/components/page';
-import { Stat, StatGrid } from '@/components/stat';
+import { Badge, CodeLink, ErrorMessage, Loading, Notice, PageHeader, Person, textLink } from '@/components/page';
+import { MARK_TONES, type Tone } from '@/components/tone';
+import { cn } from '@/lib/utils';
 import { ORDER_LABELS } from '@/lib/labels';
 import { useActiveTasks, useOpenExceptions } from '../floor-plan/data';
 import { ZoneSummary } from '../floor-plan/ZoneSummary';
@@ -35,7 +37,7 @@ export function OverviewPage({ warehouseId, warehouse }: { warehouseId: string; 
   const totals = stock.data ? stockTotals(stock.data) : undefined;
   const waiting = active.data?.items.filter((task) => task.status === 'EXCEPTION').length;
   const figure = (query: { isError: boolean }, value: number | undefined) => (query.isError ? <span className="text-base">Unavailable</span> : (value ?? '…'));
-  const tone = (value: number | undefined) => (value ? 'warn' : 'neutral');
+  const tone = (value: number | undefined): Tone => (value ? 'warn' : 'neutral');
 
   const attention = buildAttention({
     tasks: active.data?.items,
@@ -49,44 +51,44 @@ export function OverviewPage({ warehouseId, warehouse }: { warehouseId: string; 
   const attentionCount = reading || attention.missing.length > 0 || partial.length > 0 ? null : attention.entries.reduce((sum, entry) => sum + ('items' in entry ? entry.items.length : 1), 0);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader title="Control tower" description={warehouse ? `${warehouse.name} · ${warehouse.timezone}${stock.data ? ` · business date ${stock.data.businessDate}` : ''}` : undefined} />
 
-      <StatGrid>
-        <Stat label="Open exceptions" to="/manager/exceptions" icon="alert" tone={tone(exceptions.data?.total)} value={figure(exceptions, exceptions.data?.total)} />
-        <Stat label="Orders on hold" to="/manager/orders?held=true" icon="orders" tone={tone(orders.data?.held)} value={figure(orders, orders.data?.held)} note={orders.data ? `of ${orders.data.active} active orders` : undefined} />
-        <Stat label="Tasks waiting for a manager" to="/manager/tasks?status=EXCEPTION" icon="tasks" tone={tone(waiting)} value={figure(active, waiting)} note={active.data ? `of ${active.data.total} active` : undefined} />
-        <Stat label="Reserved units without stock" to="/manager/orders" icon="box" tone={totals?.deficit ? 'bad' : 'neutral'} value={figure(stock, totals?.deficit)} />
-      </StatGrid>
+      <dl aria-label="Key figures" className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <Kpi label="Open exceptions" to="/manager/exceptions" icon="alert" tone={tone(exceptions.data?.total)} value={figure(exceptions, exceptions.data?.total)} note="Recorded, not yet resolved" />
+        <Kpi label="Orders on hold" to="/manager/orders?held=true" icon="orders" tone={tone(orders.data?.held)} value={figure(orders, orders.data?.held)} note={orders.data ? `of ${orders.data.active} active orders` : undefined} />
+        <Kpi label="Tasks waiting for a manager" to="/manager/tasks?status=EXCEPTION" icon="tasks" tone={tone(waiting)} value={figure(active, waiting)} note={active.data ? `of ${active.data.total} active` : undefined} />
+        <Kpi label="Reserved units without stock" to="/manager/orders" icon="box" tone={totals?.deficit ? 'bad' : 'neutral'} value={figure(stock, totals?.deficit)} note="Promised to orders, no stock behind them" />
+      </dl>
 
       {/* On a narrow screen the list comes first: what to do matters more than where. */}
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_21rem]">
-        <Panel
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <Surface
           title="Needs attention"
           description="Stopped work, places above a limit and expired goods first; then warnings and the forecast"
           className="xl:order-last"
+          flush
           actions={attentionCount ? <Badge tone="neutral" data-testid="attention-count">{attentionCount} {attentionCount === 1 ? 'item' : 'items'}</Badge> : undefined}
         >
           <AttentionList entries={attention.entries} missing={attention.missing} loading={reading} partial={partial} timezone={warehouse?.timezone} />
-        </Panel>
-        <Panel
-          title="Warehouse by zone"
-          actions={
-            <span className="flex gap-3">
-              <Link className={`${textLink} text-sm`} to="/manager/floor-plan?view=3d">
+        </Surface>
+        <section aria-label="Warehouse by zone" className="min-w-0 space-y-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 className="text-base font-semibold">Warehouse by zone</h2>
+            <span className="flex gap-4">
+              <Link className={`${textLink} text-[0.8125rem]`} to="/manager/floor-plan?view=3d">
                 3D view
               </Link>
-              <Link className={`${textLink} text-sm`} to="/manager/floor-plan">
+              <Link className={`${textLink} text-[0.8125rem]`} to="/manager/floor-plan">
                 Open floor plan
               </Link>
             </span>
-          }
-        >
+          </div>
           <ZoneSummary warehouseId={warehouseId} />
-        </Panel>
+        </section>
       </div>
 
-      <Panel
+      <Surface
         title="Stock position"
         actions={
           <Link className={`${textLink} text-sm`} to="/manager/inventory">
@@ -97,7 +99,7 @@ export function OverviewPage({ warehouseId, warehouse }: { warehouseId: string; 
         <State query={stock}>
           {totals && stock.data ? (
             <div className="space-y-4">
-              <dl className="grid grid-cols-2 gap-x-6 gap-y-3 xl:grid-cols-4">
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-4 xl:grid-cols-4">
                 <Position label="Physical inventory" value={totals.physical} note="Identified goods in the building" />
                 <Position label="Available stock" value={totals.available} note="Can be reserved now" />
                 <Position label="Reserved stock" value={totals.reserved} note="In storage, promised to orders" />
@@ -107,22 +109,22 @@ export function OverviewPage({ warehouseId, warehouse }: { warehouseId: string; 
             </div>
           ) : null}
         </State>
-      </Panel>
+      </Surface>
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <div className="grid min-w-0 items-start gap-4 2xl:grid-cols-2">
-          <Panel title="Inbound" description="Open deliveries: still arriving first, then by date">
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <div className="grid min-w-0 items-start gap-6 2xl:grid-cols-2">
+          <Surface title="Inbound" description="Open deliveries: still arriving first, then by date">
             <State query={inbound}>{inbound.data ? <InboundProgress orders={inbound.data.items} total={inbound.data.page.total} today={stock.data?.businessDate} /> : null}</State>
-          </Panel>
-          <Panel title="Work now" description={active.data && !active.data.complete ? `First ${active.data.items.length} of ${active.data.total} active tasks` : 'Active tasks by type and person'}>
+          </Surface>
+          <Surface title="Work now" description={active.data && !active.data.complete ? `First ${active.data.items.length} of ${active.data.total} active tasks` : 'Active tasks by type and person'}>
             <State query={active}>{active.data ? <Workload tasks={active.data.items} /> : null}</State>
-          </Panel>
+          </Surface>
         </div>
-        <div className="grid min-w-0 items-start gap-4 2xl:grid-cols-2">
-          <Panel title="Orders" description="All orders by stage">
+        <div className="grid min-w-0 items-start gap-6 2xl:grid-cols-2">
+          <Surface title="Orders" description="All orders by stage">
             <State query={orders}>{orders.data ? <Fulfilment stages={orders.data.stages} /> : null}</State>
-          </Panel>
-          <Panel
+          </Surface>
+          <Surface
             title="Workforce and shortage"
             description={planning.data ? `Calculated for ${planning.data.workforce.planningDays} days from your planning settings` : 'Calculated from your planning settings'}
             actions={
@@ -132,10 +134,47 @@ export function OverviewPage({ warehouseId, warehouse }: { warehouseId: string; 
             }
           >
             <State query={planning}>{planning.data ? <Outlook report={planning.data} /> : null}</State>
-          </Panel>
+          </Surface>
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * One key figure. `tone` marks a figure that needs attention, with its icon and border, never colour
+ * alone; the whole card links to the screen where it is handled.
+ */
+function Kpi({ label, value, note, to, tone, icon }: { label: string; value: ReactNode; note?: ReactNode; to: string; tone: Tone; icon: IconName }) {
+  return (
+    <div className={cn('relative rounded-[10px] border bg-card p-4 transition-colors focus-within:ring-2 focus-within:ring-ring hover:border-ring/50', tone === 'warn' && 'border-warning/45', tone === 'bad' && 'border-error/45')}>
+      <dt className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <Link to={to} className="outline-none after:absolute after:inset-0 after:rounded-[10px]">
+          {label}
+        </Link>
+        <Icon name={icon} className={cn('size-4', MARK_TONES[tone])} />
+      </dt>
+      <dd className="mt-1.5">
+        <span className="block text-[1.875rem] font-semibold leading-9 tracking-tight tabular-nums">{value}</span>
+        {note ? <span className="block text-xs leading-4 text-muted-foreground">{note}</span> : null}
+      </dd>
+    </div>
+  );
+}
+
+/** A white section with its heading: radius 10, padding 16, one quiet border. */
+function Surface({ title, description, actions, children, className, flush = false }: { title: string; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; /** Rows reach the edges. */ flush?: boolean }) {
+  return (
+    <section aria-label={title} className={cn('min-w-0 rounded-[10px] border bg-card', className)}>
+      <div className="space-y-0.5 px-4 pb-3 pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <h2 className="text-base font-semibold leading-6">{title}</h2>
+          {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+        </div>
+        {description ? <p className="text-xs leading-[1.125rem] text-muted-foreground">{description}</p> : null}
+      </div>
+      <div className={flush ? undefined : 'px-4 pb-4'}>{children}</div>
+    </section>
   );
 }
 
@@ -210,11 +249,11 @@ function State({ query, padded = false, children }: { query: { isPending: boolea
 
 function Position({ label, value, note, warn = false }: { label: string; value: number; note: string; warn?: boolean }) {
   return (
-    <div className="border-l-2 border-border pl-3">
-      <dt className="text-[0.8125rem] text-muted-foreground">{label}</dt>
+    <div>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd>
-        <span className="text-xl font-semibold tabular-nums">{value}</span>
-        {warn ? <Icon name="alert" className="ml-1.5 inline size-4 text-amber-600" /> : null}
+        <span className="text-2xl font-semibold leading-8 tracking-tight tabular-nums">{value}</span>
+        {warn ? <Icon name="alert" className="ml-1.5 inline size-4 text-warning" /> : null}
         <span className="block text-xs text-muted-foreground">{note}</span>
       </dd>
     </div>
@@ -226,7 +265,9 @@ function BarRow({ label, value, max, note }: { label: ReactNode; value: number; 
   return (
     <li className="grid grid-cols-[5.5rem_minmax(0,1fr)_7rem] items-center gap-3 text-[0.8125rem]">
       <span className="truncate">{label}</span>
-      <span aria-hidden="true" className="h-2 rounded-r bg-chart-available" style={{ width: `${share(value, max)}%`, minWidth: value > 0 ? 3 : 0 }} />
+      <span aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-chart-track">
+        <span className="block h-full rounded-full bg-chart-available" style={{ width: `${share(value, max)}%`, minWidth: value > 0 ? 3 : 0 }} />
+      </span>
       <span className="text-right tabular-nums">
         <span className="font-medium">{value}</span>
         {note ? <span className="ml-1.5 text-muted-foreground">{note}</span> : null}

@@ -685,3 +685,14 @@ Claude Code, Node 24.24.0, macOS (Apple M1). Branch `claude/visual-wms-3d` from 
 | Screenshots | Control tower [before](screenshots/ux03/before/) and [after](screenshots/ux03/after/), at 1440 and 390 px. In `after/` as well: the 3D demo overview, the IN zone in each mode and with a selection, the large warehouse in each mode, a zone selection and its control tower, the 390 px phone view, the no-WebGL fallback, and the retained 2D plan and table. Captured in headed Chrome |
 
 **Not tested:** Safari or WebKit in any form, Firefox, phones and tablets (390 px was checked only in desktop Chromium), screen readers, the API integration tests locally (no API change; CI runs them), and text contrast of the new screens. CI ran after this record was committed, so its result is not recorded here.
+
+**UX-03A-R1, control tower redesign to the owner's specification (2026-12-15)**, on `claude/visual-wms-3d` after `89bdf8b`:
+
+| Check | Actual result |
+|---|---|
+| Rounding defect found while testing (`a1fc475`, separate commit) | `(57 / 100) * 100` is 56.99…, so 57 of 100 units read "56%", and 110 of 100 read "111%". Fixed by multiplying first. A new unit test covers it |
+| `pnpm lint`, `pnpm typecheck`, `pnpm build` | Pass. Main bundle 768.29 kB (223.64 kB gzip) |
+| Unit tests | 61 contracts, 86 API, **183 web**: 330 pass. New: location rows in pressing order with their own utilization, the location types and shared capabilities, and the rounding fix |
+| Browser tests `visual`, `product-ux`, `spatial`, `camera-scan` on a **new** database (`v3r1_e2e`) | First run: **30 passed, 1 failed**. The failure was `visual.spec.ts:149`, the test already recorded as intermittent in FINAL-UX: a "Show all" group vanished when the task list finished loading. That test alone: 5 of 5. Second run of all four files: **31 passed, 0 failed** |
+| Screenshots | [r1/](screenshots/ux03/r1/) at 1440×900, 1280×800, 1440 full page, the 1,393-place warehouse at 1440, and 390 px |
+

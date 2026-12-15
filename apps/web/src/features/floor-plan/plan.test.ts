@@ -126,6 +126,33 @@ describe('zone overview', () => {
     expect(needsALook(zoneA!)).toBe(true);
   });
 
+  it('lists every location with its own utilization, the most pressing first', () => {
+    const locations = [
+      place('A', 'A-low', {}, { physicalUnits: 10, effectiveUnits: 10 }),
+      place('A', 'A-empty'),
+      place('A', 'A-high', {}, { physicalUnits: 60, effectiveUnits: 60 }),
+      place('A', 'A-blocked', { blocked: true }, { physicalUnits: 20, effectiveUnits: 20 }),
+      place('A', 'A-free', { unitCapacity: null }, { physicalUnits: 5, effectiveUnits: 5 }),
+      place('A', 'A-near', { maxWeightG: 1000 }, { physicalUnits: 50, pendingIncomingUnits: 40, effectiveUnits: 90, effectiveWeightG: null }),
+      place('A', 'A-over', {}, { physicalUnits: 90, pendingIncomingUnits: 20, effectiveUnits: 110 }),
+    ];
+    const [zoneA] = zoneOverviews(buildPlan([zone('A')], locations).areas, new Map(), new Map());
+    expect(zoneA!.rows.map((row) => row.code)).toEqual(['A-over', 'A-near', 'A-blocked', 'A-high', 'A-low', 'A-free', 'A-empty']);
+    expect(zoneA!.rows[0]).toMatchObject({ state: 'over', percent: 110, text: '110% of units', onTheWay: 20 });
+    expect(zoneA!.rows[1]).toMatchObject({ step: 'near', weightUnknown: true, onTheWay: 40 });
+    expect(zoneA!.rows[2]).toMatchObject({ state: 'blocked', step: 'low', percent: 20 });
+    expect(zoneA!.rows[5]).toMatchObject({ state: 'unknown', percent: null, text: '5 units, no limit' });
+  });
+
+  it('names the location types in flow order and the capabilities every location shares', () => {
+    const [zoneA] = zoneOverviews(
+      buildPlan([zone('A')], [place('A', 'A-1', { type: 'QUARANTINE', capabilities: ['CHEMICAL', 'CHILLED'] }), place('A', 'A-2', { type: 'RECEIVING', capabilities: ['CHILLED'] })]).areas,
+      new Map(),
+      new Map(),
+    );
+    expect(zoneA).toMatchObject({ types: ['RECEIVING', 'QUARANTINE'], capabilities: ['CHILLED'] });
+  });
+
   it('names no fullest place when nothing is stored or no limit is known', () => {
     const [zoneA] = zoneOverviews(buildPlan([zone('A')], [place('A', 'A-1'), place('A', 'A-2', { unitCapacity: null }, { effectiveUnits: 5, physicalUnits: 5 })]).areas, new Map(), new Map());
     expect(zoneA).toMatchObject({ counts: { empty: 1, unknown: 1 }, fullest: null });
