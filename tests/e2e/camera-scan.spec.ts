@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Browser, type BrowserContextOptions, type Page } from '@playwright/test';
 import { code128Widths, CODE128_QUIET } from '../../apps/web/src/lib/barcode-labels.js';
 import { e2eOrigin, seededAccount } from './env.js';
 
@@ -59,32 +59,44 @@ async function me(request: APIRequestContext) {
   return (await (await request.get('/api/v1/auth/me')).json()) as { user: { id: string }; memberships: { warehouseId: string }[] };
 }
 
+/** A receipt of `sku` at a new receiving location `dock`, assigned to the worker. Returns the worker's page. */
+async function receiptTask(browser: Browser, sku: string, dock: string, contextOptions: BrowserContextOptions) {
+  const manager = await (await browser.newContext({ baseURL: ORIGIN })).newPage();
+  await signIn(manager, 'manager');
+  const worker = await (await browser.newContext({ ...PHONE, baseURL: ORIGIN, ...contextOptions })).newPage();
+  await signIn(worker, 'worker');
+  const warehouseId = (await me(manager.request)).memberships[0]!.warehouseId;
+  const base = `/api/v1/warehouses/${warehouseId}`;
+  const zone = await post<{ id: string }>(manager.request, `${base}/zones`, { code: `Z${sku}`, name: `Camera ${sku}` });
+  const spatial = { x: null, y: null, z: null, width: null, height: null, depth: null, aisle: null, rack: null, level: null };
+  const dockId = (await post<{ id: string }>(manager.request, `${base}/locations`, { zoneId: zone.id, code: dock, type: 'RECEIVING', blocked: false, capabilities: [], unitCapacity: 200, maxWeightG: null, spatial })).id;
+  const product = await post<{ id: string }>(manager.request, `${base}/skus`, { code: sku, name: `Camera item ${sku}`, batchTracked: false, expiryTracked: false, requiredCapabilities: [], unitWeightG: 100, unitCost: null, identifiers: [] });
+  await post(manager.request, `${base}/inbound-orders`, { code: `PO-${sku}`, expectedDate: '2026-12-15', receivingLocationId: dockId, receiptAssigneeUserId: (await me(worker.request)).user.id, lines: [{ skuId: product.id, expectedQuantity: 10 }] });
+  await manager.context().close();
+  return worker;
+}
+
+/** Opens and starts the worker's task for `sku`; returns its confirmation form. */
+async function startTask(worker: Page, sku: string) {
+  await worker.goto('/worker');
+  await worker.getByRole('list', { name: 'My tasks' }).getByRole('link').filter({ hasText: sku }).first().click();
+  await worker.getByRole('button', { name: 'Start task' }).click();
+  const form = worker.getByRole('form', { name: 'Confirm task' });
+  await expect(form).toBeVisible();
+  return form;
+}
+
 test('camera scan fills only the chosen field; the receipt still needs an explicit confirmation', async ({ browser }) => {
   test.setTimeout(90_000);
   const sku = `CAM${RUN}`;
-  const manager = await (await browser.newContext({ baseURL: ORIGIN })).newPage();
-  await signIn(manager, 'manager');
-  const worker = await (await browser.newContext({ ...PHONE, baseURL: ORIGIN, permissions: ['camera'] })).newPage();
-  await signIn(worker, 'worker');
-
-  const warehouseId = (await me(manager.request)).memberships[0]!.warehouseId;
-  const base = `/api/v1/warehouses/${warehouseId}`;
-  const zone = await post<{ id: string }>(manager.request, `${base}/zones`, { code: `Z${RUN}`, name: `Camera ${RUN}` });
-  const spatial = { x: null, y: null, z: null, width: null, height: null, depth: null, aisle: null, rack: null, level: null };
-  const dock = await post<{ id: string }>(manager.request, `${base}/locations`, { zoneId: zone.id, code: DOCK, type: 'RECEIVING', blocked: false, capabilities: [], unitCapacity: 200, maxWeightG: null, spatial });
-  const product = await post<{ id: string }>(manager.request, `${base}/skus`, { code: sku, name: `Camera item ${RUN}`, batchTracked: false, expiryTracked: false, requiredCapabilities: [], unitWeightG: 100, unitCost: null, identifiers: [] });
-  await post(manager.request, `${base}/inbound-orders`, { code: `PO-${RUN}`, expectedDate: '2026-12-15', receivingLocationId: dock.id, receiptAssigneeUserId: (await me(worker.request)).user.id, lines: [{ skuId: product.id, expectedQuantity: 10 }] });
+  const worker = await receiptTask(browser, sku, DOCK, { permissions: ['camera'] });
 
   const confirms: string[] = [];
   worker.on('request', (request) => {
     if (request.method() === 'POST' && request.url().includes('/confirm')) confirms.push(request.url());
   });
 
-  await worker.goto('/worker');
-  await worker.getByRole('list', { name: 'My tasks' }).getByRole('link').filter({ hasText: sku }).first().click();
-  await worker.getByRole('button', { name: 'Start task' }).click();
-  const form = worker.getByRole('form', { name: 'Confirm task' });
-  await expect(form).toBeVisible();
+  const form = await startTask(worker, sku);
 
   await form.locator('button[aria-describedby="scan-location-label"]').click();
   const scanner = worker.getByTestId('camera-scanner');
@@ -111,22 +123,16 @@ test('camera scan fills only the chosen field; the receipt still needs an explic
 });
 
 test('a refused camera explains itself and leaves typing available', async ({ browser }) => {
-  const worker = await (await browser.newContext({ ...PHONE, baseURL: ORIGIN })).newPage();
+  const sku = `DEN${RUN}`;
+  const worker = await receiptTask(browser, sku, `D${sku}`, {});
   await worker.addInitScript(() => {
     navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('Permission denied', 'NotAllowedError'));
   });
-  await signIn(worker, 'worker');
-  await worker.goto('/worker');
-  await worker.getByRole('list', { name: 'My tasks' }).getByRole('link').first().click();
-  const start = worker.getByRole('button', { name: 'Start task' });
-  if (await start.isVisible()) await start.click();
-  const form = worker.getByRole('form', { name: 'Confirm task' });
-  const camera = form.getByRole('button', { name: 'Scan with camera' }).first();
-  await camera.click();
+  const form = await startTask(worker, sku);
+  await form.locator('button[aria-describedby="scan-location-label"]').click();
   await expect(worker.getByTestId('camera-scanner').getByRole('alert')).toContainText('Camera access was not allowed');
   await worker.getByRole('button', { name: 'Type it instead' }).click();
   await expect(worker.getByTestId('camera-scanner')).toBeHidden();
-  const field = form.getByRole('textbox').first();
-  await field.fill('TYPED-1');
-  await expect(field).toHaveValue('TYPED-1');
+  await form.locator('#scan-location').fill(DOCK);
+  await expect(form.locator('#scan-location')).toHaveValue(DOCK);
 });
