@@ -28,11 +28,13 @@ This README is the single entry point for the assessment.
 The system answers one question at any moment: **what stock is where, in what condition, and promised to whom?** It covers one warehouse with ambient, chilled and chemical storage, batches, expiry dates, and unit and weight limits.
 
 ### Managers work on a desktop
-They set up storage and products, plan deliveries and orders, assign work, resolve exceptions and plan ahead. The control tower shows each zone and what needs attention first. The floor plan, a schematic and not a measured drawing, opens every location.
+They set up storage and products, plan deliveries and orders, assign work, resolve exceptions and plan ahead. The control tower shows each zone and what needs attention first. The floor plan, a schematic and not a measured drawing, opens every location as a 2D plan, a table or a 3D view of the racks ([D-046](docs/DECISIONS.md)).
 
 ![Control tower: warehouse by zone, the list of what needs attention, and the stock position](docs/design/evidence/final-control-tower.jpg)
 
 ![Floor plan: zones and locations, coloured by how full they are](docs/design/evidence/demo-02-floor-plan.jpg)
+
+![3D floor plan: zones, aisles, racks and levels of the demo warehouse, coloured by how full each location is](docs/screenshots/ux03/after/3d-demo-overview.jpg)
 
 ### Workers work on a phone
 They follow their own task list and confirm each step by scanning or typing. A wrong location or item is refused. If the connection drops, the same confirmation can be sent again without counting twice.
@@ -131,7 +133,7 @@ The tests were written and run by the agents that built the system. Reviews by t
 
 **By design in this release**
 - Workers pick directly from storage. There is no replenishment, partial shipment, cycle count or minimum shelf life.
-- There is no 3D view, automation or chat assistant. The floor plan is two-dimensional; 3D coordinates of locations are only stored.
+- There is no automation or chat assistant. The 3D floor plan is a logical schematic built from zones, aisles, racks and levels; stored 3D coordinates of locations are not used. It needs WebGL, and without a graphics processor it is slow for large warehouses.
 - Users and the warehouse's own settings come from the installation command, not from a screen.
 - Damaged stock can leave only as a recorded loss. Stock marked *restricted* cannot be released again.
 - Only the assigned worker can confirm that a cancelled pick has stopped.

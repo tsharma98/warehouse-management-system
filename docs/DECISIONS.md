@@ -530,3 +530,25 @@ The amendments D-010–D-012 supersede conflicting earlier scope exclusions only
   - Refused permission, no camera, a busy camera, an insecure page and an unsupported browser each explain themselves and offer typing.
 - **Demonstration labels:** `docs/demo/demo-labels.html` (`pnpm demo:labels`) has a Code 128 and a QR code for each demo location, SKU code, product barcode and batch. Every code comes from `apps/api/scripts/demo.ts`. The product barcodes (`8900000000011` …) are printed as Code 128, not EAN-13, because their check digits are not valid EAN-13.
 - **Consequences:** two runtime dependencies, about 121 kB gzip in two chunks that load only when a scanner opens (the main bundle is unchanged apart from the button). No backend, API, contract or migration change.
+
+### D-046 — Spatial operations: control tower refinement and a 3D schematic (UX-03)
+- **Status:** **Approved as a direction** (owner, 2026-12-15, assignment "UX-03 Spatial Operations", as an exception to the feature freeze). Implemented by Claude Code on `claude/visual-wms-3d`; **not independently reviewed, not deployed**.
+- **Date:** 2026-12-15
+- **Context:** The owner asked for a clearer control tower and a 3D view of the floor plan, with the 2D plan and the table kept. The assignment mentions an attached UX-03 specification and two reference images. **They were not received.** The written assignment was used as the specification, and the owner should compare the result with the attachment.
+- **Decision:**
+  - **Control tower (UX-03A):** each zone card leads with units stored in the zone, then units on the way and unidentified. Below that, a separate "Location utilization" strip has one mark per location, with the existing classes. Zone quantities are never turned into a zone percentage, trend or score. Needs attention becomes a compact feed with the same items, severities and links, and an item count only when every source has loaded.
+  - **3D view (UX-03B/C):** `three` 0.187.0 and `@react-three/fiber` 9.8.2 (both MIT), loaded only when the 3D view opens. The 2D plan stays the default view.
+  - **Layout:** an **illustrative logical schematic**, not a measured plan. `spatial/layout3d.ts` is a pure function of the configured zones and locations: flow bands In → Storage → Out, then zone, aisle, rack, level and code. Places without position data get generic floor pads. The optional stored coordinates (FR-024) are not used. Nothing is specific to the demo warehouse.
+  - **Business state:** `view-modes.ts` is shared by the 2D plan, the 3D view and the table. It covers the utilization, held-stock, active-work and one-product modes, using the existing `loadStep` classes. Rendering only maps its fills to colours.
+  - **State:** selection, mode, product, zone filter and the inactive toggle live in the URL, so 3D, 2D and table share them. In 3D the details appear beside the scene. The 2D plan and the table keep their drawer.
+  - **Fallbacks:** a WebGL check runs before loading. An error boundary covers a renderer that fails to start, and a lost graphics context is caught. Each offers the 2D plan, the table and, where useful, Try again. Unmounting frees the renderer, geometries and materials.
+  - **Access:** the keyboard can move, select, clear, zoom and reset, and changes are announced in a live region. The table remains the full non-visual alternative.
+- **Deviations and interpretations:**
+  - Drei was evaluated and not used. Its install would have brought about 20 transitive packages (video streaming, face tracking, GPU detection). `MapControls` from three's addons and HTML labels cover the need.
+  - The 2D plan, not 3D, stays the default, so the change is reversible without moving anyone.
+  - Constrained rotation is ±60° around the home direction, with the view between 18° and 66° from vertical.
+- **Consequences:**
+  - The 3D chunk is 949.99 kB (250.35 kB gzip), downloaded only when the view opens. The main bundle grows from 740.20 kB to 763.05 kB (215.40 to 222.26 kB gzip).
+  - No backend, API, contract, migration or workflow change.
+  - Shadows switch off above 1,200 places.
+  - Software rendering (no GPU) is slow on large warehouses; see [TEST_PLAN](TEST_PLAN.md) UX-03.

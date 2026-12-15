@@ -662,3 +662,26 @@ Claude Code, Node 24.24.0, macOS, Chromium (Playwright). The application code is
 - **iPhone Safari over hosted HTTPS** (camera, rear camera choice, decoding from the MacBook screen and from paper, the V09 date fix). This is mandatory for acceptance and **pending the owner**.
 - WebKit or Safari in any form, Android, hardware scanners on a device, screen readers, and the 336 API integration tests locally (no API change; CI runs them).
 - Optional visual items V10–V13 were not built.
+
+### UX-03 — Control tower refinement and 3D floor plan (2026-12-15)
+
+Claude Code, Node 24.24.0, macOS (Apple M1). Branch `claude/visual-wms-3d` from `cce5d4b`: UX-03A `6f82018`, UX-03B `30d795a`, UX-03C `cb4b8d7`. State-changing browser tests ran only on local databases in a throwaway container. No hosted database was used.
+
+| Check | Actual result |
+|---|---|
+| `pnpm lint`, `pnpm typecheck`, `pnpm build` | Pass on each increment and on the final tree |
+| Unit tests (`pnpm test`) | 61 contracts, 86 API, **180 web** (was 160 at `cce5d4b`): 327 pass |
+| New layout tests (`layout3d.test.ts`, 12) | Every location placed exactly once. Same layout for any input order. In → Storage → Out order. Levels stack and bays sit side by side. Fallback with no aisle, rack or level. Duplicate positions do not overlap. Floor areas, empty zones, an empty warehouse, locations of unknown zones left out. 205 places wrap into runs. **2,000+ locations without overlap in under 500 ms** |
+| New mode tests (`view-modes.test.ts`, 8) | Fill and sentence per mode (utilization, held, work, product, failed task source). Every fill has a 2D class and a 3D colour. The WebGL check returns false on no context or a throw |
+| New browser tests (`spatial.spec.ts`, 9, fresh fixture zone) | **9 pass.** The cases: every location drawn with its API state. Click selection, with details and drill-down links shared with the table drawer. Keyboard move, select, clear, zoom and reset. Held, work and product modes. An empty zone, inactive places and the zone filter. No WebGL. A renderer that fails to start, and a lost context, each with Try again. **20 view round trips with one canvas and no leaked context.** A 300-place zone selectable from the keyboard |
+| Control tower (`visual.spec.ts`, more than 200 locations) | Extra checks pass: the card leads with "units stored", has a "Location utilization" section and never shows "% of the zone" |
+| Full browser suite on a **new** database (`v3c_e2e`) | **76 passed, 0 failed** (2.9 min; 67 existing + 9 new). This includes UX-01 camera scanning (2 of 2) and the control-tower test that was intermittent in FINAL-UX. The run was on the UX-03C tree before its last change: the label of a selected place now gives way to its tag. After that change `spatial.spec.ts` passed 9 of 9 again |
+| Demo warehouse | 9 locations in 5 zones: all drawn and selectable. Held stock (3 unidentified at RCV-01), the open exception and active work show in 3D as in 2D |
+| Generated large warehouse (local `v3_big`, API-created) | 18 zones, 1,395 locations, 2 inactive, so **1,393 drawn**. One zone has no aisle, rack or level data and is drawn with the fallback geometry; one zone is empty. Checked by screenshot: the modes, a zone filter and a selected location. Selection of every place at this scale is covered by the 300-place browser test and the layout tests. The generator script is not in the repository |
+| 3D performance, 1,393 places, Chrome 159 headed (Apple M1, Metal), 3 runs | Ready in 1,372, 871 and 857 ms. 90-step pan: frame p50 16.7 ms, p95 17.6 ms (60 fps). One 251 ms frame on the first run only. JS heap about 30 MB |
+| Same, Chromium 160 headless (SwiftShader, no GPU) | Ready in 2,108, 1,293 and 1,359 ms. Frame p50 33–117 ms, p95 150–183 ms (about 9 fps). **Usable but slow without a GPU** |
+| Demo warehouse, Chrome headed | Ready in 243–1,322 ms, 60 fps |
+| Bundle | Main 740.20 → 763.05 kB (215.40 → 222.26 kB gzip). 3D chunk 949.99 kB (250.35 kB gzip), loaded only by the 3D view |
+| Screenshots | Control tower [before](screenshots/ux03/before/) and [after](screenshots/ux03/after/), at 1440 and 390 px. In `after/` as well: the 3D demo overview, the IN zone in each mode and with a selection, the large warehouse in each mode, a zone selection and its control tower, the 390 px phone view, the no-WebGL fallback, and the retained 2D plan and table. Captured in headed Chrome |
+
+**Not tested:** Safari or WebKit in any form, Firefox, phones and tablets (390 px was checked only in desktop Chromium), screen readers, the API integration tests locally (no API change; CI runs them), and text contrast of the new screens. CI ran after this record was committed, so its result is not recorded here.

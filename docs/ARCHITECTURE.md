@@ -115,3 +115,13 @@ PLAN-INTEL implements §5 through `modules/planning`, shared planning contracts 
 FINAL-ACCEPTANCE adds no migration and no policy. `modules/audit` implements the manager-only `GET /audit` route of §4 as a paginated read snapshot. Managers can cancel unstarted PACK, STAGE, DISPATCH and RECOVERY tasks as §3 allows; unstarted picks end only through their order. A loss completes a cancellation when no custody, work or open exception remains. The web client shows `HELD` outcomes separately from applied ones and cancels in-flight list reads before refreshing. Demo scripts (`apps/api/scripts`) work through the public API, except the guarded reset of a local `*_demo` database. Image and hosting: [D-037](DECISIONS.md) (proposed), [DEPLOYMENT.md](DEPLOYMENT.md). Evidence: [FINAL_ACCEPTANCE_REMEDIATION.md](FINAL_ACCEPTANCE_REMEDIATION.md).
 
 FRV remediation (author-validated checkpoint, not independent acceptance) implements §4's order pagination using the existing limit/offset/page convention, recorded-hold/lifecycle/literal-code filters and the existing read snapshot. Local demo initialization validates paired targets and connected identities before reset/seed; keep verifies without mutation. No policy, frozen-inventory or transaction-kernel change. Exact API/frontend integration obligations and review requirements: [FINAL_REVIEW_REMEDIATION_HANDOFF](FINAL_REVIEW_REMEDIATION_HANDOFF.md). Independently reviewed, and integrated into the manager order list, in [RELEASE_INTEGRATION_HANDOFF](RELEASE_INTEGRATION_HANDOFF.md).
+
+**UX-03** (D-046, web only):
+- **Control tower:** the zone cards keep units per zone apart from utilization per location.
+- **Floor plan:** offers 2D (default), 3D and table views, which share one URL state.
+- **Floor-plan modules** in `features/floor-plan`:
+  - `view-modes.ts`: business state to fill.
+  - `spatial/layout3d.ts`: a pure, deterministic logical layout.
+  - `spatial/palette.ts`: fill to colour.
+  - `spatial/SpatialView.tsx` and `spatial/WarehouseScene.tsx`: lazy three.js and React Three Fiber rendering, with the WebGL, start-failure and context-loss fallbacks.
+- **Data:** the 3D view reads the same APIs as the 2D plan and adds no calculation of its own. It is a schematic and ignores stored coordinates.

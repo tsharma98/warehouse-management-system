@@ -507,3 +507,21 @@ _Numbered J-029 on `codex/ux-review`; renumbered here because J-029 and J-030 we
   - The approved control border `#CBD5E1` reaches only 1.48:1, so form controls use the approved strong boundary `#8492A6` instead (measured 3.00–3.16:1).
 - Validation: [TEST_PLAN.md](TEST_PLAN.md) FINAL-UX.
 - Reflection: The same agent built and tested both changes. A fake camera is not an iPhone; physical-device acceptance belongs to the owner.
+
+### J-044 — Spatial operations: control tower and 3D floor plan (2026-12-15)
+- Tool / model: Claude Code (Claude Opus 5.5), owner-assigned UX-03, branch `claude/visual-wms-3d`.
+- Goal: refine the control tower and add a 3D view of the floor plan in three reversible increments, without touching the backend.
+- Approach:
+  - The control tower changes came first, so they can ship without the 3D.
+  - The layout is a pure function with its own tests. The business-state mapping was moved out of the 2D plan into a shared module before the renderer existed, so 2D, 3D and table cannot disagree.
+  - Drei was evaluated through its install tree and rejected.
+  - A large warehouse (1,393 places) was generated through the public API in an isolated database. Performance was measured in a headed browser with a GPU and in headless software rendering.
+- What was learned / corrected:
+  - The attached specification and reference images never arrived. The written assignment became the specification, and the gap is recorded in D-046.
+  - The first camera angle drew the demo warehouse as a thin diagonal strip. The home direction and fit were tuned against screenshots of the demo and the large warehouse.
+  - My first test fixture assumed that a receipt exception creates unidentified stock. It does not, so the test uses the unexpected-goods endpoint.
+  - Clicking a controlled checkbox can race the URL update, so the test checks the state after the click.
+  - A selected place behind a rack was hidden; its outline is now drawn through.
+  - Lowering a capacity below the load and deactivating an occupied location were both refused by the server. The generator was wrong, not the server.
+- Validation: [TEST_PLAN.md](TEST_PLAN.md) UX-03.
+- Reflection: the same agent built and tested this. The reference images were never seen, so the visual direction needs the owner's check. Software rendering is slow on large warehouses.

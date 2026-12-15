@@ -43,7 +43,7 @@ Every P0 requirement has working code and passing tests. No P1 feature is claime
 | FR-021 Money estimates | Validated | Claude Code | Estimates, not accounting |
 | FR-022 Intelligence centre | Validated | Claude Code | All approved triggers (BP-32) exist |
 | FR-023 Weight limits | Validated | Not recorded for this slice | Illustrative limits, not certified |
-| FR-024 Spatial data | Validated | Not recorded for this slice | Stored and shown; there is no 3D view |
+| FR-024 Spatial data | Validated | Not recorded for this slice | Stored and shown. The UX-03 3D view (D-046) is a logical schematic and does not use the coordinates |
 
 "Not recorded for this slice": the inventory core was merged by the owner (PR #3), but this repository holds no separate review report for it. Later reviews ran its tests again.
 
