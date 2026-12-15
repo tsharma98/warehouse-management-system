@@ -22,7 +22,7 @@ import { EmptyRow, NumTD, Table, TBody, TD, TH, THead, TR } from '@/components/u
 import { useCommand } from '@/lib/command';
 import { useSkus, warehouseKey, warehousePath } from '../setup/data';
 import { TaskTable } from '../tasks/TaskTable';
-import { freePickFaces, PLAN_STATUS, replenishmentSummary, TRIGGER_LABELS, useReplenishment } from './data';
+import { freePickFaces, PLAN_STATUS, replenishmentFeedback, replenishmentSummary, TRIGGER_LABELS, useReplenishment } from './data';
 
 /**
  * Experimental extension (D-050–D-054), not part of the assessment submission: dedicated pick
@@ -58,8 +58,8 @@ export function ReplenishmentPage({ warehouseId }: { warehouseId: string }) {
       />
       {run.isError ? <ErrorMessage error={run.error} /> : null}
       {run.data ? (
-        <Notice tone={run.data.createdTaskIds.length ? 'good' : 'neutral'} role="status">
-          <p>{run.data.createdTaskIds.length ? `${run.data.createdTaskIds.length} replenishment task${run.data.createdTaskIds.length === 1 ? '' : 's'} created, unassigned.` : 'Nothing to create: every pick face is covered or already has work on the way.'}</p>
+        <Notice tone={replenishmentFeedback(run.data).tone} role="status">
+          <p>{replenishmentFeedback(run.data).message}</p>
         </Notice>
       ) : null}
       {query.isPending ? <Loading /> : null}

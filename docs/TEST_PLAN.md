@@ -837,3 +837,7 @@ Starting integrated SHA `04096ea8da44045f7a10c528de84c425d2fdaf87`; own PostgreS
 R02: before the fix, 4/5 targeted role tests failed; after the fix, all 21 focused tests passed (role changes plus existing replenishment configuration/execution). Explicit claim release permits reclassification; OPEN/IN_PROGRESS/EXCEPTION source claims block it, and historical inconsistent roles are refused by provider/start.
 
 R03: initial draft probes used an invalid non-UUID key and tried to deactivate an in-use SKU; corrected to a UUID and an empty SKU fixture, retaining the existing SKU-in-use guard. Mutation check restored original unconditional validation temporarily: 2 desired deactivation cases failed / 2 controls passed. With the correction restored, 12/12 focused policy/configuration tests passed, including replay, stale versions, forbidden worker, invalid thresholds, enabling refusal and preserved outstanding claims.
+
+### INT-02 R04 — truthful planning feedback
+
+Web presentation target `pnpm --filter @wms/web test data.test.ts`: 10/10 passed across three matching files, including three new shortage/partial/created/idle cases. Browser target `pnpm test:e2e replenishment-feedback.spec.ts replenishment.spec.ts`: 3/3 passed. The first browser run passed the new shortage regression but failed the old test assertion for the intentionally removed “created, unassigned” wording; that assertion was updated, then the whole target passed. No false coverage or assignment claim remains in the command notice.

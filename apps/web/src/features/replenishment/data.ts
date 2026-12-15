@@ -1,4 +1,4 @@
-import { replenishmentOverviewSchema, type PolicyPlanStatus, type ReplenishmentOverview, type ReplenishmentTrigger } from '@wms/contracts';
+import { replenishmentOverviewSchema, type ReplenishmentPlan, type PolicyPlanStatus, type ReplenishmentOverview, type ReplenishmentTrigger } from '@wms/contracts';
 import { useQuery } from '@tanstack/react-query';
 import type { Tone } from '@/components/tone';
 import { apiRequest } from '@/lib/api';
@@ -51,4 +51,15 @@ export function replenishmentSummary(data: ReplenishmentOverview) {
 export function freePickFaces(data: ReplenishmentOverview) {
   const taken = new Set(data.policies.map((policy) => policy.location.id));
   return data.locations.filter((location) => location.forwardPick && location.active && !taken.has(location.id));
+}
+
+/** Command feedback describes remaining needs independently of how many tasks were created. */
+export function replenishmentFeedback(plan: ReplenishmentPlan): { tone: Tone; message: string } {
+  const created = plan.createdTaskIds.length;
+  const unresolved = plan.policies.filter(p => p.status !== 'INACTIVE' &&
+    (p.shortageUnits > 0 || p.status === 'BLOCKED' || p.status === 'NO_ROOM' || p.plannedUnits < p.neededUnits)).length;
+  const message = created ? `${created} replenishment task${created === 1 ? '' : 's'} created.` : 'No replenishment tasks were created.';
+  return unresolved
+    ? { tone: 'warn', message: `${message} ${unresolved} pick face${unresolved === 1 ? ' still needs' : 's still need'} attention. Review the live plan for reserve shortages, blocked work or capacity limits.` }
+    : { tone: created ? 'good' : 'neutral', message };
 }

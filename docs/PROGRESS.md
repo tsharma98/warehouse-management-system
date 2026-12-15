@@ -242,3 +242,7 @@ R02 focused validation: 21/21 passed. Owner's INT-02 amendment authorizes autono
 INT-02 R03: draft probes required a valid UUID key and an empty inactive SKU fixture (the existing SKU-in-use guard correctly refused deactivation with stock). Validated regressions and results are recorded in TEST_PLAN. Disabling now retains schema, version, authorization and audit checks without requiring an unusable location/SKU to be reactivated. Creation/enabling still validate fully; existing task claims remain unchanged.
 
 R03 final focused result: 12/12 passed. Original-validation mutation fails both valid unavailable-configuration cases. No inventory claims are released by policy deactivation.
+
+INT-02 R04: command feedback now distinguishes unresolved shortage/blocked/no-room/bounded needs from created-task counts. It also stops claiming new tasks are unassigned after an automatic pass. Added focused presentation tests; browser and full checks follow.
+
+R04 focused validation passed: 10 matching presentation tests and all 3 replenishment browser scenarios. Existing success wording assertion was updated after its expected failure. Four requested corrections are implemented; full integrated acceptance remains in progress.

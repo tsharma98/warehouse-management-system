@@ -101,7 +101,7 @@ test('manager configures a pick face, plans work, a worker replenishes it by sca
     await expect(planRow.getByText('Work to create')).toBeVisible();
     await expect(planRow.getByText(`30 of 30 from ${f.reserve.code}`)).toBeVisible();
     await page.getByRole('button', { name: 'Create planned work' }).click();
-    await expect(page.getByRole('status').filter({ hasText: '1 replenishment task created, unassigned.' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: '1 replenishment task created.' })).toBeVisible();
 
     // An order for 20 cannot be reserved from an empty pick face: it waits for the work in progress.
     let order = orderSchema.parse(await f.result('/orders', { code: `RO${f.run}`, lines: [{ skuId: f.sku.id, quantity: 20 }] }));
