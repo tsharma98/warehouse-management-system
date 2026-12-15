@@ -73,8 +73,10 @@ Only the separate review container/volume and synthetic fixtures were used: Dock
 | Independent API probes | **4 failed / 2 passed**: two R01 variants, R02 and R03 fail desired-behavior assertions; direct-mode and expired-incoming controls pass |
 | Independent browser probe | **1 failed** desired-behavior assertion, reproducing R04 |
 
-Review-only test files: `apps/api/tests/integration/review-rep-01.int.test.ts`, `tests/e2e/review-rep-01.spec.ts`. Raw results: [API probes](evidence/review-rep-01/api-probes.log), [browser probe](evidence/review-rep-01/browser-probe.log). Failures are reproducible findings, not remediated checks. The E2E schema was reset only after the full suite finished, for the isolated shortage probe. No production source change or implementation-branch mutation. The review container, generated database volume and network were removed after evidence capture; the review worktree and reproduction files were retained.
+Review-only test files: `apps/api/tests/integration/review-rep-01.int.test.ts`, `tests/e2e/review-rep-01.spec.ts`. Raw results: [API probes](evidence/review-rep-01/api-probes.txt), [browser probe](evidence/review-rep-01/browser-probe.txt). Failures are reproducible findings, not remediated checks. The E2E schema was reset only after the full suite finished, for the isolated shortage probe. No production source change or implementation-branch mutation. The review container, generated database volume and network were removed after evidence capture; the review worktree and reproduction files were retained.
 
 ## Combined candidate
 
 The owner also requested independent validation of the combined demonstration after Claude publishes `feature/operational-automation`. At the initial remote checks there was no published ref; local merge `4a52e59` was not treated as a released candidate. This review did not perform integration. Combined workflow results will be recorded against its exact published SHA when available; standalone passing results do not establish integrated acceptance.
+
+Publication note (INT-02): original raw .log evidence was copied byte-for-byte to .txt because repository ignore rules exclude .log files. Review findings and recorded results are unchanged.

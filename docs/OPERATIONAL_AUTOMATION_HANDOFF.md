@@ -1,4 +1,8 @@
-# Operational automation — integration handoff (INT-01)
+# Operational automation — corrected candidate (INT-02)
+
+**Current delivery:** `codex/operational-automation-final`, from exact integrated `04096ea8da44045f7a10c528de84c425d2fdaf87`. All four independent review findings corrected and locally validated. Application code freeze `f2d5ff8042d9adcaf881f7ec0a319962ea955168`; final publication SHA/CI in the delivery report. [INT-02 acceptance/evidence](reviews/INT02_ACCEPTANCE_CODEX.md), [release/rollback checklist](INT02_RELEASE_CHECKLIST.md). No merge/deployment/hosted change. Proposed design details remain Proposed. The INT-01 record below is historical; the INT-02 section supersedes its environment and compatibility caveats.
+
+## Historical integration record (INT-01)
 
 **Status:** integrated and author-validated on `feature/operational-automation`. **Not part of the assessment submission** (`v1.0.0-assessment`, `assessment/final`), not merged into `main`, not deployed. Hosted data and the Railway deployment are untouched. Independent review pending. Proposed decisions need the owner's approval (§8).
 
@@ -152,8 +156,65 @@ Actual results are in [TEST_PLAN](TEST_PLAN.md) under "INT-01". New: `apps/api/t
 
 **Rollback**
 - **Behaviour only (preferred):** set assignment to MANUAL and picking to DIRECT. No schema change is needed.
-- **Application only:** running the baseline code `f4fbd7d` against the upgraded schema has **not** been tested. The migrations are additive with defaults, but the baseline does not know REPLENISHMENT tasks or movements. Rehearse it before relying on it.
+- **Application only:** superseded by INT-02: the baseline walkthrough passed on the upgraded schema before replenishment data; after REPLENISHMENT records its actual task/movement response schemas reject data. MANUAL/DIRECT does not make an image-only rollback safe afterwards. See the current release checklist.
 - **Schema (recommended path):** restore the pre-migration backup and redeploy `f4fbd7d`.
   - Both migrations have a `down`, but the repository has no revert command. Only `db:migrate` exists, and the integration tests use TypeORM's `undoLastMigration`.
   - A `down` drops policies, settings and availability.
   - `Replenishment`'s `down` fails and rolls back (migrations run in one transaction) while REPLENISHMENT tasks or movements exist, because the restored type CHECKs reject them.
+
+
+## INT-02 — final corrections and acceptance
+
+The genuine independent REVIEW-REP-01 findings and failed probes are preserved; Codex then implemented the owner-requested corrections. These corrections are author-validated, not self-approved independent review. Scope and directions: D-057 (Accepted as directions only). No new migration, contract field, dependency or inventory-kernel change.
+
+| Finding | Correction commit | Exact implementation points |
+|---|---|---|
+| High R01: effective capacity / waiting queue | `47e5473` | `apps/api/src/modules/replenishment/replenishment.capacity.ts` shared configured maximum; used in `replenishment.planner.ts` room/oversize and `replenishment.execution.ts` waiting-order capacity. |
+| Medium R02: role transition / outstanding work | `e17ddc8` | `replenishment.config.ts` source-promotion guard; `replenishment.execution.ts` source role checks in start, confirmation and `replenishmentExecutability`; `SOURCE_NOT_RESERVE` provider reason. |
+| Medium R03: disabling unavailable policy | `2c972af` | `replenishment.config.ts`, `updatePolicyCommand`: full placement validation on enable, shape/version/auth/audit retained on disable; outstanding claims stay. |
+| Medium R04: false planning success | `7620c3f` | `apps/web/src/features/replenishment/data.ts`, `replenishmentFeedback`, consumed in `ReplenishmentPage.tsx`; creation and unresolved need reported separately. |
+| Queue precision regression | `f2d5ff8` | `apps/api/src/modules/auto-assignment/assignment.service.ts`, `queued`: retain SQL `ORDER BY created_at,id` rather than re-sorting millisecond Dates. |
+
+**Registration checklist (already present and tested):**
+
+- `apps/api/migrations/index.ts`: `AutoAssignment1797811200001` then `Replenishment1797897600000`. Ten total. INT-02 changes neither migration.
+- `packages/contracts/src/index.ts`: exports both extension contracts. Existing task/movement enums contain REPLENISHMENT; old app response contracts are incompatible once this data exists.
+- `apps/api/src/modules/auto-assignment/assignment.service.ts`: `assignmentEngine` registers `REPLENISHMENT: replenishmentExecutionReason`. Do not create a second engine or omit this registration.
+- `apps/api/src/app.ts`: shared runner `afterExecute: assignmentEngine.afterExecute` and replenishment task confirm handler. Effects/reservation/planning precede the assignment pass in the same warehouse-locked transaction. Replay does not rerun effects.
+- `apps/api/src/modules/replenishment/replenishment.execution.ts`: `afterTaskConfirmation` / waiting-order reservation use existing order/task commands and stock primitives. No second lifecycle; release remains manager-only.
+- `apps/api/tests/helpers/database.ts`: both extension tables included in truncation; `migrations.int.test.ts` checks runtime grants/defaults/down/reapply. No extra INT-02 registration required.
+
+**Actual results:** 342 unit, 411 integration, 81 browser, 100 provisioning checks passed; lint/typecheck/production build passed. Production-image TLS/seed/migration/smoke/walkthrough/graceful-stop rehearsal passed. External demonstration: 23 checks on upgraded baseline; 25 on clean install, including manager views/RPL 3D and mobile execution of an automatically assigned refill. Browser suite also covers fake-camera decoding/refusal. Full logs and limits: [acceptance](reviews/INT02_ACCEPTANCE_CODEX.md).
+
+**Migration outcome:** populated assessment schema upgraded 8 → 10 with all original columns/rows of all 23 pre-existing tables unchanged; defaults MANUAL/DIRECT/unavailable and zero policies preserved; no-op rerun. Baseline app's real walkthrough passed before extension data. Old response contracts reject new typed records afterwards; `down` with such data fails atomically with 23514, preserving all rows/history. Behavior rollback keeps this application, disables automatic/dedicated settings and explicitly resolves active work. Full rollback uses a tested pre-upgrade restore and physical reconciliation, not row deletion. No hosted compatibility claim.
+
+**Local demonstration (this correction worktree):** Node 24.24.0 / pnpm 10.34.10, ignored `.env` with fresh local-only secrets, paired runtime/migrator URLs to `wms_demo` at localhost:55571, `DEMO_PORT=33951`. Other isolated ports: API 33950, browser 33952, Vite 5271. Supply SEED_* variables from `.env.example` with actual local passwords. Stop a previous demo before resetting.
+
+```sh
+corepack pnpm install --frozen-lockfile
+docker compose -p wms-automation-final up -d
+corepack pnpm build
+corepack pnpm demo
+# In a second terminal, after “Demo ready”:
+corepack pnpm demo:automation
+```
+
+Open http://localhost:33951. Manager and worker passwords come from `.env`; `worker-2` uses `SEED_WORKER_PASSWORD`. Follow §6's oil 25 → automatic reserve → manager release → pick/pack/stage/dispatch and rice 45 walkthrough. `demo` resets local data; use `pnpm demo --keep` only to inspect existing activity. `demo:automation` requires a fresh fixture and refuses duplicate RPL SKUs; availability is explicitly enabled by the fixture, not by migration. Do not run or bypass local-demo guards against hosted databases. Ctrl-C stops the app; `docker compose -p wms-automation-final stop` stops only this project's database without deleting its volume.
+
+**Deterministic policy:** tasks have no priority field; full stored creation timestamp then UUID. Choose available active warehouse member with fewest OPEN/IN_PROGRESS/EXCEPTION tasks, then UUID; increment workload per assignment. Manager/worker roles remain eligible under existing assignment rules. No shifts, qualifications, travel or per-worker zone access are maintained or invented. Unknown provider and blocked work fail closed. Already assigned/started work stays assigned. Manual unassignment suppresses auto-allocation for that command; a later lifecycle pass can allocate it if AUTOMATIC remains enabled.
+
+### Proposed design details for owner approval
+
+The amendment authorizes directions and ordinary corrections; it does **not** approve these full designs. D-048, D-050–D-054 and D-056 remain **Proposed**. D-055/D-057 record directions only.
+
+| Decision | Consequences in this candidate | Alternative to consider |
+|---|---|---|
+| D-048 automatic assignment | Explicit availability, oldest-first/least-active-work, UUID ties, shared in-transaction command hook and audit. Queue scans and unassigned auditing scale with commands × backlog; no scheduler or travel optimization. | Keep MANUAL / manager Allocate; a separately designed asynchronous dispatcher would require retry/concurrency policy. |
+| D-050 strategy and storage role | DIRECT default, opt-in DEDICATED, storage boolean roles. Strategy changes affect new allocation; roles cannot strand outstanding work. | Separate location types or reject strategy changes with existing commitments; larger migration/operational restrictions. |
+| D-051 policies/new task and movement | One SKU policy per face, ordinary task claims/lifecycle, distinct REPLENISHMENT reporting; disabling keeps work. New enum values prevent baseline app-only rollback after activity. | Reuse PUTAWAY (weaker distinction/audit) or add a separate lifecycle (more complexity). |
+| D-052 deterministic planning | Available + incoming, threshold/demand max need, net source/capacity, FEFO/FIFO, same-transaction trigger planning. No continuous optimizer; temporary full faces wait for picks. | Manager-only planning or a separately approved scheduled/optimized planner. |
+| D-053 waiting orders | Dedicated stock only, whole-order reservation, per-SKU FIFO; skip permanently oversized/other-SKU-held orders; worker confirmation reserves, manager releases. Oversize requires manager capacity/policy/strategy action. | Partial-order buffering or commitment transfer would change frozen reservation/custody semantics; auto-release would change manager control. |
+| D-054 provider contract | Read-only type-specific executability, fail closed, ordinary task.assign. No invented workforce qualifications. | Hardcode replenishment into assigner or maintain a second work lifecycle; both increase coupling. |
+| D-056 integration | Ordered additive migrations, single registered provider, replenishment effects then assignment in one transaction and audit actor. A worker command can reserve/plan/assign; command snapshot may precede final assignment. | Post-commit processing would require delivery/retry/consistency design; retain independent manual features. |
+
+Remaining operational limits and assessment defects are preserved in §9 and the acceptance report. Rich-data integration is optional, evaluated only after the corrected automation candidate is pushed and passes CI; it cannot delay this delivery. Release/rollback steps: [owner checklist](INT02_RELEASE_CHECKLIST.md).

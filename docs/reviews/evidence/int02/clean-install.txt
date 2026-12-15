@@ -1,0 +1,18 @@
+
+> wms@ demo /Users/tanishksharma/Documents/Buncha/wms-automation-final
+> pnpm --filter @wms/api demo
+
+
+> @wms/api@0.0.0 demo /Users/tanishksharma/Documents/Buncha/wms-automation-final/apps/api
+> tsx --conditions=@wms/source --env-file-if-exists=../../.env scripts/demo-serve.ts
+
+{"level":"info","time":"2026-12-15T21:22:42.880Z","message":"demo database reset","migrations":10}
+{"level":"info","time":"2026-12-15T21:22:42.913Z","message":"demo data seeded","warehouseCode":"DEMO"}
+{"level":"info","time":"2026-12-15T21:22:43.218Z","message":"wms api listening","port":33951,"env":"development"}
+Setting up the synthetic demo at http://localhost:33951 (business date 2026-12-16)
+  zones, locations, storage rules and SKUs
+  opening stock through receipt, inspection and putaway
+  a verified loss, a reserved order, an order held for shortage and an unidentified carton
+  seven days of SYNTHETIC demand history and planning assumptions
+Demo ready: PO-MILK-01 waits for the worker.
+

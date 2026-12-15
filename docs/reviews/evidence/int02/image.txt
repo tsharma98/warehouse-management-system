@@ -1,0 +1,48 @@
+
+> wms@ test:image /Users/tanishksharma/Documents/Buncha/wms-automation-final
+> bash infra/image-rehearsal.sh
+
+
+== private CA and server certificate
+
+== image
+
+== a certificate from an unknown CA is refused
+PASS  refused
+
+== migrate twice, then seed
+{"level":"info","time":"2026-12-15T21:22:08.561Z","message":"migrations applied","applied":["FoundationSchema1797120000000","CommandKernel1797206400000","InventoryCore1797292800000","Inbound1797379200000","ReserveAdjust1797465600000","Outbound1797552000000","Recovery1797638400000","PlanIntel1797724800000","AutoAssignment1797811200001","Replenishment1797897600000"]}
+{"level":"info","time":"2026-12-15T21:22:11.073Z","message":"no pending migrations","applied":[]}
+{"level":"info","time":"2026-12-15T21:22:13.273Z","message":"demo data seeded","warehouseCode":"DEMO","users":[{"username":"manager","role":"MANAGER"},{"username":"worker","role":"WORKER"}]}
+
+== application
+PASS  health endpoint reaches the database
+PASS  web app served at /
+PASS  security headers
+PASS  web app served at /manager/planning
+PASS  unknown API route is a JSON 404
+PASS  anonymous request is refused
+PASS  sign-in from another origin is refused
+PASS  manager signs in
+PASS  manager cookie is HttpOnly, SameSite=Lax
+PASS  manager has a warehouse
+PASS  manager planning access is 200
+PASS  manager session ends at sign-out
+PASS  worker signs in
+PASS  worker cookie is HttpOnly, SameSite=Lax
+PASS  worker has a warehouse
+PASS  worker planning access is 403
+PASS  worker session ends at sign-out
+Smoke test passed.
+Setting up the synthetic demo at http://localhost:3300 (business date 2026-12-16)
+  zones, locations, storage rules and SKUs
+  opening stock through receipt, inspection and putaway
+  a verified loss, a reserved order, an order held for shortage and an unidentified carton
+  seven days of SYNTHETIC demand history and planning assumptions
+Demo ready: PO-MILK-01 waits for the worker.
+Walkthrough passed.
+
+== graceful stop
+PASS  exited cleanly on SIGTERM
+
+Image rehearsal passed. This is not a hosted Railway or Supabase validation.

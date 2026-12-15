@@ -1,0 +1,50 @@
+{
+  "stage": "baseline-contracts",
+  "baseline": "f4fbd7d",
+  "taskContractAccepted": false,
+  "movementContractAccepted": false,
+  "taskIssues": [
+    {
+      "path": [
+        "items",
+        2,
+        "type"
+      ],
+      "message": "Invalid option: expected one of \"RECEIPT\"|\"QC\"|\"PUTAWAY\"|\"PICK\"|\"PACK\"|\"STAGE\"|\"DISPATCH\"|\"RECOVERY\""
+    },
+    {
+      "path": [
+        "items",
+        4,
+        "type"
+      ],
+      "message": "Invalid option: expected one of \"RECEIPT\"|\"QC\"|\"PUTAWAY\"|\"PICK\"|\"PACK\"|\"STAGE\"|\"DISPATCH\"|\"RECOVERY\""
+    },
+    {
+      "path": [
+        "items",
+        9,
+        "type"
+      ],
+      "message": "Invalid option: expected one of \"RECEIPT\"|\"QC\"|\"PUTAWAY\"|\"PICK\"|\"PACK\"|\"STAGE\"|\"DISPATCH\"|\"RECOVERY\""
+    }
+  ],
+  "movementIssues": [
+    {
+      "path": [
+        "items",
+        1,
+        "type"
+      ],
+      "message": "Invalid option: expected one of \"RECEIPT\"|\"ADJUSTMENT_GAIN\"|\"IDENTIFICATION\"|\"DISPATCH\"|\"ADJUSTMENT_LOSS\"|\"REMOVAL\"|\"QC\"|\"PUTAWAY\"|\"PICK\"|\"STAGE\"|\"RECOVERY\"|\"RESTRICTION\""
+    },
+    {
+      "path": [
+        "items",
+        5,
+        "type"
+      ],
+      "message": "Invalid option: expected one of \"RECEIPT\"|\"ADJUSTMENT_GAIN\"|\"IDENTIFICATION\"|\"DISPATCH\"|\"ADJUSTMENT_LOSS\"|\"REMOVAL\"|\"QC\"|\"PUTAWAY\"|\"PICK\"|\"STAGE\"|\"RECOVERY\"|\"RESTRICTION\""
+    }
+  ]
+}

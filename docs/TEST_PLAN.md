@@ -845,3 +845,11 @@ Web presentation target `pnpm --filter @wms/web test data.test.ts`: 10/10 passed
 ### INT-02 — assignment timestamp precision
 
 New integration test places two receipts 800 microseconds apart with inverse UUID order. Original integrated code reversed them (1/1 failed). Preserving SQL ordering passes `pnpm test:integration operational-task-order.int.test.ts auto-assignment.int.test.ts`: 25/25. Existing equal-time tie and worker workload coverage retained.
+
+### INT-02 — final integrated validation (2026-12-16)
+
+Final application code `f2d5ff8042d9adcaf881f7ec0a319962ea955168`, correction branch `codex/operational-automation-final`, exact start `04096ea8da44045f7a10c528de84c425d2fdaf87`. **342 unit, 411 PostgreSQL integration (32 files), 81 production-build browser and 100 provisioning simulation checks passed.** Lint/typecheck/build and production-image TLS/seed/migration/smoke/walkthrough/SIGTERM rehearsal passed. No skipped final suite checks; existing large-bundle warning remains.
+
+External demo: 23/23 checks on the upgraded assessment fixture; 25/25 on clean ten-migration installation including manager/3D pages and mobile replenishment execution. Full assessment walkthroughs passed using baseline on upgraded schema and corrected app on clean schema. Migration preserved all original columns/rows of 23 populated tables, applied exactly two ordered migrations, kept MANUAL/DIRECT defaults, then reran as a no-op. Actual old contracts reject new REPLENISHMENT data; schema down failed atomically with 23514 and preserved all rows/history. These are local results, not hosted compatibility.
+
+[Detailed acceptance, focused red/green corrections, genuine review disposition and executed logs](reviews/INT02_ACCEPTANCE_CODEX.md). [Release/rollback checklist](INT02_RELEASE_CHECKLIST.md). CI publication is recorded separately in the delivery report. No re-investigation of RV-02 or unrelated frozen limitations.

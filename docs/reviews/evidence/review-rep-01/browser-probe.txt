@@ -1,0 +1,44 @@
+
+> wms@ test:e2e /private/tmp/wms-review-rep-01
+> playwright test -c tests/e2e/playwright.config.ts review-rep-01.spec.ts
+
+{"level":"info","time":"2026-12-15T20:32:48.722Z","message":"migrations applied","applied":["FoundationSchema1797120000000","CommandKernel1797206400000","InventoryCore1797292800000","Inbound1797379200000","ReserveAdjust1797465600000","Outbound1797552000000","Recovery1797638400000","PlanIntel1797724800000","Replenishment1797897600000"]}
+{"level":"info","time":"2026-12-15T20:32:49.467Z","message":"demo data seeded","warehouseCode":"DEMO","users":[{"username":"manager","role":"MANAGER"},{"username":"worker","role":"WORKER"}]}
+{"level":"info","time":"2026-12-15T20:32:50.149Z","message":"demo data seeded","warehouseCode":"DEMO","users":[{"username":"second-manager","role":"MANAGER"},{"username":"worker","role":"WORKER"}]}
+
+Running 1 test using 1 worker
+
+REP_REVIEW_BANNER {"policy":{"policyId":"2b6b88d6-6f9f-4652-8805-ff05312f8014","skuId":"6af96dca-ffb9-4750-81e8-5037fdbfb82d","skuCode":"S5E046972","locationId":"03649abf-56cc-484d-8c15-c6b3d7aeef2a","locationCode":"P5E046972","minQuantity":5,"maxQuantity":20,"thresholdEnabled":true,"demandEnabled":true,"physicalUnits":0,"eligibleUnits":0,"availableUnits":0,"incomingUnits":0,"projectedUnits":0,"roomUnits":20,"demandUnits":0,"thresholdTriggered":true,"demandTriggered":false,"trigger":"MIN_MAX","neededUnits":20,"plannedUnits":0,"shortageUnits":20,"moves":[],"status":"SHORTAGE","explanation":"Projected 0 (available 0 + incoming 0) is below the minimum 5: refill toward the maximum 20. Eligible reserve stock covers 0 of 20: 20 short. No work is created for the missing units."},"notice":"Nothing to create: every pick face is covered or already has work on the way."}
+  ✘  1 [chromium] › tests/e2e/review-rep-01.spec.ts:10:1 › REVIEW-REP-01: a shortage with zero created tasks must not claim every pick face is covered (1.1s)
+
+
+  1) [chromium] › tests/e2e/review-rep-01.spec.ts:10:1 › REVIEW-REP-01: a shortage with zero created tasks must not claim every pick face is covered 
+
+    Error: An unserved 20-unit shortage must not be described as covered
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+      29 |   console.info('REP_REVIEW_BANNER', JSON.stringify({ policy: plan.policies[0], notice: await notice.textContent() }));
+      30 |   await page.screenshot({ path: 'docs/reviews/evidence/review-rep-01/shortage-banner.png', fullPage: true });
+    > 31 |   expect(await notice.isVisible(), 'An unserved 20-unit shortage must not be described as covered').toBe(false);
+         |                                                                                                     ^
+      32 | });
+      33 |
+        at /private/tmp/wms-review-rep-01/tests/e2e/review-rep-01.spec.ts:31:101
+
+    Error Context: test-results/review-rep-01-REVIEW-REP-0-d0afd--every-pick-face-is-covered-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/review-rep-01-REVIEW-REP-0-d0afd--every-pick-face-is-covered-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/review-rep-01-REVIEW-REP-0-d0afd--every-pick-face-is-covered-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests/e2e/review-rep-01.spec.ts:10:1 › REVIEW-REP-01: a shortage with zero created tasks must not claim every pick face is covered 
+ ELIFECYCLE  Command failed with exit code 1.

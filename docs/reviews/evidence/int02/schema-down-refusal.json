@@ -1,0 +1,7 @@
+{
+  "stage": "rollback-check",
+  "expectedFailureSqlState": "23514",
+  "allRowsPreserved": true,
+  "migrationHistoryPreserved": true,
+  "noDownApplied": true
+}

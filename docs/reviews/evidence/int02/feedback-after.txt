@@ -1,0 +1,21 @@
+
+> wms@ test:e2e /Users/tanishksharma/Documents/Buncha/wms-automation-final
+> playwright test -c tests/e2e/playwright.config.ts replenishment-feedback.spec.ts replenishment.spec.ts
+
+[WebServer] (node:48886) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:48902) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+{"level":"info","time":"2026-12-15T21:15:30.986Z","message":"no pending migrations","applied":[]}
+{"level":"info","time":"2026-12-15T21:15:31.971Z","message":"demo data seeded","warehouseCode":"DEMO","users":[{"username":"manager","role":"MANAGER"},{"username":"worker","role":"WORKER"}]}
+{"level":"info","time":"2026-12-15T21:15:32.724Z","message":"demo data seeded","warehouseCode":"DEMO","users":[{"username":"second-manager","role":"MANAGER"},{"username":"worker","role":"WORKER"}]}
+
+Running 3 tests using 1 worker
+
+(node:49457) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests/e2e/replenishment-feedback.spec.ts:10:1 › INT-02 R04: planning feedback keeps unfulfilled shortages visible (1.6s)
+  ✓  2 [chromium] › tests/e2e/replenishment.spec.ts:72:1 › manager configures a pick face, plans work, a worker replenishes it by scanning, and the waiting order is reserved (3.4s)
+  ✓  3 [chromium] › tests/e2e/replenishment.spec.ts:147:1 › a worker cannot read or change replenishment configuration (435ms)
+
+  3 passed (9.8s)

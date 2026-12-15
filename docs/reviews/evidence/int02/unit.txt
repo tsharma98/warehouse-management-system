@@ -1,0 +1,28 @@
+
+> wms@ test /Users/tanishksharma/Documents/Buncha/wms-automation-final
+> pnpm -r test
+
+Scope: 3 of 4 workspace projects
+packages/contracts test$ vitest run
+packages/contracts test:  RUN  v5.1.2 /Users/tanishksharma/Documents/Buncha/wms-automation-final/packages/contracts
+packages/contracts test:  Test Files  5 passed (5)
+packages/contracts test:       Tests  61 passed (61)
+packages/contracts test:    Start at  02:46:35
+packages/contracts test:    Duration  1.04s (transform 52%, import 43%, tests 3%, worker 2%)
+packages/contracts test: Done
+apps/api test$ vitest run
+apps/web test$ vitest run
+apps/web test:  RUN  v5.1.2 /Users/tanishksharma/Documents/Buncha/wms-automation-final/apps/web
+apps/api test:  RUN  v5.1.2 /Users/tanishksharma/Documents/Buncha/wms-automation-final/apps/api
+apps/api test:  Test Files  9 passed (9)
+apps/api test:       Tests  93 passed (93)
+apps/api test:    Start at  02:46:36
+apps/api test:    Duration  3.59s (transform 56%, import 31%, tests 10%, worker 4%)
+apps/api test: Done
+apps/web test:  Test Files  24 passed (24)
+apps/web test:       Tests  188 passed (188)
+apps/web test:    Start at  02:46:36
+apps/web test:    Duration  4.98s (import 44%, transform 43%, tests 11%, worker 2%)
+apps/web test:     Isolate  24 workers spawned · ~497ms startup each (spawn + environment, per file)
+apps/web test:              at least ~1.21s faster with isolate: false — reuses workers across files instead of one per file
+apps/web test: Done

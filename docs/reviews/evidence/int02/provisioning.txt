@@ -1,0 +1,112 @@
+
+> wms@ test:provisioning /Users/tanishksharma/Documents/Buncha/wms-automation-final
+> bash infra/db/managed-sim.sh
+
+
+== minimal: administrator LOGIN CREATEROLE (simulated managed host)
+PASS  minimal: simulated provider set up
+PASS  minimal: administrator is not a superuser
+PASS  minimal: provision-managed.sql refuses to run without passwords
+PASS  minimal: ... and created no role
+PASS  minimal: provision-managed.sql as the administrator (verifier included)
+PASS  minimal: provision-managed.sql rerun (idempotent)
+PASS  minimal: superuser-only provision.sql is refused (review F-04 reproduction)
+PASS  minimal: verifier still passes after the refused recipe
+PASS  minimal: hostile default privileges for wms_migrator added
+PASS  minimal: verifier reports the hostile default privileges
+PASS  minimal: pnpm db:migrate as wms_migrator
+PASS  minimal: pnpm db:migrate rerun (no pending migrations)
+PASS  minimal: migration revoked every privilege the hostile defaults gave on schema wms objects
+PASS  minimal: hostile default privileges removed
+PASS  minimal: verifier passes after migration
+PASS  minimal: pnpm db:seed as wms_runtime
+PASS  minimal: seed wrote the simulated database
+PASS  minimal: provision-managed.sql rerun after migration (idempotent)
+PASS  minimal: wms_runtime refused: CREATE TABLE wms.probe (id int)
+PASS  minimal: wms_runtime refused: CREATE TABLE public.probe (id int)
+PASS  minimal: wms_runtime refused: CREATE SCHEMA probe
+PASS  minimal: wms_runtime refused: UPDATE wms.audit_events SET action = action
+PASS  minimal: wms_runtime refused: DELETE FROM wms.operations
+PASS  minimal: wms_runtime refused: DELETE FROM wms.users
+PASS  minimal: wms_runtime refused: TRUNCATE wms.user_sessions
+PASS  minimal: wms_runtime refused: SELECT count(*) FROM wms.migrations
+PASS  minimal: wms_runtime refused: ALTER TABLE wms.audit_events DISABLE TRIGGER audit_events_append_only
+PASS  minimal: wms_runtime refused: SET ROLE wms_migrator
+PASS  minimal: anon refused: SELECT on wms.users
+PASS  minimal: authenticated refused: SELECT on wms.users
+PASS  minimal: service_role refused: SELECT on wms.users
+PASS  minimal: detects BYPASSRLS on wms_runtime
+PASS  minimal: detects NOLOGIN on wms_migrator
+PASS  minimal: detects an inherited role membership
+PASS  minimal: detects an API role able to act as wms_runtime
+PASS  minimal: detects CREATE on the database for wms_runtime
+PASS  minimal: detects CREATE on schema public for wms_runtime
+PASS  minimal: detects CREATE on schema wms for wms_runtime
+PASS  minimal: detects default privileges in schema wms
+PASS  minimal: detects an API role table grant
+PASS  minimal: detects an API role column grant
+PASS  minimal: detects DELETE on history for wms_runtime
+PASS  minimal: detects UPDATE on history for wms_runtime
+PASS  minimal: detects TRUNCATE for wms_runtime
+PASS  minimal: detects PUBLIC EXECUTE on the history trigger function
+PASS  minimal: detects a disabled append-only trigger
+PASS  minimal: detects a wms relation owned by wms_runtime
+PASS  minimal: verifier passes again once every violation is reverted
+
+== broad: administrator LOGIN CREATEROLE CREATEDB REPLICATION BYPASSRLS, createrole_self_grant = 'set, inherit' (simulated managed host)
+PASS  broad: simulated provider set up
+PASS  broad: administrator is not a superuser
+PASS  broad: provision-managed.sql refuses to run without passwords
+PASS  broad: ... and created no role
+PASS  broad: provision-managed.sql as the administrator (verifier included)
+PASS  broad: provision-managed.sql rerun (idempotent)
+PASS  broad: superuser-only provision.sql is refused (review F-04 reproduction)
+PASS  broad: verifier still passes after the refused recipe
+PASS  broad: hostile default privileges for wms_migrator added
+PASS  broad: verifier reports the hostile default privileges
+PASS  broad: pnpm db:migrate as wms_migrator
+PASS  broad: pnpm db:migrate rerun (no pending migrations)
+PASS  broad: migration revoked every privilege the hostile defaults gave on schema wms objects
+PASS  broad: hostile default privileges removed
+PASS  broad: verifier passes after migration
+PASS  broad: pnpm db:seed as wms_runtime
+PASS  broad: seed wrote the simulated database
+PASS  broad: provision-managed.sql rerun after migration (idempotent)
+PASS  broad: wms_runtime refused: CREATE TABLE wms.probe (id int)
+PASS  broad: wms_runtime refused: CREATE TABLE public.probe (id int)
+PASS  broad: wms_runtime refused: CREATE SCHEMA probe
+PASS  broad: wms_runtime refused: UPDATE wms.audit_events SET action = action
+PASS  broad: wms_runtime refused: DELETE FROM wms.operations
+PASS  broad: wms_runtime refused: DELETE FROM wms.users
+PASS  broad: wms_runtime refused: TRUNCATE wms.user_sessions
+PASS  broad: wms_runtime refused: SELECT count(*) FROM wms.migrations
+PASS  broad: wms_runtime refused: ALTER TABLE wms.audit_events DISABLE TRIGGER audit_events_append_only
+PASS  broad: wms_runtime refused: SET ROLE wms_migrator
+PASS  broad: anon refused: SELECT on wms.users
+PASS  broad: authenticated refused: SELECT on wms.users
+PASS  broad: service_role refused: SELECT on wms.users
+PASS  broad: detects BYPASSRLS on wms_runtime
+PASS  broad: detects NOLOGIN on wms_migrator
+PASS  broad: detects an inherited role membership
+PASS  broad: detects an API role able to act as wms_runtime
+PASS  broad: detects CREATE on the database for wms_runtime
+PASS  broad: detects CREATE on schema public for wms_runtime
+PASS  broad: detects CREATE on schema wms for wms_runtime
+PASS  broad: detects default privileges in schema wms
+PASS  broad: detects an API role table grant
+PASS  broad: detects an API role column grant
+PASS  broad: detects DELETE on history for wms_runtime
+PASS  broad: detects UPDATE on history for wms_runtime
+PASS  broad: detects TRUNCATE for wms_runtime
+PASS  broad: detects PUBLIC EXECUTE on the history trigger function
+PASS  broad: detects a disabled append-only trigger
+PASS  broad: detects a wms relation owned by wms_runtime
+PASS  broad: verifier passes again once every violation is reverted
+
+== local: superuser recipe (provision.sh, as used by Docker and CI)
+PASS  local: provision.sh as the superuser
+PASS  local: verifier passes before migration
+PASS  local: pnpm db:migrate as wms_migrator
+PASS  local: verifier passes after migration
+
+All 100 checks passed. SIMULATION ONLY: this is not a hosted Supabase validation.

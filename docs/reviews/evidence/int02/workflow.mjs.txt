@@ -1,0 +1,119 @@
+// Destructive to this run's disposable RPL fixture only. Requires demo:automation first.
+// Execute from the correction worktree with node --env-file=.env this-file [upgrade|clean].
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { writeFile } from 'node:fs/promises';
+const require = createRequire(new URL('./apps/api/package.json', 'file://' + process.cwd() + '/'));
+const { Client } = require('pg');
+const base = process.env.DEMO_URL ?? `http://localhost:${process.env.DEMO_PORT}`;
+assert.equal(base, 'http://localhost:33951');
+const target = new URL(process.env.DEMO_MIGRATION_DATABASE_URL);
+assert.equal(target.hostname, 'localhost'); assert.equal(target.port, '55571'); assert.equal(target.pathname, '/wms_demo');
+const db = new Client({ connectionString: target.href }); await db.connect();
+let browser;
+const { chromium, expect } = createRequire(new URL('./package.json', 'file://' + process.cwd() + '/'))('@playwright/test');
+const checks=[];
+const check=(name, condition)=>{ assert(condition, name); checks.push(name); console.log('PASS '+name); };
+async function actor(username,password) {
+ const r=await fetch(base+'/api/v1/auth/login',{method:'POST',headers:{'Content-Type':'application/json',Origin:base},body:JSON.stringify({username,password})}); assert(r.ok);
+ const cookie=r.headers.getSetCookie().map(c=>c.split(';')[0]).join('; ');
+ const me=await (await fetch(base+'/api/v1/auth/me',{headers:{Cookie:cookie}})).json();
+ const root=base+'/api/v1/warehouses/'+me.memberships[0].warehouseId;
+ return { id:me.user.id, async get(path) { const r=await fetch(root+path,{headers:{Cookie:cookie}}); assert(r.ok, `${path}: ${r.status}`); return r.json(); },
+ async cmd(path,body,key=randomUUID()) { const r=await fetch(root+path,{method:'POST',headers:{Cookie:cookie,Origin:base,'Content-Type':'application/json','Idempotency-Key':key},body:JSON.stringify(body)}); const json=await r.json(); assert(r.ok,`${path}: ${r.status} ${JSON.stringify(json)}`); return json; } };
+}
+try {
+ const mgr=await actor(process.env.SEED_MANAGER_USERNAME,process.env.SEED_MANAGER_PASSWORD);
+ const workers=await Promise.all([actor(process.env.SEED_WORKER_USERNAME,process.env.SEED_WORKER_PASSWORD),actor('worker-2',process.env.SEED_WORKER_PASSWORD)]);
+ const worker=id=>{const w=workers.find(w=>w.id===id); assert(w); return w;};
+ const physical=async()=>Number((await db.query("SELECT coalesce(sum(b.quantity),0) AS n FROM wms.inventory_balances b JOIN wms.lots lot ON lot.id=b.lot_id JOIN wms.skus s ON s.id=lot.sku_id WHERE s.code LIKE 'RPL-%'")).rows[0].n);
+ const original=await physical();
+ const settings=await mgr.get('/replenishment/settings'); check('dedicated explicitly configured',settings.pickingStrategy==='DEDICATED');
+ let overview=await mgr.get('/replenishment');
+ const demand=overview.tasks.find(t=>t.sku.code==='RPL-OIL' && t.status==='OPEN');
+ const threshold=overview.tasks.find(t=>t.sku.code==='RPL-RICE' && t.status==='OPEN');
+ check('min-max refill is 45 units',threshold?.planned===45 && threshold.replenishment.trigger==='MIN_MAX');
+ check('demand refill is 25 units',demand?.planned===25 && demand.replenishment.trigger==='DEMAND');
+ check('both executable refills automatically assigned',!!demand.assignee && !!threshold.assignee);
+ const orders=(await mgr.get('/orders?limit=200')).items;
+ const order=orders.find(o=>o.code==='RPL-O-3'); assert(order);
+ let current=()=>mgr.get('/orders/'+order.id);
+ check('oil order waits without pick tasks',(await current()).lifecycle==='OPEN' && (await mgr.get(`/orders/${order.id}/outbound`)).tasks.length===0);
+ if(process.env.INT02_BROWSER==='1') {
+  browser=await chromium.launch({headless:true});
+  const page=await (await browser.newContext({baseURL:base,viewport:{width:1440,height:1000}})).newPage();
+  await page.goto('/login'); await page.getByLabel('Username').fill(process.env.SEED_MANAGER_USERNAME); await page.getByLabel('Password').fill(process.env.SEED_MANAGER_PASSWORD); await page.getByRole('button',{name:'Sign in'}).click(); await expect(page).toHaveURL(/\/manager$/);
+  for(const [path,name] of [['/manager','tower'],['/manager/tasks','assignment'],['/manager/replenishment','replenishment'],['/manager/floor-plan?view=3d&zone=RPL','3d']]) {
+   await page.goto(path); await expect(page.getByRole('heading',{level:1})).toBeVisible();
+   if(name==='3d') await expect(page.getByTestId('warehouse-3d')).toHaveAttribute('data-ready','true',{timeout:30000});
+   else if(name==='assignment') await expect(page.getByRole('button',{name:'Allocate unassigned tasks',exact:true})).toBeVisible();
+   else if(name==='replenishment') await expect(page.getByRole('table',{name:'Replenishment tasks'})).toContainText('RPL-RICE');
+   await page.screenshot({path:`docs/reviews/evidence/int02/clean-${name}.png`,fullPage:true});
+  }
+  check('integrated manager pages and RPL 3D render',true); await page.context().close();
+ }
+ const execute=async(task,body,key)=>{
+  if(browser && task.id===threshold.id) {
+   const phone=await (await browser.newContext({baseURL:base,viewport:{width:390,height:844},isMobile:true,hasTouch:true})).newPage();
+   const username=task.assignee.userId===workers[0].id?process.env.SEED_WORKER_USERNAME:'worker-2';
+   await phone.goto('/login'); await phone.getByLabel('Username').fill(username); await phone.getByLabel('Password').fill(process.env.SEED_WORKER_PASSWORD); await phone.getByRole('button',{name:'Sign in'}).click(); await expect(phone).toHaveURL(/\/worker$/);
+   await phone.goto('/worker/tasks/'+task.id); await expect(phone.getByText('Below minimum',{exact:true})).toBeVisible(); await phone.getByRole('button',{name:'Start task',exact:true}).click();
+   await phone.getByLabel('Scan source location').fill(body.sourceLocationScan); await phone.getByLabel('Scan item (SKU or barcode)').fill(body.skuScan); await phone.getByLabel('Scan destination location').fill(body.destinationLocationScan); await phone.getByLabel('Actual quantity').fill(String(body.quantity));
+   await phone.getByRole('button',{name:'Confirm',exact:true}).click();
+   await expect.poll(async()=>(await mgr.get('/tasks/'+task.id)).status).toBe('COMPLETED');
+   await phone.screenshot({path:'docs/reviews/evidence/int02/clean-worker-replenished.png',fullPage:true});
+   check('automatically assigned replenishment executed in mobile browser',true); await phone.context().close(); return;
+  }
+  const w=worker(task.assignee.userId); await w.cmd(`/tasks/${task.id}/start`,{}); return w.cmd(`/tasks/${task.id}/confirm`,body,key);};
+ const key=randomUUID(); const body={type:'REPLENISHMENT',quantity:25,sourceLocationScan:'RPL-RES-2',skuScan:'RPL-OIL',batchScan:null,destinationLocationScan:'RPL-PF-2'};
+ await execute(demand,body,key);
+ await worker(demand.assignee.userId).cmd(`/tasks/${demand.id}/confirm`,body,key);
+ check('replenishment replay moves once',(await db.query("SELECT count(*)::int AS n FROM wms.inventory_movements WHERE task_id=$1 AND type='REPLENISHMENT'",[demand.id])).rows[0].n===1);
+ check('waiting order automatically reserved',(await current()).lifecycle==='RESERVED' && (await current()).holdReason===null);
+ check('reservation waits for explicit manager release',(await mgr.get(`/orders/${order.id}/outbound`)).tasks.every(t=>t.type!=='PICK'));
+ const locations=(await mgr.get('/locations?limit=200')).items;
+ const pack=locations.find(l=>l.code==='RPL-PACK'), stage=locations.find(l=>l.code==='RPL-STAGE'); assert(pack && stage);
+ await mgr.cmd(`/orders/${order.id}/release`,{expectedVersion:(await current()).version,packingLocationId:pack.id,assigneeUserId:null});
+ const detail=()=>mgr.get(`/orders/${order.id}/outbound`);
+ const picks=await Promise.all((await detail()).tasks.filter(t=>t.type==='PICK').map(t=>mgr.get('/tasks/'+t.id))); check('manager release automatically assigns picks',picks.length>0 && picks.every(t=>t.assignee));
+ for(const pick of picks) await execute(pick,{type:'PICK',quantity:pick.remaining,sourceLocationScan:'RPL-PF-2',skuScan:'RPL-OIL',batchScan:null,destinationLocationScan:'RPL-PACK'});
+ const packageBody=async type=>{const d=await detail(); return {type,packageScan:d.package.code,locationScan:d.custody[0].locationCode,destinationLocationScan:null,contents:d.custody.map(b=>({balanceId:b.balanceId,skuScan:b.skuCode,batchScan:b.batchCode,quantity:b.quantity}))};};
+ for(const type of ['PACK','STAGE','DISPATCH']) {
+ const result=(await mgr.cmd(`/orders/${order.id}/outbound-tasks`,{type,destinationLocationId:type==='STAGE'?stage.id:null,assigneeUserId:null})).result;
+ for(const id of result.taskIds) {
+  const t=await mgr.get('/tasks/'+id); check(type+' automatically assigned',!!t.assignee);
+  await execute(t,type==='STAGE'?{type,quantity:t.remaining,sourceLocationScan:t.source.locationCode,destinationLocationScan:'RPL-STAGE',skuScan:'RPL-OIL',batchScan:null,packageScan:(await detail()).package.code}:await packageBody(type));
+ }
+ }
+ check('order dispatched',(await current()).lifecycle==='DISPATCHED');
+ await execute(threshold,{type:'REPLENISHMENT',quantity:45,sourceLocationScan:'RPL-RES-1',skuScan:'RPL-RICE',batchScan:null,destinationLocationScan:'RPL-PF-1'});
+ check('threshold face reaches 60',(await db.query("SELECT sum(b.quantity)::int AS n FROM wms.inventory_balances b JOIN wms.locations l ON l.id=b.location_id WHERE l.code='RPL-PF-1'")).rows[0].n===60);
+ check('stock conserved except dispatched 25',await physical()===original-25);
+ for(const m of (await mgr.get('/assignment')).members.filter(m=>m.available)) await mgr.cmd(`/assignment/members/${m.userId}/availability`,{available:false,expectedVersion:m.version,reason:'INT-02 no eligible worker rehearsal'});
+ const oil=(await mgr.get('/skus?limit=200')).items.find(s=>s.code==='RPL-OIL');
+ const waiting=(await mgr.cmd('/orders',{code:'RPL-INT02-NONE',lines:[{skuId:oil.id,quantity:15}]})).result;
+ const held=await mgr.cmd(`/orders/${waiting.id}/reserve`,{expectedVersion:waiting.version}); check('no eligible order held',held.outcome==='HELD');
+ const newTask=(await mgr.get('/replenishment')).tasks.find(t=>t.sku.code==='RPL-OIL' && t.status==='OPEN'); assert(newTask);
+ const q=(await mgr.get('/assignment')).queue.find(t=>t.taskId===newTask.id);
+ check('unassigned task retained with meaningful reason',newTask.assignee===null && q?.executable && q.reason.includes('No active warehouse member'));
+ await mgr.cmd(`/tasks/${newTask.id}/assign`,{assigneeUserId:workers[0].id});
+ await mgr.cmd('/assignment/allocate',{reason:'INT-02 preserve manual override'});
+ check('manual override preserved',(await mgr.get('/tasks/'+newTask.id)).assignee.userId===workers[0].id);
+ let a=(await mgr.get('/assignment')).settings; await mgr.cmd('/assignment/settings',{mode:'MANUAL',expectedVersion:a.version,reason:'INT-02 manual compatibility'});
+ let r=await mgr.get('/replenishment/settings'); await mgr.cmd('/replenishment/settings',{pickingStrategy:'DIRECT',expectedVersion:r.version});
+ const direct=(await mgr.cmd('/orders',{code:'RPL-INT02-DIRECT',lines:[{skuId:oil.id,quantity:5}]})).result;
+ const reserved=(await mgr.cmd(`/orders/${direct.id}/reserve`,{expectedVersion:direct.version})).result;
+ check('direct mode reserves reserve storage',reserved.lifecycle==='RESERVED');
+ await mgr.cmd(`/orders/${direct.id}/release`,{expectedVersion:reserved.version,packingLocationId:pack.id,assigneeUserId:null});
+ const directPick=await mgr.get('/tasks/'+(await mgr.get(`/orders/${direct.id}/outbound`)).tasks.find(t=>t.type==='PICK').id);
+ check('manual mode leaves picks unassigned',directPick.assignee===null && directPick.source.locationCode==='RPL-RES-2');
+ await mgr.cmd(`/tasks/${directPick.id}/assign`,{assigneeUserId:workers[1].id});
+ await execute(await mgr.get('/tasks/'+directPick.id),{type:'PICK',quantity:5,sourceLocationScan:'RPL-RES-2',destinationLocationScan:'RPL-PACK',skuScan:'RPL-OIL',batchScan:null});
+ check('manual direct pick completed',(await mgr.get('/tasks/'+directPick.id)).status==='COMPLETED');
+ const audit=(await db.query("SELECT action,count(*)::int AS n FROM wms.audit_events WHERE entity_id=ANY($1::uuid[]) GROUP BY action ORDER BY action",[[demand.id,order.id,newTask.id]])).rows;
+ check('automatic and override decisions auditable',['task.auto-assign','task.assign','order.reserve-after-replenishment'].every(action=>audit.some(a=>a.action===action)));
+ check('final compatibility flags MANUAL and DIRECT',(await mgr.get('/assignment')).settings.mode==='MANUAL' && (await mgr.get('/replenishment/settings')).pickingStrategy==='DIRECT');
+ const result={scenario:process.argv[2],passed:checks.length,checks,physicalBefore:original,physicalAfter:await physical(),audit};
+ await writeFile(`docs/reviews/evidence/int02/workflow-${process.argv[2]}.json`,JSON.stringify(result,null,2)+'\n');
+} finally {await browser?.close(); await db.end();}

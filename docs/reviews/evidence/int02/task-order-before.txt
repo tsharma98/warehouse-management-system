@@ -1,0 +1,49 @@
+
+> wms@ test:integration /Users/tanishksharma/Documents/Buncha/wms-automation-final
+> pnpm --filter @wms/api test:integration operational-task-order.int.test.ts
+
+
+> @wms/api@0.0.0 test:integration /Users/tanishksharma/Documents/Buncha/wms-automation-final/apps/api
+> vitest run -c vitest.integration.config.ts operational-task-order.int.test.ts
+
+
+ RUN  v5.1.2 /Users/tanishksharma/Documents/Buncha/wms-automation-final/apps/api
+
+ ❯ tests/integration/operational-task-order.int.test.ts (1 test | 1 failed) 807ms
+   ❯ INT-02 assignment ordering retains stored timestamp precision (1)
+     × keeps SQL creation order when timestamps differ within one millisecond 733ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/integration/operational-task-order.int.test.ts > INT-02 assignment ordering retains stored timestamp precision > keeps SQL creation order when timestamps differ within one millisecond
+AssertionError: expected [ …(2) ] to deeply equal [ …(2) ]
+
+- Expected
++ Received
+
+  [
+-   "9de8cfd4-c126-492c-9c53-277eb574241d",
+    "0fc50d36-53b8-4a8a-b816-65d42b8de8e1",
++   "9de8cfd4-c126-492c-9c53-277eb574241d",
+  ]
+
+ ❯ tests/integration/operational-task-order.int.test.ts:26:115
+     24|     const r = await w.mgr.post('/assignment/allocate', { reason: 'Pres…
+     25|     expect(r.status).toBe(200);
+     26|     expect(allocationResultSchema.parse(commandResponseSchema.parse(r.…
+       |                                                                                                                   ^
+     27|   });
+     28| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  02:44:41
+   Duration  2.13s (tests 62%, import 25%, transform 13%)
+
+/Users/tanishksharma/Documents/Buncha/wms-automation-final/apps/api:
+ ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @wms/api@0.0.0 test:integration: `vitest run -c vitest.integration.config.ts operational-task-order.int.test.ts`
+Exit status 1
+ ELIFECYCLE  Command failed with exit code 1.

@@ -1,0 +1,7 @@
+{
+  "assessment/final": "f4fbd7dbb1d1a894cc460689d0a01ddf5e29d854",
+  "v1.0.0-assessment^{}": "f4fbd7dbb1d1a894cc460689d0a01ddf5e29d854",
+  "codex/auto-assignment": "cbae9b2a0786f217a6a61c58f6ca459a26e3d894",
+  "claude/replenishment": "d1144a0de1dfba286891d522f1542240e5583624",
+  "feature/operational-automation": "04096ea8da44045f7a10c528de84c425d2fdaf87"
+}

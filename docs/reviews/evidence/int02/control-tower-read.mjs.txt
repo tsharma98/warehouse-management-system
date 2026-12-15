@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const {chromium,expect}=createRequire('file://'+process.cwd()+'/package.json')('@playwright/test');
+const base=`http://localhost:${process.env.DEMO_PORT}`; assert.equal(base,'http://localhost:33951');
+const browser=await chromium.launch();
+try {
+ const page=await(await browser.newContext({baseURL:base,viewport:{width:1440,height:1000}})).newPage();
+ await page.goto('/login'); await page.getByLabel('Username').fill(process.env.SEED_MANAGER_USERNAME); await page.getByLabel('Password').fill(process.env.SEED_MANAGER_PASSWORD); await page.getByRole('button',{name:'Sign in'}).click();
+ await expect(page).toHaveURL(/\/manager$/);
+ await expect(page.getByRole('heading',{name:'Control tower',exact:true})).toBeVisible();
+ await expect(page.getByRole('list',{name:'Needs attention'})).toBeVisible();
+ await expect(page.getByText('Loading…',{exact:true})).toHaveCount(0);
+ await expect(page.getByText(/could not be read|Not complete:/i)).toHaveCount(0);
+ await page.screenshot({path:'docs/reviews/evidence/int02/clean-tower.png',fullPage:true});
+ console.log('PASS complete integrated control tower renders after workflow, without loading/error state');
+} finally {await browser.close();}

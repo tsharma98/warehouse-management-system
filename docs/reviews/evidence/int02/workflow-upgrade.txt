@@ -1,0 +1,23 @@
+PASS dedicated explicitly configured
+PASS min-max refill is 45 units
+PASS demand refill is 25 units
+PASS both executable refills automatically assigned
+PASS oil order waits without pick tasks
+PASS replenishment replay moves once
+PASS waiting order automatically reserved
+PASS reservation waits for explicit manager release
+PASS manager release automatically assigns picks
+PASS PACK automatically assigned
+PASS STAGE automatically assigned
+PASS DISPATCH automatically assigned
+PASS order dispatched
+PASS threshold face reaches 60
+PASS stock conserved except dispatched 25
+PASS no eligible order held
+PASS unassigned task retained with meaningful reason
+PASS manual override preserved
+PASS direct mode reserves reserve storage
+PASS manual mode leaves picks unassigned
+PASS manual direct pick completed
+PASS automatic and override decisions auditable
+PASS final compatibility flags MANUAL and DIRECT

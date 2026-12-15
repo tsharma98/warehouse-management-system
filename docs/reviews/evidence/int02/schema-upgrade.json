@@ -1,0 +1,213 @@
+{
+  "baseline": "f4fbd7dbb1d1a894cc460689d0a01ddf5e29d854",
+  "oldMigrations": [
+    "FoundationSchema1797120000000",
+    "CommandKernel1797206400000",
+    "InventoryCore1797292800000",
+    "Inbound1797379200000",
+    "ReserveAdjust1797465600000",
+    "Outbound1797552000000",
+    "Recovery1797638400000",
+    "PlanIntel1797724800000"
+  ],
+  "addedMigrations": [
+    "AutoAssignment1797811200001",
+    "Replenishment1797897600000"
+  ],
+  "preservedTables": 23,
+  "before": {
+    "audit_events": {
+      "rows": 55,
+      "sha256": "19507fd0ec4741439e66cabe30bae9ece834cba37ad9f8415bb16ad1d8937853"
+    },
+    "commitments": {
+      "rows": 1,
+      "sha256": "30ce4beeba199c8a7a8506bac6d0ab6b3bf65ca6a2a63dc7fb65c45766590410"
+    },
+    "exceptions": {
+      "rows": 1,
+      "sha256": "7598537ca966fec581beb261298a241377d96c1e59e29d538858209112e540de"
+    },
+    "inbound_lines": {
+      "rows": 3,
+      "sha256": "14cdf546fe3916aa190dee05fad7d735a677e99723820727a975a686cc2fb1a8"
+    },
+    "inbound_orders": {
+      "rows": 3,
+      "sha256": "8a5508d3091eca4729ea01fa0cbcab9d713fc3f676d72f03f1fbf062b4514d5e"
+    },
+    "inventory_balances": {
+      "rows": 9,
+      "sha256": "b9d6491290afe546d2ed70ba1abf914ffec25444d59f857a1f6157fc7941cf9d"
+    },
+    "inventory_movements": {
+      "rows": 10,
+      "sha256": "2390b4b7312d373cb34ba144cfab3b5dd5a2000b2f1498d148ab37e0294e1080"
+    },
+    "locations": {
+      "rows": 9,
+      "sha256": "d1ff1fdc3e24b6c1c890ec7a30035bbde0b37248c590966cb1b4b14fd6152c06"
+    },
+    "lots": {
+      "rows": 3,
+      "sha256": "0b57733b53dad3475a03b2fed6ce0ae3342a7d07f035350d844e5cfcab295fd9"
+    },
+    "operations": {
+      "rows": 51,
+      "sha256": "cf634c95009e159f723932bdf9cf9299ddccceecf1741fc46bf561a6e40e74be"
+    },
+    "order_lines": {
+      "rows": 2,
+      "sha256": "6f50457f395b38d94a368cf4eea755e6335f64737c9a5f5af0375b898abc23b1"
+    },
+    "orders": {
+      "rows": 2,
+      "sha256": "05a1329ca0c508d987d32258c08ce6d12f5c827db0b4a4a50cf894ecf4ae2da1"
+    },
+    "package_contents": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "packages": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "sku_identifiers": {
+      "rows": 3,
+      "sha256": "852acf4b84fcdf1022d9c476f165785bcf896cb7e3da4fbf7bf1ec9635f6db39"
+    },
+    "skus": {
+      "rows": 3,
+      "sha256": "690c3ce7695847e91b97734ef40cf894b073a43db09fb4fa4272887395e9894a"
+    },
+    "synthetic_demand": {
+      "rows": 21,
+      "sha256": "02464577f9e44a3766493c44b6d5170eafad6e80610934546ada79074c1e4897"
+    },
+    "tasks": {
+      "rows": 9,
+      "sha256": "db027db3988f7cb1b0b4f38fa65698ecb6d5b1d3b305617e28f5c3bfba495ee8"
+    },
+    "user_sessions": {
+      "rows": 2,
+      "sha256": "03d1151acd84ab723c66c5d63890cbd94c1ae8e8c7334a08c255db47c9c3ccea"
+    },
+    "users": {
+      "rows": 2,
+      "sha256": "721064f7e6dda58f714aba25f9ed1c95cb002e1e53da0fc29a14faa92e7bbb07"
+    },
+    "warehouse_memberships": {
+      "rows": 2,
+      "sha256": "13210326615bcb10bd3035189439aec748f8933c72cfecc17ddb7b330c1a9f13"
+    },
+    "warehouses": {
+      "rows": 1,
+      "sha256": "7e4c1dc0f9a998f7a2af49767123ee6048884e640e886d61fed02ad855d4d4df"
+    },
+    "zones": {
+      "rows": 5,
+      "sha256": "55ef3069fcdef0cb133086ddfeb206028dbfefc35e0b71e6b8de960b89416af9"
+    }
+  },
+  "after": {
+    "audit_events": {
+      "rows": 55,
+      "sha256": "19507fd0ec4741439e66cabe30bae9ece834cba37ad9f8415bb16ad1d8937853"
+    },
+    "commitments": {
+      "rows": 1,
+      "sha256": "30ce4beeba199c8a7a8506bac6d0ab6b3bf65ca6a2a63dc7fb65c45766590410"
+    },
+    "exceptions": {
+      "rows": 1,
+      "sha256": "7598537ca966fec581beb261298a241377d96c1e59e29d538858209112e540de"
+    },
+    "inbound_lines": {
+      "rows": 3,
+      "sha256": "14cdf546fe3916aa190dee05fad7d735a677e99723820727a975a686cc2fb1a8"
+    },
+    "inbound_orders": {
+      "rows": 3,
+      "sha256": "8a5508d3091eca4729ea01fa0cbcab9d713fc3f676d72f03f1fbf062b4514d5e"
+    },
+    "inventory_balances": {
+      "rows": 9,
+      "sha256": "b9d6491290afe546d2ed70ba1abf914ffec25444d59f857a1f6157fc7941cf9d"
+    },
+    "inventory_movements": {
+      "rows": 10,
+      "sha256": "2390b4b7312d373cb34ba144cfab3b5dd5a2000b2f1498d148ab37e0294e1080"
+    },
+    "locations": {
+      "rows": 9,
+      "sha256": "d1ff1fdc3e24b6c1c890ec7a30035bbde0b37248c590966cb1b4b14fd6152c06"
+    },
+    "lots": {
+      "rows": 3,
+      "sha256": "0b57733b53dad3475a03b2fed6ce0ae3342a7d07f035350d844e5cfcab295fd9"
+    },
+    "operations": {
+      "rows": 51,
+      "sha256": "cf634c95009e159f723932bdf9cf9299ddccceecf1741fc46bf561a6e40e74be"
+    },
+    "order_lines": {
+      "rows": 2,
+      "sha256": "6f50457f395b38d94a368cf4eea755e6335f64737c9a5f5af0375b898abc23b1"
+    },
+    "orders": {
+      "rows": 2,
+      "sha256": "05a1329ca0c508d987d32258c08ce6d12f5c827db0b4a4a50cf894ecf4ae2da1"
+    },
+    "package_contents": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "packages": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "sku_identifiers": {
+      "rows": 3,
+      "sha256": "852acf4b84fcdf1022d9c476f165785bcf896cb7e3da4fbf7bf1ec9635f6db39"
+    },
+    "skus": {
+      "rows": 3,
+      "sha256": "690c3ce7695847e91b97734ef40cf894b073a43db09fb4fa4272887395e9894a"
+    },
+    "synthetic_demand": {
+      "rows": 21,
+      "sha256": "02464577f9e44a3766493c44b6d5170eafad6e80610934546ada79074c1e4897"
+    },
+    "tasks": {
+      "rows": 9,
+      "sha256": "db027db3988f7cb1b0b4f38fa65698ecb6d5b1d3b305617e28f5c3bfba495ee8"
+    },
+    "user_sessions": {
+      "rows": 2,
+      "sha256": "03d1151acd84ab723c66c5d63890cbd94c1ae8e8c7334a08c255db47c9c3ccea"
+    },
+    "users": {
+      "rows": 2,
+      "sha256": "721064f7e6dda58f714aba25f9ed1c95cb002e1e53da0fc29a14faa92e7bbb07"
+    },
+    "warehouse_memberships": {
+      "rows": 2,
+      "sha256": "13210326615bcb10bd3035189439aec748f8933c72cfecc17ddb7b330c1a9f13"
+    },
+    "warehouses": {
+      "rows": 1,
+      "sha256": "7e4c1dc0f9a998f7a2af49767123ee6048884e640e886d61fed02ad855d4d4df"
+    },
+    "zones": {
+      "rows": 5,
+      "sha256": "55ef3069fcdef0cb133086ddfeb206028dbfefc35e0b71e6b8de960b89416af9"
+    }
+  },
+  "settings": [
+    {
+      "assignment_mode": "MANUAL",
+      "picking_strategy": "DIRECT"
+    }
+  ],
+  "rerunNoop": true
+}

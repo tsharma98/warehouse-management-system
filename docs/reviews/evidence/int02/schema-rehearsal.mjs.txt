@@ -1,0 +1,90 @@
+// Run from repository root: node --env-file=.env --input-type=module - upgrade < this-file
+// Local disposable databases only. No raw operational rows or credentials are printed.
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+const root = pathToFileURL(process.cwd() + '/');
+const require = createRequire(new URL('apps/api/package.json', root));
+const { Client } = require('pg');
+const target = new URL(process.env.DEMO_MIGRATION_DATABASE_URL);
+const runtime = new URL(process.env.DEMO_DATABASE_URL);
+assert(['localhost','127.0.0.1'].includes(target.hostname));
+assert.equal(target.port, '55571');
+assert(target.pathname.endsWith('_demo'));
+assert.equal(target.hostname + target.port + target.pathname, runtime.hostname + runtime.port + runtime.pathname);
+const db = new Client({ connectionString: target.href, application_name: 'int02-local-schema-rehearsal' });
+await db.connect();
+const directory = new URL('docs/reviews/evidence/int02/', root); await mkdir(directory, { recursive: true });
+const save = (name, data) => writeFile(new URL(name, directory), JSON.stringify(data, null, 2) + '\n');
+const identifier = value => '"' + value.replaceAll('"','""') + '"';
+async function columns() {
+ const { rows } = await db.query("SELECT table_name,column_name FROM information_schema.columns WHERE table_schema='wms' AND table_name<>'migrations' ORDER BY table_name,ordinal_position");
+ const tables = {};
+ for (const row of rows) (tables[row.table_name] ??= []).push(row.column_name);
+ return tables;
+}
+async function fingerprint(spec) {
+ const output = {};
+ await db.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+ try {
+  for (const [name, cols] of Object.entries(spec)) {
+   const sql = `SELECT * FROM (SELECT ${cols.map(identifier).join(',')} FROM wms.${identifier(name)}) snapshot ORDER BY to_jsonb(snapshot)::text`;
+   const { rows } = await db.query(sql);
+   output[name] = { rows: rows.length, sha256: createHash('sha256').update(JSON.stringify(rows)).digest('hex') };
+  }
+ } finally { await db.query('ROLLBACK'); }
+ return output;
+}
+async function migrationNames() { return (await db.query('SELECT name FROM wms.migrations ORDER BY timestamp,id')).rows.map(r => r.name); }
+try {
+ const stage = process.argv[2];
+ if (stage === 'upgrade') {
+  const oldNames = await migrationNames(); assert.equal(oldNames.length, 8);
+  const spec = await columns(), before = await fingerprint(spec);
+  assert(before.inventory_balances.rows > 0 && before.tasks.rows > 0 && before.audit_events.rows > 0);
+  const output = execFileSync('corepack', ['pnpm','db:migrate'], { encoding:'utf8', env:{...process.env, DATABASE_URL:process.env.DEMO_DATABASE_URL, MIGRATION_DATABASE_URL:process.env.DEMO_MIGRATION_DATABASE_URL} });
+  const names = await migrationNames();
+  assert.deepEqual(names.slice(8), ['AutoAssignment1797811200001','Replenishment1797897600000']);
+  const after = await fingerprint(spec); assert.deepEqual(after,before);
+  const rerun = execFileSync('corepack', ['pnpm','db:migrate'], { encoding:'utf8', env:{...process.env, DATABASE_URL:process.env.DEMO_DATABASE_URL, MIGRATION_DATABASE_URL:process.env.DEMO_MIGRATION_DATABASE_URL} });
+  assert(rerun.includes('no pending migrations'));
+  const settings = (await db.query('SELECT assignment_mode,picking_strategy FROM wms.warehouses ORDER BY code')).rows;
+  assert(settings.every(s => s.assignment_mode==='MANUAL' && s.picking_strategy==='DIRECT'));
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM wms.warehouse_memberships WHERE auto_assignment_available')).rows[0].n,0);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM wms.locations WHERE forward_pick')).rows[0].n,0);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM wms.replenishment_policies')).rows[0].n,0);
+  const result={ baseline:'f4fbd7dbb1d1a894cc460689d0a01ddf5e29d854', oldMigrations:oldNames, addedMigrations:names.slice(8), preservedTables:Object.keys(before).length, before, after, settings, rerunNoop:true };
+  await save('schema-upgrade.json',result);
+  console.log(JSON.stringify({ stage, preservedTables:result.preservedTables, addedMigrations:result.addedMigrations, defaults:settings, rerunNoop:true }));
+ } else if (stage === 'baseline-contracts') {
+  const old = await import(pathToFileURL('/private/tmp/wms-int02-assessment/packages/contracts/dist/index.js').href);
+  const base='http://localhost:33953';
+  const login=await fetch(base+'/api/v1/auth/login',{method:'POST',headers:{'Content-Type':'application/json',Origin:base},body:JSON.stringify({username:process.env.SEED_MANAGER_USERNAME,password:process.env.SEED_MANAGER_PASSWORD})});
+  assert(login.ok); const cookie=login.headers.getSetCookie().map(x=>x.split(';')[0]).join('; ');
+  const me=await (await fetch(base+'/api/v1/auth/me',{headers:{Cookie:cookie}})).json();
+  const warehouseId=me.memberships[0].warehouseId;
+  const api='/api/v1/warehouses/'+warehouseId;
+  const tasks=await (await fetch(base+api+'/tasks?limit=200',{headers:{Cookie:cookie}})).json();
+  const movements=await (await fetch(base+api+'/inventory/movements?limit=200',{headers:{Cookie:cookie}})).json();
+  const taskResult=old.taskListSchema.safeParse(tasks);
+  const movementResult=old.movementListSchema.safeParse(movements);
+  assert(tasks.items.some(t=>t.type==='REPLENISHMENT'));
+  assert.equal(taskResult.success,false); assert.equal(movementResult.success,false);
+  const result={ stage, baseline:'f4fbd7d', taskContractAccepted:taskResult.success, movementContractAccepted:movementResult.success, taskIssues:taskResult.error.issues.map(i=>({path:i.path,message:i.message})), movementIssues:movementResult.error.issues.map(i=>({path:i.path,message:i.message})) };
+  await save('baseline-extended-data.json',result); console.log(JSON.stringify(result));
+ } else if (stage === 'rollback-check') {
+  const spec=await columns(), before=await fingerprint(spec), names=await migrationNames();
+  assert((await db.query("SELECT count(*)::int AS n FROM wms.inventory_movements WHERE type='REPLENISHMENT'")).rows[0].n>0);
+  const { createDataSource }=await import(new URL('apps/api/dist/src/db/data-source.js',root));
+  const ds=createDataSource({url:target.href,ssl:false,poolMax:1},'int02-local-down-check'); await ds.initialize();
+  let code;
+  try { await ds.undoLastMigration({transaction:'all'}); } catch(error) { code=error.driverError?.code ?? error.code; }
+  finally { await ds.destroy(); }
+  assert.equal(code,'23514'); assert.deepEqual(await migrationNames(),names); assert.deepEqual(await fingerprint(spec),before);
+  const result={stage, expectedFailureSqlState:code, allRowsPreserved:true, migrationHistoryPreserved:true, noDownApplied:true};
+  await save('schema-down-refusal.json',result); console.log(JSON.stringify(result));
+ } else throw new Error('Expected upgrade, baseline-contracts or rollback-check');
+} finally { await db.end(); }

@@ -1,0 +1,38 @@
+
+> wms@ demo:walkthrough /Users/tanishksharma/Documents/Buncha/wms-automation-final
+> pnpm --filter @wms/api demo:walkthrough
+
+
+> @wms/api@0.0.0 demo:walkthrough /Users/tanishksharma/Documents/Buncha/wms-automation-final/apps/api
+> tsx --conditions=@wms/source --env-file-if-exists=../../.env scripts/demo.ts walkthrough
+
+  ok  worker can be assigned work: true
+1. Receive 90 of 100 in two expiry batches
+  ok  wrong product scan is refused: true
+  ok  a repeated receipt request is replayed, not added: true
+  ok  expected / received: [100,90]
+2. Inspect: accept 80, hold 10; store by rule
+  ok  ambient putaway of chilled milk: [409,"INCOMPATIBLE_LOCATION"]
+  ok  milk after putaway: {"physical":90,"available":80,"reserved":0,"custody":0,"held":10}
+3. Weight limit: 21 bags of 5 kg into a 100 kg location
+  ok  overweight putaway is refused: 409
+4. Reserve 30 by earliest expiry, then pick, pack, stage and dispatch
+  ok  reserved batches: [["M1",30]]
+  ok  pick task product: "MILK-1L"
+  ok  milk after picking: {"physical":90,"available":50,"reserved":0,"custody":30,"held":10}
+  ok  milk after dispatch: {"physical":60,"available":50,"reserved":0,"custody":0,"held":10}
+  ok  a repeated dispatch is replayed: true
+  ok  milk after the repeated dispatch: 60
+5. Exception and recovery: a short pick, then cancellation with a verified return
+  ok  picked goods block the cancellation: "CANCELLING"
+  ok  cancelled after the verified return: "CANCELLED"
+  ok  milk is whole again: {"physical":60,"available":50,"reserved":0,"custody":0,"held":10}
+6. Forecast, workforce, money and advice (synthetic history, 20% promotional uplift)
+  ok  milk: history, forecast, available, shortage: ["70","84","50","34"]
+  ok  labour gap with no configured workers: true
+  ok  recorded loss: 2 × 145.75: "291.50"
+  ok  advice covers shortage, expiry, labour, capacity and exceptions: true
+  ok  reading advice changes no stock: true
+  ok  a worker cannot read planning: 403
+  ok  an order that cannot be fully backed stays open and unreserved: ["OPEN",0]
+Walkthrough passed.

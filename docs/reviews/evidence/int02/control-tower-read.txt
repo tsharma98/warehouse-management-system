@@ -1,0 +1,1 @@
+PASS complete integrated control tower renders after workflow, without loading/error state

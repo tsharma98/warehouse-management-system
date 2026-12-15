@@ -1,0 +1,60 @@
+
+> wms@ test:e2e /Users/tanishksharma/Documents/Buncha/wms-automation-final
+> playwright test -c tests/e2e/playwright.config.ts replenishment-feedback.spec.ts replenishment.spec.ts
+
+[WebServer] (node:47017) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:47029) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+{"level":"info","time":"2026-12-15T21:14:44.087Z","message":"no pending migrations","applied":[]}
+{"level":"info","time":"2026-12-15T21:14:44.705Z","message":"demo data seeded","warehouseCode":"DEMO","users":[{"username":"manager","role":"MANAGER"},{"username":"worker","role":"WORKER"}]}
+{"level":"info","time":"2026-12-15T21:14:45.286Z","message":"demo data seeded","warehouseCode":"DEMO","users":[{"username":"second-manager","role":"MANAGER"},{"username":"worker","role":"WORKER"}]}
+
+Running 3 tests using 1 worker
+
+(node:47118) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests/e2e/replenishment-feedback.spec.ts:10:1 › INT-02 R04: planning feedback keeps unfulfilled shortages visible (1.0s)
+  ✘  2 [chromium] › tests/e2e/replenishment.spec.ts:72:1 › manager configures a pick face, plans work, a worker replenishes it by scanning, and the waiting order is reserved (6.5s)
+(node:47552) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  3 [chromium] › tests/e2e/replenishment.spec.ts:147:1 › a worker cannot read or change replenishment configuration (401ms)
+
+
+  1) [chromium] › tests/e2e/replenishment.spec.ts:72:1 › manager configures a pick face, plans work, a worker replenishes it by scanning, and the waiting order is reserved 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('status').filter({ hasText: '1 replenishment task created, unassigned.' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('status').filter({ hasText: '1 replenishment task created, unassigned.' }) with timeout 5000ms
+      - waiting for getByRole('status').filter({ hasText: '1 replenishment task created, unassigned.' })
+
+
+      102 |     await expect(planRow.getByText(`30 of 30 from ${f.reserve.code}`)).toBeVisible();
+      103 |     await page.getByRole('button', { name: 'Create planned work' }).click();
+    > 104 |     await expect(page.getByRole('status').filter({ hasText: '1 replenishment task created, unassigned.' })).toBeVisible();
+          |                                                                                                             ^
+      105 |
+      106 |     // An order for 20 cannot be reserved from an empty pick face: it waits for the work in progress.
+      107 |     let order = orderSchema.parse(await f.result('/orders', { code: `RO${f.run}`, lines: [{ skuId: f.sku.id, quantity: 20 }] }));
+        at /Users/tanishksharma/Documents/Buncha/wms-automation-final/tests/e2e/replenishment.spec.ts:104:109
+
+    Error Context: test-results/replenishment-manager-conf-ee2ed-e-waiting-order-is-reserved-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/replenishment-manager-conf-ee2ed-e-waiting-order-is-reserved-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/replenishment-manager-conf-ee2ed-e-waiting-order-is-reserved-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests/e2e/replenishment.spec.ts:72:1 › manager configures a pick face, plans work, a worker replenishes it by scanning, and the waiting order is reserved 
+  2 passed (12.0s)
+ ELIFECYCLE  Command failed with exit code 1.

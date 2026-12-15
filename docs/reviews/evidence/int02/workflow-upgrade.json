@@ -1,0 +1,81 @@
+{
+  "scenario": "upgrade",
+  "passed": 23,
+  "checks": [
+    "dedicated explicitly configured",
+    "min-max refill is 45 units",
+    "demand refill is 25 units",
+    "both executable refills automatically assigned",
+    "oil order waits without pick tasks",
+    "replenishment replay moves once",
+    "waiting order automatically reserved",
+    "reservation waits for explicit manager release",
+    "manager release automatically assigns picks",
+    "PACK automatically assigned",
+    "STAGE automatically assigned",
+    "DISPATCH automatically assigned",
+    "order dispatched",
+    "threshold face reaches 60",
+    "stock conserved except dispatched 25",
+    "no eligible order held",
+    "unassigned task retained with meaningful reason",
+    "manual override preserved",
+    "direct mode reserves reserve storage",
+    "manual mode leaves picks unassigned",
+    "manual direct pick completed",
+    "automatic and override decisions auditable",
+    "final compatibility flags MANUAL and DIRECT"
+  ],
+  "physicalBefore": 345,
+  "physicalAfter": 320,
+  "audit": [
+    {
+      "action": "order.create",
+      "n": 1
+    },
+    {
+      "action": "order.held",
+      "n": 1
+    },
+    {
+      "action": "order.release",
+      "n": 1
+    },
+    {
+      "action": "order.reserve",
+      "n": 1
+    },
+    {
+      "action": "order.reserve-after-replenishment",
+      "n": 1
+    },
+    {
+      "action": "outbound.revalidate",
+      "n": 12
+    },
+    {
+      "action": "task.assign",
+      "n": 2
+    },
+    {
+      "action": "task.auto-assign",
+      "n": 1
+    },
+    {
+      "action": "task.auto-unassigned",
+      "n": 1
+    },
+    {
+      "action": "task.confirm",
+      "n": 1
+    },
+    {
+      "action": "task.create",
+      "n": 2
+    },
+    {
+      "action": "task.start",
+      "n": 1
+    }
+  ]
+}

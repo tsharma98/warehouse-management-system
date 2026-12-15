@@ -1,0 +1,19 @@
+
+> wms@ demo:automation /Users/tanishksharma/Documents/Buncha/wms-automation-final
+> pnpm --filter @wms/api demo:automation
+
+
+> @wms/api@0.0.0 demo:automation /Users/tanishksharma/Documents/Buncha/wms-automation-final/apps/api
+> tsx --conditions=@wms/source --env-file-if-exists=../../.env scripts/replenishment-demo.ts --automatic
+
+Operational automation demo fixture: replenishment with automatic assignment (INT-01)
+  zone RPL: dock RPL-RCV, reserve RPL-RES-1/2, pick faces RPL-PF-1/2, packing RPL-PACK, staging RPL-STAGE
+  stock: RPL-RICE 200 in RPL-RES-1 and 15 on pick face RPL-PF-1 (low); RPL-OIL 120 in RPL-RES-2, none on RPL-PF-2
+  workloads: worker has an open putaway of 10 RPL-RICE; worker-2 has no work
+  dedicated picking: RPL-PF-1 holds RPL-RICE (min 20, max 60), RPL-PF-2 holds RPL-OIL (min 10, max 40, demand only)
+  automatic assignment on; available: worker and worker-2
+  order RPL-O-3 (25 RPL-OIL): HELD — Waiting for replenishment: RPL-OIL needs 25 at its pick faces; 0 available there.
+  replenishment task: 25 RPL-OIL RPL-RES-2 → RPL-PF-2, DEMAND, assigned to Second Worker
+  replenishment task: 45 RPL-RICE RPL-RES-1 → RPL-PF-1, MIN_MAX, assigned to Second Worker
+
+Open http://localhost:33951/manager/tasks and http://localhost:33951/manager/replenishment as the manager. Workers: worker and worker-2 (password SEED_WORKER_PASSWORD). Walkthrough: docs/OPERATIONAL_AUTOMATION_HANDOFF.md.
