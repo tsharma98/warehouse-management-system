@@ -1,4 +1,7 @@
 # Independent review disposition
+
+> **Historical record (marked 2026-12-16).** Superseded for the current state by [SUBMISSION](SUBMISSION.md): application `c0e8b48` on `assessment/final`, hosted by the owner. RV-02 remains unresolved. The text below is kept as written.
+
 Both reviewers reported READY WITH REQUIRED FIXES; local dcea84d confirmed, remote not independently checked, no app tests. Owner approved A–G. Original reports are preserved unchanged in [reviews/](reviews/) as [M04_ARCHITECTURE_REVIEW_CLAUDE.md](reviews/M04_ARCHITECTURE_REVIEW_CLAUDE.md) and [M04_ARCHITECTURE_REVIEW_CODEX.md](reviews/M04_ARCHITECTURE_REVIEW_CODEX.md). They were renamed from CLAUDE.md and CODEX.md so agent tooling does not load a review as instructions. These are design resolutions, not verified fixes.
 
 | Claude | Disposition |

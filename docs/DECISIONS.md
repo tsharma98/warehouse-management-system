@@ -520,7 +520,7 @@ The amendments D-010–D-012 supersede conflicting earlier scope exclusions only
 - **iPhone Safari date input (V09):** native date inputs are reset so they cannot be wider than their form (`appearance`, `min-width: 0`, `max-width: 100%`, left-aligned value with a minimum height). The native picker stays. Verified only in Chromium; **the iPhone check is pending**.
 
 ### D-045 — Camera scanning on the worker's phone (UX-01)
-- **Status:** **Approved** (owner and Central Command, 2026-12-15, as an exception to the feature freeze). Implemented by Claude Code; **not independently reviewed. The iPhone test is pending.**
+- **Status:** **Approved** (owner and Central Command, 2026-12-15, as an exception to the feature freeze). Implemented by Claude Code; **not independently reviewed. The iPhone test is pending.** *Update 2026-12-15 (owner-reported): camera scanning works on the owner's smartphone on the hosted application. Which formats and failure modes were tried was not recorded.*
 - **Date:** 2026-12-15
 - **Decision:** Every `ScanField` gets a camera button. ZXing (`@zxing/browser` 0.2.1 with `@zxing/library` 0.23.0, MIT and Apache-2.0) decodes QR, Code 128, Code 39, EAN-13/8, UPC-A/E and Data Matrix on the device. It is loaded only when the scanner opens, and the rear camera is preferred. A decoded code only replaces that field's text. Nothing is submitted, and validation, Confirm and the pending-command behaviour are unchanged.
 - **Why ZXing:** iPhone Safari has no `BarcodeDetector`, and ZXing decodes from the camera stream in any browser with `getUserMedia` over HTTPS. Native `BarcodeDetector` was not used even where available, so behaviour is the same everywhere.
@@ -532,7 +532,7 @@ The amendments D-010–D-012 supersede conflicting earlier scope exclusions only
 - **Consequences:** two runtime dependencies, about 121 kB gzip in two chunks that load only when a scanner opens (the main bundle is unchanged apart from the button). No backend, API, contract or migration change.
 
 ### D-046 — Spatial operations: control tower refinement and a 3D schematic (UX-03)
-- **Status:** **Approved as a direction** (owner, 2026-12-15, assignment "UX-03 Spatial Operations", as an exception to the feature freeze). Implemented by Claude Code on `claude/visual-wms-3d`; **not independently reviewed, not deployed**.
+- **Status:** **Approved as a direction** (owner, 2026-12-15, assignment "UX-03 Spatial Operations", as an exception to the feature freeze). Implemented by Claude Code on `claude/visual-wms-3d`; **not independently reviewed, not deployed**. *Update 2026-12-15: UX-03A-R1 accepted by the owner; deployed by the owner in `c0e8b48`, and the control tower and 3D view approved visually on the hosted application. Still not independently reviewed.*
 - **Date:** 2026-12-15
 - **Context:** The owner asked for a clearer control tower and a 3D view of the floor plan, with the 2D plan and the table kept. The assignment mentions an attached UX-03 specification and two reference images. **They were not received.** The written assignment was used as the specification, and the owner should compare the result with the attachment.
 - **Decision:**
@@ -559,3 +559,9 @@ The amendments D-010–D-012 supersede conflicting earlier scope exclusions only
   - Needs attention is one surface with separated rows.
   - Still no zone-level percentage. The data, ranking and links are unchanged.
   - The narrow-screen order (Needs attention first) is kept from D-040.
+
+### D-047 — `assessment/final` as the authoritative submission branch
+- **Status:** **Proposed** (Claude Code, FINAL-DELIVERY-01, 2026-12-16). Needs the owner's approval, which is also needed for the tag, the default branch and closing PRs.
+- **Context:** The submitted application `c0e8b48` was on `claude/visual-wms` and `claude/visual-wms-3d`, and five open PRs (#4 to #8) held earlier states of it. `main` holds only PRs #1 to #3. An evaluator had no single place to start.
+- **Decision:** `assessment/final`, created from `c0e8b48`, holds the submission; its later commits change documentation only. Proposed tag `v1.0.0-assessment` on its final head. Recommended: make it the default branch for the assessment, and close PRs #4 to #8 as superseded without deleting branches. `main` is not merged into; RV-02 and incomplete independent acceptance keep that decision for later.
+- **Consequences:** No history is rewritten or deleted. Every branch except `codex/engineering-standards` is contained in it; that branch's unadopted formatter configuration stays there. Details: [SUBMISSION](SUBMISSION.md).

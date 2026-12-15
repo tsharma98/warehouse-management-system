@@ -1,76 +1,87 @@
 # Warehouse Management System
 
-A working warehouse management system, from expected delivery to dispatched order. It was built with AI tools as an engineering assessment, by a backend engineer who had never worked in warehousing.
+A working warehouse management system, from expected delivery to dispatched order, with a manager control tower, an interactive 3D floor plan and camera scanning on the worker's phone. It was built with AI tools as an engineering assessment, by a backend engineer who had never worked in warehousing.
 
 ## Start here (assessment, 16 December 2026)
 
-This README is the single entry point for the assessment.
-
 | | |
 |---|---|
-| **Application candidate** | **`c2260222741a182ebdd13d91cd148ee7cc3e707e`** on branch `claude/visual-wms`. Later commits on that branch change only documents. It is **not merged** into `main` (PR #8 is open) |
-| Release status | **Not accepted for release.** RV-02 is an open release blocker; the functional corrections have no independent acceptance yet. **Not production-ready** |
-| Visual interface | Independently reviewed by Codex: **PASS WITH LIMITATIONS** ([report](docs/reviews/FINAL_VISUAL_ACCEPTANCE_CODEX.md)). This is not full accessibility compliance |
-| Scope | All P0 requirements are built. The warehouse's name and time zone are set at installation only (FR-001, accepted limitation) |
-| Tests (author) | 253 unit, 336 integration and 65 browser tests pass. All 24 approved acceptance tests pass |
-| Hosting | **Assessment staging only** (owner-reported, 2026-12-15): frontend and backend on Railway, database on Supabase PostgreSQL, from `claude/visual-wms` at `c226022`, with **synthetic data only**. Not a production release. See [Deployment](#deployment) |
+| **Repository** | https://github.com/tsharma98/warehouse-management-system |
+| **Submission branch** | `assessment/final`. Its application code is commit **`c0e8b48`** (`c0e8b48ed0281821625ba707d6332dc9ca0d2025`); later commits on the branch change only documents. Proposed tag: `v1.0.0-assessment` (not yet created). Details: [submission record](docs/SUBMISSION.md) |
+| **Hosted application** | **https://mywarehouse.up.railway.app**. Managers and workers use the same address; the account decides which screens open |
+| **Credentials** | Not published. The owner sends the evaluator the manager and worker sign-ins privately. See [Hosted application](#hosted-application) |
+| **Status** | A complete assessment build on synthetic data. **Not production-ready.** One release blocker (RV-02) is open, and the latest functional corrections have no independent acceptance. See [Known limitations](#known-limitations) |
 
-1. **Set up and run:** [Run the demo](#run-the-demo). Check out the candidate's branch (`git checkout claude/visual-wms`). One command resets a separate `*_demo` database, loads synthetic data and serves the app at http://localhost:3200.
-2. **Sign in:** the manager app is at `/manager`, the worker app at `/worker`. The users are `manager` and `worker`. Their passwords are whatever you set as `SEED_MANAGER_PASSWORD` and `SEED_WORKER_PASSWORD` in your local `.env` before `pnpm demo` (copied from `.env.example`; choose your own). No credentials are published here. Use two browser profiles, or a private window, so both stay signed in.
-3. **What to try:** the [workflows](#workflows) below, guided step by step in the [15-minute demo](docs/DEMO.md) or the [12-minute visual tour](docs/VISUAL_DEMO.md).
-4. **What does not work yet:** [known limitations](#known-limitations). Blockers, decisions and next steps: [final delivery](docs/FINAL_DELIVERY.md) and [release gate](docs/RELEASE_GATE.md).
-5. **How AI was used:** [AI case study](docs/AI_CASE_STUDY.md).
+**Five-minute path:** open the hosted application, sign in as the manager, look at the control tower, open **Floor plan → 3D**, then sign in as the worker on a phone and scan a label with the camera. The [15-minute demo](docs/DEMO.md) guides every step.
 
-[Product](#product) · [Run the demo](#run-the-demo) · [Architecture](#architecture) · [Testing](#testing) · [Limitations](#known-limitations) · [Deployment](#deployment) · [Development](#development) · [Documents](#documents)
+[Product](#product) · [Hosted](#hosted-application) · [Screens](#screens) · [Architecture](#architecture) · [Run locally](#run-locally) · [Validation](#validation) · [Limitations](#known-limitations) · [How AI was used](#how-ai-was-used) · [Documents](#documents)
 
 ## Product
 
 The system answers one question at any moment: **what stock is where, in what condition, and promised to whom?** It covers one warehouse with ambient, chilled and chemical storage, batches, expiry dates, and unit and weight limits.
 
-### Managers work on a desktop
-They set up storage and products, plan deliveries and orders, assign work, resolve exceptions and plan ahead. The control tower shows each zone and what needs attention first. The floor plan, a schematic and not a measured drawing, opens every location as a 2D plan, a table or a 3D view of the racks ([D-046](docs/DECISIONS.md)).
+**Assessment context.** The brief asked for an end-to-end WMS and for evidence of how AI was used to learn an unfamiliar domain, discover requirements, design, build and validate it ([project brief](docs/PROJECT_BRIEF.md)). The owner learned warehousing with ChatGPT through worked exercises, approved every business rule before coding, and directed two coding agents, Claude Code and Codex, that reviewed each other's work.
 
-![Control tower: warehouse by zone, the list of what needs attention, and the stock position](docs/design/evidence/final-control-tower.jpg)
+### What it does
 
-![Floor plan: zones and locations, coloured by how full they are](docs/design/evidence/demo-02-floor-plan.jpg)
-
-![3D floor plan: zones, aisles, racks and levels of the demo warehouse, coloured by how full each location is](docs/screenshots/ux03/after/3d-demo-overview.jpg)
-
-### Workers work on a phone
-They follow their own task list and confirm each step by scanning or typing. A wrong location or item is refused. If the connection drops, the same confirmation can be sent again without counting twice.
-
-<img src="docs/screenshots/release/worker-task.png" alt="Worker receiving task on a phone: location, units remaining and scan fields" width="280">
-
-### Workflows
-
-| Workflow | What happens |
+| Area | What happens |
 |---|---|
-| **Inbound** | Receive in parts → inspect (accept, hold or reject) → put away. The app offers only locations with the right storage type, space and weight limit |
+| **Setup** | Zones; locations with storage type, unit and weight limits, aisle, rack and level; products with batch and expiry rules |
+| **Inbound** | Receive in parts → inspect (accept, hold or reject) → put away. Only locations with the right storage type, space and weight limit are offered. Unexpected goods are recorded, never silently added |
 | **Outbound** | Reserve the whole order or nothing, earliest expiry first → pick → pack → stage → dispatch. Stock falls only at dispatch |
 | **Cancellation** | Picked goods must be scanned back or recorded as lost before the order counts as cancelled |
 | **Exceptions** | A short pick freezes the stock until someone checks. The system never assumes a loss |
-| **Planning** | Demand forecast, shortages, staffing gap, cost estimates and advice. Each piece of advice links to the screen where a person can act |
+| **Inventory** | Every change is a recorded movement; adjustments need a reason; the audit trail is append-only |
+| **Planning** | Demand forecast, shortages, staffing gap, cost estimates and advice. Each piece of advice links to the screen where a person acts. Nothing is changed automatically |
+| **Control tower** | Key figures; each zone with its units and the utilization of each of its locations; a ranked list of what needs attention |
+| **Floor plan** | The same live data as a 2D plan, an interactive 3D view and a table, sharing one selection |
+| **Worker phone** | The worker's own task list. Each step is confirmed by scanning with the camera or a scanner, or by typing. A wrong location or item is refused, and a lost answer can be resent without counting twice |
 
-![Planning: recommendations with the calculation behind each one](docs/screenshots/release/manager-planning.png)
+### Control tower and 3D floor plan
 
-## Run the demo
+The control tower shows units per zone and, separately, how full each location is against its own limits. It never invents a zone percentage. The floor plan opens every location as a 2D plan, a table or a **3D view** (three.js with React Three Fiber, loaded only when opened). The 3D view is an **illustrative logical schematic**: it is laid out from the configured zones, aisles, racks and levels, not from a measured drawing. It colours locations by utilization, held stock, active work or one product. It supports zoom, pan, limited rotation and full keyboard use, and offers the 2D plan and the table when the browser cannot draw 3D ([D-046](docs/DECISIONS.md)).
 
-You need **Node.js 24.24.0**, **Docker** with Compose, and ports 5432 and 3200 free.
+### Camera scanning
 
-```sh
-corepack enable                   # provides the pinned pnpm 10.34.10
-cp .env.example .env              # the example passwords work for a local demo
-docker compose up -d --wait db    # PostgreSQL 17, reachable from this machine only
-pnpm install --frozen-lockfile
-pnpm build
-pnpm demo                         # resets the demo database, fills it and starts the app
-```
+Every scan field on the worker's phone has a camera button. ZXing decodes QR, Code 128, Code 39, EAN-13/8, UPC-A/E and Data Matrix on the device. A decoded code only fills that field, and nothing is sent until the worker confirms. A refused permission, a missing camera or an insecure page each explain themselves and leave typing available ([D-045](docs/DECISIONS.md)). Printable demo labels: `pnpm demo:labels` writes [docs/demo/demo-labels.html](docs/demo/demo-labels.html).
 
-Open http://localhost:3200 and sign in as `manager` or `worker`. The passwords are `SEED_MANAGER_PASSWORD` and `SEED_WORKER_PASSWORD` in `.env`. All data is synthetic.
+## Hosted application
 
-- **Guided demo:** [12 minutes on the visual screens](docs/VISUAL_DEMO.md), or [15 and 30 minutes on the workflows](docs/DEMO.md), with the expected result of each step.
-- **Automatic check:** `pnpm demo:walkthrough` in a second terminal runs a full scenario and checks every figure. It uses up the demo data, so restart `pnpm demo` afterwards.
-- **Port in use?** Change `WMS_DB_PORT` and the port in every database URL, or `DEMO_PORT`, in `.env`.
+| | |
+|---|---|
+| **Address** | https://mywarehouse.up.railway.app, for manager and worker alike |
+| **Application** | One **Railway** service runs the application container ([Dockerfile](Dockerfile)), which serves the web app and the API from the same HTTPS address. The deployed web build is that of `c0e8b48` |
+| **Database** | **Supabase** PostgreSQL, with separate owner, migration and runtime roles from [infra/db](infra/db). Migrations run from the operator's machine, so the owner password never reaches the app host ([deployment guide](docs/DEPLOYMENT.md)) |
+| **Data** | **Synthetic assessment data only.** Not for real warehouse data |
+| **Credentials** | Never committed. The owner gives the evaluator a manager and a worker account privately. Sign in as the manager in one browser and as the worker in another (a private window or a phone) so both stay signed in |
+| **Who deployed it** | The owner, on 15 December 2026: first `c226022`; it now runs `c0e8b48`. The AI agents had no access to Railway or Supabase |
+
+Checks recorded for the hosted site ([test plan](docs/TEST_PLAN.md#final-delivery-01--assessment-submission-2026-12-15)):
+- **Owner-operated:** the full inbound-to-outbound lifecycle ran on the hosted site. Physical identified inventory reconciled to exactly **98 units**, and milk to exactly **26 units**. Camera scanning worked on the owner's smartphone. The redesigned control tower and the 3D view were approved there.
+- **Read-only, by Claude Code:** the hosted page loads the exact content-hashed bundle that `c0e8b48` builds, and `/api/v1/health` answers `ok` on the same address.
+- **Not recorded:** TLS, proxy and backup checks, load, and the scripted smoke test (it needs the hosted credentials).
+
+## Screens
+
+All screenshots are of the running application with synthetic data.
+
+![Control tower: key figures, each zone with its units and per-location utilization, and the ranked attention list](docs/screenshots/ux03/r1/control-tower-1440.jpg)
+
+![3D floor plan of the demo warehouse: the receiving zone with a selected location and its details beside the scene](docs/screenshots/ux03/after/demo-in-selected.jpg)
+
+<details>
+<summary>More: a 1,393-location warehouse in 3D, the 2D plan, planning, and the worker's phone</summary>
+
+![3D floor plan of a generated warehouse with 1,393 locations, coloured by utilization](docs/screenshots/ux03/after/3d-large-1393-utilization.jpg)
+
+![2D floor plan, kept beside the 3D view](docs/screenshots/ux03/after/2d-plan-retained.jpg)
+
+![Planning: recommendations with the calculation behind each one](docs/screenshots/ux02/after/m-planning-1440.jpg)
+
+<img src="docs/screenshots/ux02/after/w-receiving-390.jpg" alt="Worker receiving task on a phone: scan fields, each with a camera button" width="280"> <img src="docs/screenshots/ux02/after/w-camera-390.jpg" alt="The camera scanner open on the phone layout, fed by the browser test's synthetic camera" width="280">
+
+The second phone image comes from an automated browser test, so the camera shows Chromium's synthetic test feed.
+</details>
 
 ## Architecture
 
@@ -82,130 +93,144 @@ flowchart LR
   A -->|one transaction per action| D[(PostgreSQL)]
 ```
 
-One application serves the API and the web app. The code is split into modules such as inventory, inbound, orders, recovery and planning.
-
-| Choice | Why |
-|---|---|
-| TypeScript everywhere, with shared Zod schemas | Server and browser check the same request and response shapes |
-| PostgreSQL 17, mostly explicit SQL through TypeORM | Constraints, locks and permissions in the database protect the stock figures |
-| Express, React, Vite, TanStack Query, Tailwind | Well known and quick to build with |
-| One application, not microservices | Stock, task and audit changes must succeed or fail together |
-
-### Decisions that matter most
+One application serves the API and the web app. The code is split into modules: auth, warehouse, catalog, inventory, inbound, tasks, outbound, exceptions, planning, intelligence and audit ([architecture](docs/ARCHITECTURE.md)).
 
 | Decision | Benefit | Cost |
 |---|---|---|
-| Stock changes only through recorded movements. The database refuses direct edits ([D-019](docs/DECISIONS.md)) | Every unit can be explained | Mistakes are corrected with a new entry, never by editing |
+| Stock changes only through recorded movements; the database refuses direct edits ([D-019](docs/DECISIONS.md)) | Every unit can be explained | Mistakes are corrected with a new entry, never by editing |
 | Business actions in one warehouse run one at a time ([D-016](docs/DECISIONS.md)) | No overselling of stock or space | Limits throughput |
 | Every action carries a key, and a repeat returns the first result ([D-024](docs/DECISIONS.md)) | Safe to retry on poor Wi-Fi | Screens must keep unfinished actions |
 | Uncertain work is blocked and shown, never guessed ([D-022](docs/DECISIONS.md)) | No false stock figures | A person must resolve it |
 | Planning only advises ([D-027](docs/DECISIONS.md)) | It cannot damage stock | Nothing is reordered automatically |
+| The 3D view reads the same data as the 2D plan, through a pure layout function ([D-046](docs/DECISIONS.md)) | 2D, 3D and table cannot disagree | A schematic, not a measured floor plan |
 
-More: [architecture](docs/ARCHITECTURE.md) · [all decisions](docs/DECISIONS.md) · [domain knowledge](docs/DOMAIN.md)
+### Technology
 
-## Testing
-
-| Check | Result on the final candidate (`c226022`) |
+| Choice | Why |
 |---|---|
-| Unit | 253 passed |
-| Integration, against a real PostgreSQL | 336 passed. Includes simultaneous requests, repeated requests, failures midway and permissions |
-| Browser, Chromium | 65 passed. Includes lost answers, reloads, several tabs, phone layout and more than 200 locations |
-| Figures on the screens against separate SQL | Over 9,700 compared in two warehouses, 0 different |
-| Database permissions, simulated managed host | 100 checks passed |
-| Production image with a TLS database | Passed |
-| GitHub Actions, from a clean checkout | Passed (the image test is not part of it) |
+| TypeScript everywhere, with shared Zod schemas | Server and browser check the same request and response shapes |
+| PostgreSQL 17, mostly explicit SQL through TypeORM | Constraints, locks and database roles protect the stock figures |
+| Express API; React 19 with Vite, TanStack Query and Tailwind | Well known and quick to build with. The browser never writes stock optimistically |
+| One application, not microservices | Stock, task and audit changes must succeed or fail together |
+| three.js 0.187 with React Three Fiber 9.8, without Drei | 3D is loaded only on demand; Drei would have added about 20 packages for little gain |
+| ZXing for scanning | Works in iPhone Safari, which has no native barcode detector |
+| Vitest, Playwright, GitHub Actions | Unit, PostgreSQL integration and browser tests on every push |
+| Railway and Supabase | One container and managed PostgreSQL, enough for an assessment deployment ([D-018](docs/DECISIONS.md), [D-037](docs/DECISIONS.md)) |
 
-The tests were written and run by the agents that built the system. Reviews by the other agent found serious defects that passing tests had missed. The [requirements audit](docs/REQUIREMENTS_AUDIT.md) shows, for each requirement, what is proven and what is not. Full record: [test plan](docs/TEST_PLAN.md).
+## Run locally
 
-## Known limitations
+You need **Node.js 24.24.0**, **Docker** with Compose, and ports 5432 and 3200 free (3000 and 5173 for development).
 
-**Open**
-- **RV-02 blocks the release:** a command retried after another manager signed in could be applied twice. The author's correction and its tests are in the code, but the independent check has not accepted it.
-- The corrections UX-01 to UX-04 and RV-01 to RV-04 wait for that check ([checklist](docs/CODEX_ACCEPTANCE_CHECKLIST.md), [details](docs/RELEASE_INTEGRATION_HANDOFF.md#review-findings)).
-- The visual interface passed Codex's independent visual review **with limitations** ([report](docs/reviews/FINAL_VISUAL_ACCEPTANCE_CODEX.md)). Still open: floor-plan tile borders have too little contrast (FVA-01), the zone capacity labels are ambiguous (FVA-02), and a large floor plan is hard to use (FVA-03). This is not a claim of full accessibility compliance.
-- The owner approved the floor plan (FR-030) and the visual direction (D-040, first proposed as "D-039") on 2026-12-15.
-- If goods leave incompletely or cannot be identified, the order stays blocked. The owner accepted this as a submission limitation. How such an order should end is still undecided ([D-036](docs/DECISIONS.md)).
-- The owner chose manual reconciliation of uncertain inventory operations as the design direction ([D-041](docs/DECISIONS.md)). It is **not implemented**, and it does not resolve RV-02.
-- The follow-up [assessment](docs/RELEASE_SAFETY_01_ASSESSMENT.md) is a proposal only. Nothing in it is implemented:
-  - **D-042:** a command key is applied at most once per warehouse. Accepted in principle, implementation deferred.
-  - **D-043:** no browser-only *Discard* of an uncertain command. Approved as a direction. The *Discard* button is still in the app.
-  - The requirement for this behaviour (NFR-009) is recorded as **proposed**.
-
-**By design in this release**
-- Workers pick directly from storage. There is no replenishment, partial shipment, cycle count or minimum shelf life.
-- There is no automation or chat assistant. The 3D floor plan is a logical schematic built from zones, aisles, racks and levels; stored 3D coordinates of locations are not used. It needs WebGL, and without a graphics processor it is slow for large warehouses.
-- Users and the warehouse's own settings come from the installation command, not from a screen.
-- Damaged stock can leave only as a recorded loss. Stock marked *restricted* cannot be released again.
-- Only the assigned worker can confirm that a cancelled pick has stopped.
-
-**Scale**
-- Product lists offer at most 200 products. Location and stock lists are complete up to 2,000 entries and say when there are more. The order list has pages.
-- Planning, adjustments and the floor plan table become very long with hundreds of locations ([quality report](docs/VISUAL_QA_REPORT.md)).
-- Adjustment times are entered in the time zone of the device, not of the warehouse.
-- Reservation slows as the order history grows, and the order list makes several queries per order.
-
-**Never tested:** production hosting with real data (only the assessment staging exists, and its hosted checks are not yet recorded in the repository), scanner hardware, screen readers, browsers other than Chromium, load, and use by warehouse staff. A written comparison with commercial products was planned but not done.
-
-## Deployment
-
-**Assessment staging only (owner-reported, 2026-12-15).**
-- **Where it runs:** the frontend and backend run on Railway. The database is Supabase PostgreSQL, and its provisioning succeeded.
-- **What it runs:** branch `claude/visual-wms` with application baseline `c226022`, and **synthetic assessment data only**. No hosted URL or credentials are published here.
-- **Not a release.** RV-02 is open, nothing is merged into `main`, and real warehouse data must not be used.
-- **Not yet recorded:** the results of the individual hosted checks (smoke test, TLS, proxy, backup).
-- **Locally:** the image, the database setup, and a dump and restore were rehearsed. See the [release gate](docs/RELEASE_GATE.md) §2 and §7.
-
-- [Deployment guide](docs/DEPLOYMENT.md): a checklist, the steps, and the checks to run afterwards.
-- [Readiness audit](docs/DEPLOYMENT_READINESS.md): ready for a first demo deployment by a careful operator, **not for real warehouse data**.
-
-## Development
+### 1. Set up once
 
 ```sh
-pnpm db:migrate    # after the demo steps above; safe to repeat
-pnpm db:seed       # an empty warehouse with a manager and a worker
-pnpm dev           # API on http://localhost:3000, web app on http://localhost:5173
+corepack enable                   # provides the pinned pnpm 10.34.10
+cp .env.example .env              # local settings; the example passwords are for local use only
+docker compose up -d --wait db    # PostgreSQL 17 in Docker, reachable from this machine only
+pnpm install --frozen-lockfile
+pnpm build
 ```
+
+### 2a. The demo: one command
+
+```sh
+pnpm demo        # resets a separate demo database, loads synthetic data and serves the app
+```
+
+Open http://localhost:3200 and sign in as `manager` or `worker` with the passwords `SEED_MANAGER_PASSWORD` and `SEED_WORKER_PASSWORD` from your `.env`. `pnpm demo:walkthrough` in a second terminal runs a full scenario against it and checks every figure; restart `pnpm demo` afterwards.
+
+### 2b. Development: database, migrations, API and frontend
+
+```sh
+pnpm db:migrate  # creates or updates the tables in the development database; safe to repeat
+pnpm db:seed     # an empty warehouse with the manager and worker from .env
+pnpm dev         # API on http://localhost:3000 and the web app on http://localhost:5173
+```
+
+Open http://localhost:5173; Vite forwards `/api` to the API. To run the built app as in production instead: `pnpm build`, then `pnpm start` (one server on `PORT`, 3000 by default, serving the API and the web app).
 
 | Command | What it does |
 |---|---|
 | `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript across all packages |
 | `pnpm test` | Unit tests, no database |
-| `pnpm test:integration` | API tests against the local `wms_test` database |
+| `pnpm test:integration` | API tests against a local `*_test` database |
 | `pnpm test:e2e` | Browser tests. Run `pnpm build` first, and once `pnpm exec playwright install chromium` |
 | `pnpm test:provisioning` | Simulated managed-host database setup, in Docker |
-| `pnpm test:image` | Builds and tests the production image, in Docker. Uses port 3300 (`REHEARSAL_PORT`) |
-| `pnpm start` | Runs the built app |
-| `pnpm smoke` | Read-only check of a running site: `SMOKE_URL=https://… pnpm smoke` |
+| `pnpm test:image` | Builds and tests the production image, in Docker |
+| `pnpm smoke` | Checks a running site: `SMOKE_URL=https://… pnpm smoke` (signs in with the seed credentials) |
+| `pnpm demo:labels` | Writes printable barcode and QR labels for the demo data |
+
+<details>
+<summary>Settings, ports and security behaviour</summary>
+
+- `.env` is ignored by git. Each database password appears twice: as `WMS_*_PASSWORD` and inside the URLs. Both must match.
+- Database roles are created only with a new Docker volume. To change their passwords later, run `docker compose down -v`, **which deletes all local data**.
+- Port in use? Change `WMS_DB_PORT` and the port in every database URL, or `DEMO_PORT`, in `.env`.
+- Tests rebuild their own local databases, whose names must end in `_test`, `_e2e` or `_test_demo`.
+- Passwords are hashed with Argon2id. Sessions use an `HttpOnly` cookie, and the database stores only a hash of the token.
+- Requests that change data must come from an address in `APP_ORIGINS`, and business actions need a UUID in the `Idempotency-Key` header.
+- Roles are checked on the server. The app's database role cannot change or delete the audit history. Failed sign-ins are limited per address; set `TRUST_PROXY` behind a proxy.
 
 ```
 apps/api            Express API, migrations, demo and smoke scripts, tests
-apps/web            React app: manager and worker screens
+apps/web            React app: manager and worker screens, 3D floor plan
 packages/contracts  Zod schemas shared by both
 infra               Database roles and permissions, image rehearsal
 tests/e2e           Playwright browser tests
 ```
+</details>
 
-**Settings**
-- `.env` is ignored by git. Each database password appears twice: as `WMS_*_PASSWORD` and inside the URLs. Both must match.
-- Database roles are created only with a new Docker volume. To change their passwords later, run `docker compose down -v`, **which deletes all local data**.
-- The Compose project is named `wms`, so all checkouts of this repository on one machine share one database.
-- Tests rebuild their own local databases, whose names must end in `_test`, `_e2e` or `_test_demo`. Volumes from before this release lack the two `_test_demo` databases.
+## Validation
 
-**Security behaviour**
-- Passwords are hashed with Argon2id. Sessions use an `HttpOnly` cookie, and the database stores only a hash of the token.
-- Requests that change data must come from an address in `APP_ORIGINS`. Clients such as curl must send the `Origin` header themselves.
-- Business actions need a UUID in the `Idempotency-Key` header. After a 503, send the same request with the same key.
-- Roles are checked on the server. The app's database role cannot change or delete the audit history.
-- Failed sign-ins are limited per address. Set `TRUST_PROXY` behind a proxy.
+Each line says who checked what, on which code. Counts from different code versions are never added together. Full record: [test plan](docs/TEST_PLAN.md#final-delivery-01--assessment-submission-2026-12-15).
+
+| Kind | Result |
+|---|---|
+| **Author tests, local, on `c0e8b48`** | Lint, typecheck and build pass. 330 unit and 336 PostgreSQL integration tests pass. Browser tests: 76 of 76 on the second full run; the first had one intermittent camera-test failure ([details](docs/TEST_PLAN.md#final-delivery-01--assessment-submission-2026-12-15)) |
+| **CI (GitHub Actions) on `c0e8b48`** | Passed: lint, typecheck, build, unit, integration, provisioning and browser tests from a clean checkout ([run 49597549071](https://github.com/tsharma98/warehouse-management-system/actions/runs/49597549071)) |
+| **Independent visual review** | Codex, on the earlier visual build `c226022`: **PASS WITH LIMITATIONS** ([report](docs/reviews/FINAL_VISUAL_ACCEPTANCE_CODEX.md)). The later camera, styling and 3D work has not been independently reviewed |
+| **Independent functional review** | Codex's reviews found real defects (FAIL), which the author corrected. **Those corrections are not independently accepted, and RV-02 is unresolved** |
+| **Owner-operated, hosted** | Full inbound-to-outbound lifecycle; inventory reconciled to 98 identified units and 26 units of milk |
+| **Physical device** | Camera scanning on the owner's smartphone, on the hosted site: works. An earlier try on the phone found no camera option, because camera scanning did not exist yet; it was then built |
+| **Owner visual approval** | The redesigned control tower and the 3D floor plan, on the hosted site |
+
+The tests were written and run by the agents that built the system. Reviews by the other agent found serious defects that passing tests had missed. What is proven for each requirement: [requirements audit](docs/REQUIREMENTS_AUDIT.md).
+
+## Known limitations
+
+**Open**
+- **RV-02 blocks a release:** a command retried after another manager signed in could be applied twice. The code contains the author's correction and its tests pass, but the owner reports that Codex's independent check ended in FAIL ([release gate](docs/RELEASE_GATE.md)).
+- The functional corrections UX-01 to UX-04 and RV-01 to RV-04 wait for independent acceptance. (These are review findings, not the later work packages that reuse the names UX-01 to UX-03.)
+- Open visual findings from Codex's review: FVA-01 to FVA-03 (tile contrast, capacity labels, very large floor plans).
+- If goods leave incompletely or cannot be identified, the order stays blocked; how it should end is undecided ([D-036](docs/DECISIONS.md)).
+- Uncertain inventory operations: manual reconciliation is the chosen direction ([D-041](docs/DECISIONS.md)). D-042 and D-043 are accepted in principle and **not implemented**.
+
+**By design in this build**
+- No replenishment, partial shipment, cycle count, automation or chat assistant. Workers pick directly from storage.
+- The 3D view is a logical schematic; stored location coordinates are not used. It needs WebGL, and without a graphics processor it is slow for very large warehouses.
+- Users and the warehouse's own settings come from the installation command, not from a screen.
+
+**Scale and testing**
+- Lists are complete up to 2,000 locations or balances and say when there are more; product lists offer at most 200.
+- Never tested: real warehouse data or staff, production load, scanner hardware, screen readers, and Safari or Firefox beyond the owner's phone. Only Chromium runs in the automated tests.
+
+## How AI was used
+
+Three tools without shared memory worked from this repository: ChatGPT for domain learning, requirements, architecture and coordination; Claude Code as the main builder; Codex as builder and independent reviewer. The owner decided scope and policy, and corrected the agents where they were wrong.
+
+- [AI case study](docs/AI_CASE_STUDY.md): the short, evaluator-facing account.
+- [AI journal](docs/AI_JOURNAL.md): the dated record of every AI-assisted step.
+- [Agent rules](AGENTS.md): how the agents were told to work.
 
 ## Documents
 
 | For | Read |
 |---|---|
-| How AI was used | [Case study](docs/AI_CASE_STUDY.md) · [journal](docs/AI_JOURNAL.md) · [agent rules](AGENTS.md) |
-| What was asked and what was built | [Brief](docs/PROJECT_BRIEF.md) · [requirements](docs/REQUIREMENTS.md) · [requirements audit](docs/REQUIREMENTS_AUDIT.md) · [acceptance matrix](docs/P0_ACCEPTANCE_MATRIX.md) |
-| Where it stands | [Final delivery](docs/FINAL_DELIVERY.md) · [visual quality report](docs/VISUAL_QA_REPORT.md) |
-| Reviews | [Review reports](docs/reviews/) · [release handoff](docs/RELEASE_INTEGRATION_HANDOFF.md) |
-| What comes next | [Backend quality plan](docs/BACKEND_QUALITY_PLAN.md) · [progress](docs/PROGRESS.md) · [open policy questions](docs/FINAL_HANDOFF.md) |
-
-Several AI tools worked on this project without a shared chat history. The documents in this repository were their shared memory.
+| Submission state, branches, PRs, tag, checklist | [Submission record](docs/SUBMISSION.md) |
+| Every document and its status | [Document index](docs/INDEX.md) |
+| What was asked and what was built | [Brief](docs/PROJECT_BRIEF.md) · [domain](docs/DOMAIN.md) · [requirements](docs/REQUIREMENTS.md) · [requirements audit](docs/REQUIREMENTS_AUDIT.md) |
+| How it is built | [Architecture](docs/ARCHITECTURE.md) · [decisions](docs/DECISIONS.md) |
+| Proof | [Test plan](docs/TEST_PLAN.md) · [review reports](docs/reviews/) |
+| Demonstration | [15- and 30-minute demo](docs/DEMO.md) · [visual tour](docs/VISUAL_DEMO.md) |
+| Hosting | [Deployment guide](docs/DEPLOYMENT.md) · [readiness audit](docs/DEPLOYMENT_READINESS.md) |
+| What comes next | [Release gate](docs/RELEASE_GATE.md) · [backend quality plan](docs/BACKEND_QUALITY_PLAN.md) · [progress](docs/PROGRESS.md) |

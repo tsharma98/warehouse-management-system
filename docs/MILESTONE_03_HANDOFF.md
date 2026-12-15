@@ -1,5 +1,7 @@
 # Milestone 03 — Architecture handoff
 
+> **Historical record (marked 2026-12-16).** Superseded for the current state by [SUBMISSION](SUBMISSION.md): application `c0e8b48` on `assessment/final`, hosted by the owner. RV-02 remains unresolved. The text below is kept as written.
+
 Owner approved all seven groups and eight amendments on 2026-12-13. Baseline ffacf68; target Dec 15, deadline Dec 16. No implementation or tests reported. Canonical D-003–D-012; FR-001–029 (candidate aliases in requirements).
 
 Owner's handwritten interview keywords, reproduced verbatim (incomplete notes, not a transcript or proof of mandatory requirements):

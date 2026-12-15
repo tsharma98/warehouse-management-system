@@ -1,5 +1,7 @@
 # Visual WMS: integration checklist
 
+> **Historical record (marked 2026-12-16).** Superseded for the current state by [SUBMISSION](SUBMISSION.md): application `c0e8b48` on `assessment/final`, hosted by the owner. RV-02 remains unresolved. The text below is kept as written.
+
 For the person who brings `claude/visual-wms` into the release, and for the independent reviewer. Written by the author of the change, 2026-12-15. Background: [handoff](VISUAL_HANDOFF.md), [quality report](VISUAL_QA_REPORT.md). Updated for `c226022`. The steps for Git are in [FINAL_DELIVERY §5](FINAL_DELIVERY.md#5-git-integration).
 
 ## 1. Before anything else

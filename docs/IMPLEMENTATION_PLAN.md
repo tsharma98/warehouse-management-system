@@ -1,4 +1,7 @@
 # Implementation plan
+
+> **Historical record (marked 2026-12-16).** Superseded for the current state by [SUBMISSION](SUBMISSION.md): application `c0e8b48` on `assessment/final`, hosted by the owner. RV-02 remains unresolved. The text below is kept as written.
+
 Owner-approved architecture; current execution state is in PROGRESS.md. Critical path below; every slice includes API/UI where applicable, tests, PROGRESS and actual test results. Do not claim verified without execution. P1 only after P0 validated. Target Dec 15, deadline Dec 16, high risk; protect demo/validation time, report blockers early.
 
 | ID / depends on | Scope / owner | Acceptance / exclusions |

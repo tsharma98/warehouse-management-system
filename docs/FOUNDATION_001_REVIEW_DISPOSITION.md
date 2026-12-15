@@ -1,5 +1,7 @@
 # FOUNDATION-001 independent review disposition (FIX-001)
 
+> **Historical record (marked 2026-12-16).** Superseded for the current state by [SUBMISSION](SUBMISSION.md): application `c0e8b48` on `assessment/final`, hosted by the owner. RV-02 remains unresolved. The text below is kept as written.
+
 **Original candidate:** `522dbca7616464117efdbe724e8d7797af0e0929` (branch `claude/foundation-001`, PR #1, base `40538b3`). **Independent verdict: FAIL.** Codex reviewed it on 2026-12-14 and reproduced all 93 original tests, but three adversarial tests failed (F-01 to F-03) and the hosted provisioning recipe was defective (F-04).
 
 Records:

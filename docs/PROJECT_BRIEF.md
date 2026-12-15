@@ -25,7 +25,7 @@ The project owner is a backend engineer with commerce and logistics experience b
 - Mobile interfaces for warehouse workers
 - Barcode and QR scanner inputs
 
-Which of these become product features, and at what priority, is decided in [REQUIREMENTS.md](REQUIREMENTS.md) after domain research. **Proposed product features do not exist yet.**
+Which of these become product features, and at what priority, is decided in [REQUIREMENTS.md](REQUIREMENTS.md) after domain research. *(Written before requirements. The approved features are in REQUIREMENTS.md and are implemented; see the [README](../README.md).)*
 
 ## Owner interview keywords and scope interpretation (added 2026-12-13)
 
@@ -60,6 +60,8 @@ Approved scope: [REQUIREMENTS.md](REQUIREMENTS.md), [DECISIONS.md](DECISIONS.md)
 | Claude Code | Primary implementation agent |
 | Codex | Independent review, testing, parallel implementation |
 | Git/GitHub | Authoritative shared project knowledge |
+| Owner | Decides and approves; deploys and operates the hosted application; tests on a real phone |
+| Central Command | The coordinating role that issued directives and task assignments (for example INV-CORE directive 003, the UX and FINAL-DELIVERY assignments), relayed to the agents by the owner |
 
 Tools do not share conversation history; the repository docs must let any agent continue the work (see [DECISIONS.md](DECISIONS.md) D-001, D-002).
 

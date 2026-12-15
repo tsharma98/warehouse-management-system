@@ -1,5 +1,7 @@
 # Release gate
 
+> **At submission (2026-12-16):** the application is `c0e8b48` on `assessment/final` ([SUBMISSION](SUBMISSION.md)); §1 below describes `c226022`. The hosted application now runs `c0e8b48`, and the owner validated the workflow there. **The open findings below still stand: RV-02 is unresolved and independent functional acceptance is incomplete.** UX-01 to UX-03 (camera, styling, 3D) were added after this gate and are not independently reviewed.
+
 For the owner. Claude Code, 2026-12-15, the day before submission. Documentation and read-only checks only. **This is the author's report, not an acceptance.** The candidate is **not accepted and not production-ready.**
 
 **Updated the same day with the owner's decisions (§3) and Codex's independent visual verdict on `c226022`: PASS WITH LIMITATIONS ([report](reviews/FINAL_VISUAL_ACCEPTANCE_CODEX.md)).** VQ-01 to VQ-05 passed, and FVA-01 to FVA-03 are open. This accepts the visual interface only. It is not overall release acceptance and not full accessibility compliance. The application is unchanged: no file in `apps`, `packages`, `infra`, the Dockerfile, the lockfile or `package.json` differs from `c226022`.

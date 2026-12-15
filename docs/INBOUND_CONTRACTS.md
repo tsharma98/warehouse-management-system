@@ -1,5 +1,7 @@
 # INBOUND handoff
 
+> **Historical record (marked 2026-12-16).** Superseded for the current state by [SUBMISSION](SUBMISSION.md): application `c0e8b48` on `assessment/final`, hosted by the owner. RV-02 remains unresolved. The text below is kept as written.
+
 Implemented on `claude/inbound`, baseline `669eac3b7b2cf8e3614eb5e88179dd2cf8d02d48`. Claude Code built the slice; Codex completed the existing implementation on 2026-12-14. The owner accepted this handoff for integration and independent validation and authorized the candidate commit, push and PR on 2026-12-14. Neither INBOUND nor RESERVE-ADJUST may be merged under this authorization. This is implementation evidence, not independent review.
 
 Authority: approved REQUIREMENTS FR-002–004/012, BP-01/11–15/17–20, ARCHITECTURE §§2–4, D-021–026/033–035 and frozen [INV_CORE_CONTRACTS](INV_CORE_CONTRACTS.md). No new business policy, dependency or architecture decision.

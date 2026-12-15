@@ -4,7 +4,7 @@ Applies to every AI agent working in this repository (Claude Code, Codex, others
 
 ## 1. Source of truth
 - Repository docs outrank chat context, memory and assumptions. If chat and docs disagree, trust the docs and flag the conflict.
-- Map: [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md) (why/scope) · [docs/DOMAIN.md](docs/DOMAIN.md) (warehouse knowledge) · [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) (what) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (how) · [docs/DECISIONS.md](docs/DECISIONS.md) (approved decisions) · [docs/TEST_PLAN.md](docs/TEST_PLAN.md) (verification) · [docs/PROGRESS.md](docs/PROGRESS.md) (state/next steps) · [docs/AI_JOURNAL.md](docs/AI_JOURNAL.md) (AI-usage evidence).
+- Map: [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md) (why/scope) · [docs/DOMAIN.md](docs/DOMAIN.md) (warehouse knowledge) · [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) (what) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (how) · [docs/DECISIONS.md](docs/DECISIONS.md) (approved decisions) · [docs/TEST_PLAN.md](docs/TEST_PLAN.md) (verification) · [docs/PROGRESS.md](docs/PROGRESS.md) (state/next steps) · [docs/AI_JOURNAL.md](docs/AI_JOURNAL.md) (AI-usage evidence). Submitted state and every document's status: [docs/SUBMISSION.md](docs/SUBMISSION.md), [docs/INDEX.md](docs/INDEX.md).
 - Only items with status **Approved**/**Accepted** are binding. Drafts, proposals, assumptions and "preferred" technologies are not.
 
 ## 2. Before implementing

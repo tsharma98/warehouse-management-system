@@ -1,5 +1,7 @@
 # Release integration handoff
 
+> **Historical record (marked 2026-12-16).** Superseded for the current state by [SUBMISSION](SUBMISSION.md): application `c0e8b48` on `assessment/final`, hosted by the owner. RV-02 remains unresolved. The text below is kept as written.
+
 > **Newer state: [FINAL_DELIVERY](FINAL_DELIVERY.md).** The final candidate is `c226022` on `claude/visual-wms`, which contains this one. The owner reports that Codex's check ended in FAIL and that **RV-02 is an unresolved release blocker**.
 
 2026-12-15 · branch `claude/release-integration` · release candidate `c4f338b`; later commits change documentation only.

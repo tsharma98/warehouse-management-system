@@ -1,5 +1,7 @@
 # Final acceptance remediation
 
+> **Historical record (marked 2026-12-16).** Superseded for the current state by [SUBMISSION](SUBMISSION.md): application `c0e8b48` on `assessment/final`, hosted by the owner. RV-02 remains unresolved. The text below is kept as written.
+
 Responds to the [review of 2e0b7db](reviews/FINAL_ACCEPTANCE_REVIEW_CLAUDE.md), which stays unchanged. Claude Code wrote both the review and these fixes, so **they need independent revalidation** and are not accepted here.
 
 | Commit | Content |

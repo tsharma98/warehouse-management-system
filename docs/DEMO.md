@@ -3,7 +3,7 @@
 A 15-minute demonstration and a 30-minute one. All data is synthetic. For a 12-minute tour of the visual screens, use [VISUAL_DEMO.md](VISUAL_DEMO.md).
 
 ## Start
-Follow [Run the demo](../README.md#run-the-demo) in the README. It ends with:
+Follow [Run the demo](../README.md#2a-the-demo-one-command) in the README. It ends with:
 
 ```sh
 pnpm build
@@ -86,6 +86,20 @@ Start from a fresh reset. Steps 1 and 2 are the first three minutes of the short
 | 25:00 | — | Architecture, testing and AI collaboration (below) | |
 | 29:00 | — | Limits, and questions | |
 
+## Added for `c0e8b48`: 3D floor plan and camera scanning (2 minutes)
+
+These steps were **not rehearsed with a script** like the ones above. The browser tests cover them (`spatial.spec.ts`, `camera-scan.spec.ts`), and the owner tried both on the hosted application.
+
+| Who | Do | Expected |
+|---|---|---|
+| Manager | **Overview**: point at the KPI cards, then a zone card | Units per zone, then each location's own bar and percentage. There is never a zone percentage |
+| Manager | **Floor plan** → *Show as* **3D layout**. Drag to rotate within limits, scroll to zoom, click a location | Its details open beside the scene. **Reset view** returns to the start |
+| Manager | *Colour the plan by* **Held stock**, then **One product** and choose milk | The same locations light up in **2D plan** and **Table**, which share the selection |
+| Worker (phone, HTTPS) | Print or show `docs/demo/demo-labels.html` (`pnpm demo:labels`). On a scan field, tap **Scan with camera** and point at the location's label | The field fills and the camera closes. Nothing is sent until **Confirm** |
+| Worker | Refuse the camera permission once | A message explains it, and typing still works |
+
+A phone camera needs HTTPS; the local demo on `http://localhost` works only in the same machine's browser. Use the hosted application for a phone.
+
 ## What to say
 
 **Architecture** ([details](ARCHITECTURE.md))
@@ -125,4 +139,5 @@ pnpm demo:walkthrough
 It performs the approved scenario (REQUIREMENTS §5) through the API and checks every quantity. It also covers what the scripts above do not show: an overweight putaway and a repeated dispatch. It works once per reset.
 
 ## On a hosted demo
+The owner's hosted application is https://mywarehouse.up.railway.app (credentials are given privately). To prepare another one:
 `DEMO_URL=https://<app domain> pnpm demo:setup` fills a newly seeded warehouse. See [DEPLOYMENT.md](DEPLOYMENT.md) §4.

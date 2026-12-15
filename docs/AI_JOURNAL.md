@@ -479,6 +479,42 @@ _Numbered J-029 on `codex/ux-review`; renumbered here because J-029 and J-030 we
 - Validation: [TEST_PLAN.md](TEST_PLAN.md) §8. The new browser tests were run on the old screens and failed there.
 - Reflection: For the third time, the same agent built and checked the work. RV-02 and the independent review stay open.
 
+### J-041A — Release gate for the submission (2026-12-15, `5ac0199`)
+- *Written on 2026-12-16 during FINAL-DELIVERY-01, from the commit, PROGRESS and the documents it changed. No entry existed at the time.*
+- Tool / model: Claude Code (Claude Opus 5.5), owner-assigned, documentation and read-only checks, branch `claude/visual-wms`.
+- Goal: One document saying what blocks the release, what the owner must decide, and how to submit either way.
+- Result: [RELEASE_GATE](RELEASE_GATE.md): Git verified (candidate `c226022` equal locally and remotely, PRs #4 to #8 contained, no stashes), the owner's open decisions quoted exactly, deployment prerequisites, and submission procedures A (RV-02 closed in time) and B (still open).
+- What was learned / corrected: CI on this commit failed in the browser tests on the same application tree. It was not noticed then; the closeout found it (J-042A).
+- Validation: none needed for documentation. No approvals recorded.
+
+### J-041B — Owner decisions of 15 December (2026-12-15, `0e21af7`)
+- *Written on 2026-12-16 during FINAL-DELIVERY-01, from the commit, PROGRESS and the documents it changed. No entry existed at the time.*
+- Tool / model: the owner decided; Claude Code (Claude Opus 5.5) recorded.
+- Result: FR-030 (2D floor plan) approved; the visual direction approved; D-037 (Dockerfile) approved subject to hosted validation; FR-001 and D-036 accepted as submission limitations; D-038 pending; D-032 provisional.
+- What was learned / corrected: the visual direction had been proposed as "D-039", a number Codex had already used for its unadopted standards proposal. It was recorded as **D-040**; older mentions were left as written. Lesson: agents on separate branches can collide on IDs, and nobody checks unless the log is shared.
+- Human judgment: the owner, not an agent, chose which open questions become documented limitations rather than late code.
+
+### J-041C — Codex's independent final visual acceptance (2026-12-15, `cfc4c4e`, merged as `55face5`)
+- *Written on 2026-12-16 during FINAL-DELIVERY-01, from the commit, PROGRESS and the documents it changed. No entry existed at the time.*
+- Tool / model: Codex, review only, branch `codex/ux-review`.
+- Goal: Independently check the visual interface `c226022`.
+- Result: **PASS WITH LIMITATIONS** for the visual implementation ([report](reviews/FINAL_VISUAL_ACCEPTANCE_CODEX.md)). VQ-01 to VQ-05 verified in the running application; build and typecheck, 36 focused unit tests, the standard demo and 23 independent browser and SQL scenario groups passed. Open: FVA-01 to FVA-03 (tile contrast below the proposed 3:1, quantity labels, large floor plans).
+- Source handling: the owner authorized publishing the report and publication-safe evidence only; local paths and schema details were minimized, and four copied author inputs were excluded. The RV-02 investigation was not resumed.
+- Reflection: this verdict covers the visual interface only, not release acceptance.
+
+### J-041D — One entry point for the assessment, and D-041 (2026-12-15, `fb32260`)
+- *Written on 2026-12-16 during FINAL-DELIVERY-01, from the commit, PROGRESS and the documents it changed. No entry existed at the time.*
+- Tool / model: Claude Code (Claude Opus 5.5), owner-assigned, documentation and a local start, branch `claude/visual-wms`.
+- Result: the README became the single assessment entry point (exact candidate, setup, credentials procedure, workflows, limitations). It links Codex's merged report instead of owner-reported wording. D-041 records the owner's **design direction**, manual reconciliation of uncertain inventory operations: not implemented. A Railway and Supabase checklist was prepared, not executed.
+- Validation: `c226022` started on a new isolated demo database, and manager and worker could both sign in ([TEST_PLAN](TEST_PLAN.md) §8).
+
+### J-041E — The owner deploys assessment staging (2026-12-15)
+- *Written on 2026-12-16 during FINAL-DELIVERY-01, from the owner's report as recorded in `fc6a6a7` and from the owner's answers on 2026-12-16. No entry existed at the time.*
+- Tool / model: none. The owner did this without an agent; the agents had no access to Railway or Supabase.
+- What happened: the owner deployed `claude/visual-wms` at `c226022` to Railway (application) with Supabase PostgreSQL (data), using [DEPLOYMENT](DEPLOYMENT.md). Supabase provisioning succeeded. Synthetic data only.
+- Deviation: the plan said deploy from `main` after RV-02 closes. The owner chose to deploy a staging environment for the assessment first; it is labelled as staging, not a release.
+- Camera, first observation: the owner reports trying to scan with the phone on the hosted application and finding no camera scanning. It did not exist yet; scan fields accepted typed input only. This led to UX-01 (J-043).
+
 ### J-042 — Handling of uncertain inventory operations (2026-12-15)
 - Tool / model: Claude Code (Claude Opus 5.5), owner-assigned, documentation only, branch `claude/visual-wms`.
 - Goal: Assess conservative, fail-closed handling of uncertain inventory operations under D-041, then record the owner's decisions.
@@ -490,6 +526,15 @@ _Numbered J-029 on `codex/ux-review`; renumbered here because J-029 and J-030 we
   - Removing the browser's *Discard* without a server-side void leaves commands that never reached the server with no way to close. This was raised to the owner, not decided.
 - Validation: none. No tests were run, and none were needed for documentation.
 - Reflection: The assessing agent also wrote the code assessed. RV-02 stays open until Codex validates a correction.
+
+### J-042A — Engineering closeout and demo-data recovery procedure (2026-12-15, `0ee9d06`)
+- *Written on 2026-12-16 during FINAL-DELIVERY-01, from the commit, PROGRESS and the documents it changed. No entry existed at the time.*
+- Tool / model: Claude Code (Claude Opus 5.5), owner-assigned, documentation and read-only checks, branch `claude/visual-wms`.
+- Result: CI checked through the public GitHub API, green on `c226022`, `ce20062`, `0e21af7`, `fb32260` and `fc6a6a7`. Every SHA, link and anchor in the submission documents resolved. [DEMO_DATA_RECOVERY](DEMO_DATA_RECOVERY.md) prepared: recover the hosted demo data by building a replacement database, never in place. **Not executed.** An immutable assessment tag proposed, not created.
+- What was learned / corrected:
+  - **An unrecorded CI failure on `5ac0199`** (browser tests, same application tree as the green runs). It was recorded, not rerun.
+  - Railway's metadata was not reachable by the agent, so the deployed commit could only be confirmed by the owner.
+  - Stale "not deployed" statements were found across the documents and listed, not corrected. FINAL-DELIVERY-01 corrected them (J-048).
 
 ### J-043 — Camera scanning and visual refinement (2026-12-15)
 - Tool / model: Claude Code (Claude Opus 5.5), owner- and Central Command-assigned exceptions to the freeze, branch `claude/visual-wms`.
@@ -525,3 +570,52 @@ _Numbered J-029 on `codex/ux-review`; renumbered here because J-029 and J-030 we
   - Lowering a capacity below the load and deactivating an occupied location were both refused by the server. The generator was wrong, not the server.
 - Validation: [TEST_PLAN.md](TEST_PLAN.md) UX-03.
 - Reflection: the same agent built and tested this. The reference images were never seen, so the visual direction needs the owner's check. Software rendering is slow on large warehouses.
+
+### J-045 — Control tower redesigned to the owner's specification (2026-12-15, `a1fc475`, `be8fe81`, `c0e8b48`)
+- Tool / model: Claude Code (Claude Opus 5.5), owner-assigned UX-03A-R1, branch `claude/visual-wms-3d`.
+- Goal: Rebuild the control tower presentation to a specification the owner wrote after rejecting the UX-03A version.
+- How it started: the owner sent a mockup image and asked whether the control tower was going to look like it. It was not, so the owner wrote an exact specification: KPI cards with given sizes, zone cards flat on the workspace with an icon and per-location rows, Needs attention as one surface.
+- Approach: same data, ranking and links; only the presentation changed. Location rows were sorted by an existing pressure ranking; icons come from the zone's flow area or capabilities shared by all its locations.
+- What was learned / corrected:
+  - **Rounding defect (`a1fc475`), found during the work:** `(57 / 100) * 100` is `56.99999999999999` in JavaScript, so a location holding 57 of 100 units read "56%", and 110 of 100 read "111%". Multiplying first gives the exact value. Fixed in three places with a test.
+  - The first screenshot showed the old design: the demo served a build from before the change. Looking at the screenshot, not trusting the command, caught it.
+  - At 1280 px the zone type line was cut off. Screenshots showed it; the truncation was removed and the shots retaken (`c0e8b48`).
+  - The owner kept the per-location capacity indicators and again ruled out any zone-level percentage.
+- Validation: 330 unit tests; focused browser tests 31 of 31 on the second run, the first having the known intermittent `visual.spec.ts:149` ([TEST_PLAN](TEST_PLAN.md) UX-03A-R1). The owner looked at the screenshots and replied "approved".
+- Human judgment: the owner's image and rejection set the design; the agent's first interpretation of the written assignment (J-044) was not what the owner wanted.
+
+### J-046 — Closeout, CI and a rate limit (2026-12-15)
+- Tool / model: Claude Code (Claude Opus 5.5), owner-assigned closeout, read-only.
+- Goal: Confirm CI on `be8fe81` and `c0e8b48`, verify the branch heads and that `claude/visual-wms` could be fast-forwarded, give the owner the exact Git commands and a rollback point, stop the demo servers. No merge, tag, redeploy or database reset.
+- What happened: the agent polled the unauthenticated GitHub API (60 requests an hour) and exhausted it. The owner checked CI in the browser and reported both runs green; once the limit reset, the API confirmed success (runs 49593231181, 49597549071, 49598460488). The demo servers were stopped.
+- Owner actions afterwards (owner-reported): `claude/visual-wms` fast-forwarded to `c0e8b48`; the hosted application redeployed from it.
+- Lesson: poll slowly, or ask the owner, when the only access is a rate-limited public API.
+
+### J-047 — The owner validates the hosted application (2026-12-15)
+- *Recorded from the owner's report; no agent could see the hosted application signed in.*
+- Tool / model: none. The owner, on https://mywarehouse.up.railway.app running `c0e8b48`.
+- What the owner did:
+  - Ran the full inbound-to-outbound lifecycle.
+  - Reconciled physical identified inventory to **exactly 98 units**, and milk to **exactly 26 units**.
+  - Scanned labels with the phone camera successfully. This is the second camera observation; the first, before UX-01, found no camera scanning at all (J-041E). Which barcode formats, lighting conditions and failure cases were tried was not recorded, so none of them is claimed.
+  - Approved the control tower and the 3D view visually.
+- Why it matters: the first evidence that the system works outside the agents' machines, by a person, on a real phone. The agents' own tests ran only in Chromium with a synthetic camera.
+- Still not done: independent functional acceptance; RV-02.
+
+### J-048 — Assessment submission consolidation (2026-12-15 to 16, FINAL-DELIVERY-01)
+- Tool / model: Claude Code (Claude Opus 5.5), owner-assigned, documentation and Git only, new branch `assessment/final` from `c0e8b48`. The session ran out of context once and continued from a summary.
+- Goal: One branch for the evaluator, every document audited, the journal and case study complete, validation by who checked, PRs and branches audited, owner actions prepared. No code, dependency, migration, database or deployment change; nothing closed, tagged, merged or deleted.
+- Approach:
+  - Asked the owner four facts no agent could know: the deployed commit (`c0e8b48`), whether to publish the hosted address (yes), where testing happened (all hosted), and what the earlier camera failure was (no camera scanning existed yet).
+  - Confirmed the deployed web build read-only: the hosted page loads the same content-hashed files a local build of `c0e8b48` produces.
+  - Inventoried branches, worktrees, stashes and the five open PRs; checked every PR head is an ancestor of `c0e8b48` and every file it changed is present, except one screen removed on purpose by the redesign.
+  - Read every Markdown document (about 75) and marked historical ones with a banner, instead of rewriting them.
+- What was learned / corrected:
+  - About twenty documents still said "not deployed" or named `c226022` as the final candidate.
+  - The journal had no entries for six steps on 15 December (J-041A to J-041E, J-042A, added from the commits) or for anything after J-044. The owner reminded the agent that the journal must record every AI-assisted step; this entry and J-045 to J-047 close that gap.
+  - The README linked to documents that did not exist yet; links and anchors were checked before committing.
+  - The first full browser run on `c0e8b48` failed one camera test; a first rerun was invalid (the filter was not applied, on a used database) and is not counted. A correct rerun of the camera spec passed (the failing test 3 of 3 alone), and a second full run on a new database passed 76 of 76. Recorded as intermittent, not hidden; the cause was not investigated, as no code change was allowed.
+- Validation: [TEST_PLAN](TEST_PLAN.md#final-delivery-01--assessment-submission-2026-12-15): lint, typecheck, build; 330 unit; 336 integration; browser 75 of 76, then 76 of 76.
+- Result: [SUBMISSION](SUBMISSION.md), [INDEX](INDEX.md), D-047 (proposed), updated README, PROGRESS, TEST_PLAN, case study.
+- Reflection: the author audited its own documents. The owner decides on publication, the tag, the default branch and the PRs.
+

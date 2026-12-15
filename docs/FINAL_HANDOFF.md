@@ -1,5 +1,7 @@
 # Final handoff
 
+> **Historical record (marked 2026-12-16).** Superseded for the current state by [SUBMISSION](SUBMISSION.md): application `c0e8b48` on `assessment/final`, hosted by the owner. RV-02 remains unresolved. The text below is kept as written.
+
 > **Superseded for current state and owner actions** by [FINAL_DELIVERY](FINAL_DELIVERY.md). The policy questions below are still open. The rest is the historical record of `claude/final-acceptance`.
 
 Later local continuation: the owner acknowledged the independent review at `d31d281` and authorized only FRV-01/02/03 remediation. Consult [the remediation checkpoint and exact frontend pagination contract](FINAL_REVIEW_REMEDIATION_HANDOFF.md) before using the historical actions/results below. Independent acceptance and pagination UI integration remain pending; this continuation authorizes no push/merge/deployment.

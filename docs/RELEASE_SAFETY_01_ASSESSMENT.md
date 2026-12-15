@@ -1,5 +1,7 @@
 # RELEASE-SAFETY-01: handling uncertain inventory operations
 
+> **Status at submission (2026-12-16):** still an assessment; nothing here is implemented. RV-02 remains unresolved ([SUBMISSION](SUBMISSION.md)).
+
 Claude Code, 2026-12-15. **A design assessment, not an implementation and not a validation.** No application code, migration, database or deployment was changed. **RV-02 remains an open release blocker.** Nothing here resolves it, and nothing here may be read as resolving it.
 
 **Basis:** application candidate `c226022` on `claude/visual-wms`, read in the source only. [D-041](DECISIONS.md) (manual reconciliation as the owner's design direction), D-024, D-036, D-038, ARCHITECTURE §4 and the published RV findings in the [final revalidation](reviews/FINAL_RELEASE_REVALIDATION_CLAUDE.md).

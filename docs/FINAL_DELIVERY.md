@@ -1,5 +1,7 @@
 # Final delivery
 
+> **Historical record (marked 2026-12-16).** Superseded for the current state by [SUBMISSION](SUBMISSION.md): application `c0e8b48` on `assessment/final`, hosted by the owner. RV-02 remains unresolved. The text below is kept as written.
+
 For the owner. Claude Code, 2026-12-15. **The author's own report, not an independent acceptance.**
 
 **Verdict: the product is complete and stable in the author's tests. It is not ready to merge or deploy, because RV-02 is still open.**

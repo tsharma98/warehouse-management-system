@@ -1,5 +1,7 @@
 # Deployment: Railway (app) and Supabase (PostgreSQL)
 
+> **Since deployed (owner-reported, 2026-12-15).** The owner deployed with this procedure: a Railway service builds the root Dockerfile and serves the web app and the API on one origin, https://mywarehouse.up.railway.app; Supabase PostgreSQL holds the data, provisioned with `infra/db/provision-managed.sql`. First deployed from `c226022`, now running `c0e8b48`. Synthetic data only. The agents had no access to either host; what was checked and by whom is in [SUBMISSION §2](SUBMISSION.md#2-validation-by-who-checked). The note below is the state before deployment, kept as written.
+
 > **Nothing has been deployed.** The image and the database steps were rehearsed only in local Docker (`pnpm test:image`, `pnpm test:provisioning`). Items marked ⚠ can be confirmed only on the real hosts. Targets: D-018. Provisioning recipe: D-032 (provisional). Dockerfile: D-037 (proposed). Risks and open points: [readiness audit](DEPLOYMENT_READINESS.md).
 
 The app is one container that serves the API and the web app on one HTTPS origin. Migrations run from your machine, so the database-owner password never reaches the app host.

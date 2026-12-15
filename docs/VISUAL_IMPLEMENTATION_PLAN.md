@@ -1,5 +1,7 @@
 # Visual implementation plan
 
+> **Historical record (marked 2026-12-16).** Superseded for the current state by [SUBMISSION](SUBMISSION.md): application `c0e8b48` on `assessment/final`, hosted by the owner. RV-02 remains unresolved. The text below is kept as written.
+
 For the person or agent who implements [VISUAL_DESIGN_SPEC.md](VISUAL_DESIGN_SPEC.md) (called "spec" here). Branch `claude/visual-wms`, from the release candidate's documentation checkpoint. Browser code only.
 
 ## 1. Scope for December 16

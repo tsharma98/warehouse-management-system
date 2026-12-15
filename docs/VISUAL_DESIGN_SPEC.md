@@ -1,5 +1,7 @@
 # Visual design specification
 
+> **Historical record (marked 2026-12-16).** Implemented in `c226022` and extended by UX-01 (camera, D-045), UX-02 (styling, D-044) and UX-03 (3D and control tower, D-046). The open questions of section 8 were decided: FR-030 approved, visual direction approved as D-040. Current state: [SUBMISSION](SUBMISSION.md).
+
 Claude Code, 2026-12-15. A proposal for the owner and for the implementer. The product decisions in section 8 are open.
 
 - **See it:** [control tower and floor plan](design/control-tower-mockup.html), and [orders, cancellation, delivery, planning and the worker task](design/workflows-mockup.html). Both open in a browser, use demo figures, and are not application code.

@@ -1,4 +1,7 @@
 # Milestone 04 handoff
+
+> **Historical record (marked 2026-12-16).** Superseded for the current state by [SUBMISSION](SUBMISSION.md): application `c0e8b48` on `assessment/final`, hosted by the owner. RV-02 remains unresolved. The text below is kept as written.
+
 Owner approved revised stack D-013–018, BP-01–32 and review groups A–G / D-019–027; D-028 records policy clarifications. Date 2026-12-13. Baseline dcea84d62e611f157501e71f31b32fb2e745c57b owner confirmed pushed; both reviewers confirmed local HEAD only. Architecture accepted in conversation and integrated into the repository by DOC-004; see PROGRESS for push status. No application code or tests executed.
 
 Read AGENTS, CLAUDE, REQUIREMENTS §8, ARCHITECTURE, DECISIONS, PROGRESS, IMPLEMENTATION_PLAN and TEST_PLAN. Original product scope unchanged; all AT-01–24 P0. Architecture review corrections supersede provisional draft. Both reviews READY WITH REQUIRED FIXES; dispositions recorded separately. Start FOUNDATION-001 after DOC-004 approved docs actually integrated. No unapproved policy assumptions. Unknown-age positive adjustment eligibility and abnormal incomplete actual departure remain gated; unrelated foundation not blocked. Hosting credentials/provider connectivity/TLS/cost/version compatibility need verification. No safety or hardware certification. Target Dec 15, deadline Dec 16. Protect local fallback and full demo; optional P1 conditional.

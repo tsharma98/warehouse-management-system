@@ -13,6 +13,9 @@ packages/contracts/  tests/e2e/  docs/  .github/workflows/
 ```
 Modules auth, warehouse, catalog, inventory, inbound, tasks, outbound, exceptions, planning, intelligence, audit. Routes validate/map HTTP; services orchestrate; queries use scoped manager. Inventory alone owns physical balances, movements and commitment changes; task changes that affect claims coordinated through same transaction. No generic state patch. Manager desktop routes dashboard/setup/inbound/inventory/outbound/tasks/exceptions/planning/intelligence/audit; worker mobile own queue, guided execution, history. Keyboard-wedge/manual identifiers verified server-side; no camera/hardware claim. Query invalidation on successful mutation, polling/focus refresh; no optimistic stock writes.
 
+
+**Browser additions after the architecture was accepted (no server change):** camera scanning decodes on the worker's phone with ZXing and only fills a scan field (D-045); a lazy-loaded 3D logical schematic of the floor plan uses three.js with React Three Fiber (D-046). Both are browser-only and send the same commands as typing.
+
 ## 2. Relational model (D-019–022)
 All IDs UUID, timestamps timestamptz, expiry/date fields date transported as YYYY-MM-DD, nonnegative integer quantities (positive for commands), explicit FKs and warehouse scope validation. Use checked safe integer ranges, bigint/decimal strings for aggregates exceeding safe range; never blindly cast SUM to int. Numeric money exact; grams integer (aggregate with bigint). Deactivate master data, immutable balance identity, retain zero rows. Index FK lookups, codes, lot age/expiry, source commitments, active tasks by source/destination/assignment, demand dates, operation/audit references. Use explicit migrations and no synchronize or implicit cascades. All tables private schema wms.
 

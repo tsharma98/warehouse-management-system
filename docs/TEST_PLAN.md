@@ -696,3 +696,35 @@ Claude Code, Node 24.24.0, macOS (Apple M1). Branch `claude/visual-wms-3d` from 
 | Browser tests `visual`, `product-ux`, `spatial`, `camera-scan` on a **new** database (`v3r1_e2e`) | First run: **30 passed, 1 failed**. The failure was `visual.spec.ts:149`, the test already recorded as intermittent in FINAL-UX: a "Show all" group vanished when the task list finished loading. That test alone: 5 of 5. Second run of all four files: **31 passed, 0 failed** |
 | Screenshots | [r1/](screenshots/ux03/r1/) at 1440×900, 1280×800, 1440 full page, the 1,393-place warehouse at 1440, and 390 px. The 1280 and 1440 shots were retaken after the zone type line was allowed to wrap. **Accepted by the owner** |
 
+
+### FINAL-DELIVERY-01 — Assessment submission (2026-12-15)
+
+Claude Code, 2026-12-15 to 16. Application **`c0e8b48`** (the code on `assessment/final`; later commits there are documentation only). Local machine: macOS, Node 24.24.0, pnpm 10.34.10, Docker PostgreSQL 17.12, Playwright Chromium. Every database below was created new for the run. No code was changed for or after these runs.
+
+**Author automated tests on `c0e8b48`.**
+
+| Check | Result |
+|---|---|
+| `pnpm lint`, `pnpm typecheck`, `pnpm build` | Pass |
+| `pnpm test` (unit) | **330 passed**: contracts 61, API 86, web 183 |
+| `pnpm test:integration` (real PostgreSQL) | **336 passed** in 22 files |
+| `pnpm test:e2e`, first full run (`v3final_e2e`) | **75 passed, 1 failed:** `camera-scan.spec.ts:89`. The synthetic label was never decoded within 20 s; the field stayed empty. The other camera test (a refused camera) passed |
+| `camera-scan.spec.ts` alone, `--repeat-each=3`, same database | **6 passed, 0 failed** |
+| `pnpm test:e2e`, second full run (new `v3final2_e2e`) | **76 passed, 0 failed** (2.9 min) |
+| Provisioning simulation, image rehearsal | Not rerun: `infra/`, the Dockerfile and the lockfile have not changed since `c226022`, where they passed (FINAL-DELIVERY above) |
+
+**Reading.** The camera test is **intermittent** in a full local run: 1 failure in 2 full runs, 0 in 6 runs alone. It also passed in the UX-03C full run (76 of 76) and in CI on `c0e8b48`. Cause not investigated: this milestone allows no code change. One observation for whoever does: the generated test label is 176 modules × 4 px = 704 px wide in a 640 px video frame, so its quiet zones are cut to about 2 modules. This is in the test fixture, not the application. An earlier invalid rerun (a filter that was not applied, on a used database, 72 passed and 4 failed) is not counted.
+
+**CI.** GitHub Actions success on `c0e8b48`: runs 49597549071 and 49598460488. On `be8fe81`: run 49593231181.
+
+**Hosted application (`https://mywarehouse.up.railway.app`).**
+
+| Kind | Who | Result |
+|---|---|---|
+| Read-only identity check | Claude Code | The page loads `index-C4uz5w0p.js` and `index-BrcBbUtD.css`, the same content-hashed files that a local build of `c0e8b48` produces. `/api/v1/health` returns `{"status":"ok"}`. The API revision cannot be read this way |
+| Signed-in smoke test (`apps/api/scripts/smoke.ts`) | — | **Not run** against the hosted application |
+| Workflow | Owner | Full inbound-to-outbound lifecycle. Physical identified inventory reconciled to exactly 98 units, milk to exactly 26 units (owner-reported) |
+| Camera scanning on a phone | Owner | Works (owner-reported). Formats, lighting and failure modes tried were not recorded |
+| Visual | Owner | Control tower and 3D view approved |
+
+**Not done:** independent review of UX-01 to UX-03; RV-02 validation; Safari or Firefox automated runs; accessibility audit; load test on the hosted application.

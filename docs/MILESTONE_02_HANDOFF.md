@@ -1,5 +1,7 @@
 # Milestone 02 — Foundational requirements discovery handoff
 
+> **Historical record (marked 2026-12-16).** Superseded for the current state by [SUBMISSION](SUBMISSION.md): application `c0e8b48` on `assessment/final`, hosted by the owner. RV-02 remains unresolved. The text below is kept as written.
+
 Date: 2026-12-13. Baseline: 4e8f3d3. Status: proposals only; owner approval required. This is a discovery artifact, not a replacement for REQUIREMENTS.md, ARCHITECTURE.md or DECISIONS.md.
 
 ## Context and objective

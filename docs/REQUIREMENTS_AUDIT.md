@@ -1,5 +1,7 @@
 # Requirements audit
 
+> **At submission (2026-12-16):** the submitted application is `c0e8b48`. Its API and database are the same as `c226022`; UX-01 to UX-03 changed only the browser and add camera scanning (D-045) and a 3D logical schematic (D-046). All tests were rerun on `c0e8b48` ([TEST_PLAN](TEST_PLAN.md#final-delivery-01--assessment-submission-2026-12-15)). Hosted: the owner ran the workflow on the hosted application; no agent did. The classes below are otherwise unchanged.
+
 Claude Code, 2026-12-15. Code checked: `33ef0d0` on `claude/release-integration`; FR-010, FR-012 and NFR-003 updated for `c4f338b`. Updated for the final candidate `c226022` (FR-012, NFR-003, NFR-006 and FR-030), and for the owner decisions of 2026-12-15; its API and database are the same as in `c4f338b`. The code was read against [REQUIREMENTS.md](REQUIREMENTS.md); test names and results were not taken on trust from earlier reports. Test evidence per acceptance test: [P0_ACCEPTANCE_MATRIX.md](P0_ACCEPTANCE_MATRIX.md).
 
 **This is the author's audit, not independent acceptance.** Claude Code wrote part of this system.

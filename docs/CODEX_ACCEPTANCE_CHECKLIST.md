@@ -1,5 +1,7 @@
 # Independent acceptance checklist for Codex
 
+> **Historical record (marked 2026-12-16).** Superseded for the current state by [SUBMISSION](SUBMISSION.md): application `c0e8b48` on `assessment/final`, hosted by the owner. RV-02 remains unresolved. The text below is kept as written.
+
 > **Newer state: [FINAL_DELIVERY](FINAL_DELIVERY.md).** The final candidate is `c226022` on `claude/visual-wms`, which contains this one. The owner reports that Codex's check ended in FAIL and that **RV-02 is an unresolved release blocker**.
 
 **Candidate: `c4f338bafa40d576f3ad35460cc80ffe8b1fc39a`** on `claude/release-integration` (PR #8). Later commits change documentation only: `git diff c4f338b origin/claude/release-integration -- . ':!docs' ':!README.md'` must be empty.

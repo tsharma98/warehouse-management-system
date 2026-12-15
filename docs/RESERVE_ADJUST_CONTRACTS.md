@@ -1,5 +1,7 @@
 # RESERVE-ADJUST handoff
 
+> **Historical record (marked 2026-12-16).** Superseded for the current state by [SUBMISSION](SUBMISSION.md): application `c0e8b48` on `assessment/final`, hosted by the owner. RV-02 remains unresolved. The text below is kept as written.
+
 Implemented on `codex/reserve-adjust`, base `669eac3b7b2cf8e3614eb5e88179dd2cf8d02d48` (merged INV-CORE). Owner accepted this handoff for independent review and authorized candidate commit, push and PR on 2026-12-14. Independent review remains pending; merge is not authorized. Authority: REQUIREMENTS FR-006/010/013, ARCHITECTURE §§2–4, D-020/022–026/033–035 and frozen INV_CORE_CONTRACTS. The owner confirmed D-034/D-035, including the batch-only and equal-expiry unknown-age readings, in this milestone's implementation instruction. No new business policy or dependency.
 
 ## API and storage

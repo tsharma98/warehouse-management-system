@@ -1,10 +1,12 @@
 # Visual WMS: guided walkthrough
 
+> **Historical record (marked 2026-12-16).** Written for `c226022`. The screens it shows still exist in `c0e8b48`, restyled by UX-02; the 3D view and camera scanning are in [DEMO](DEMO.md). Current state: [SUBMISSION](SUBMISSION.md).
+
 For an evaluator, or whoever presents. About 12 minutes. All data is synthetic. This shows the visual interface on `claude/visual-wms`, which is **not yet independently reviewed**. A longer demo of all workflows: [DEMO.md](DEMO.md).
 
 ## Start
 
-1. Follow [Run the demo](../README.md#run-the-demo) on this branch, up to `pnpm build` and `pnpm demo`.
+1. Follow [Run the demo](../README.md#2a-the-demo-one-command) on this branch, up to `pnpm build` and `pnpm demo`.
 2. In a second terminal: `pnpm demo:walkthrough`. It fills the warehouse with a day of work. It works once after each `pnpm demo`.
 3. Open http://localhost:3200 twice: as `manager` in a wide window, and as `worker` in a window 390 px wide, with the developer tools open on **Network**.
 

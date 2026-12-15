@@ -1,12 +1,19 @@
 # Progress
 
+## Current state — assessment submission, 2026-12-15
+
+- **Submitted:** branch `assessment/final`, application **`c0e8b48`** (UX-03A-R1 accepted; visual development frozen by the owner). Record: [SUBMISSION](SUBMISSION.md); index of all documents: [INDEX](INDEX.md).
+- **Hosted:** https://mywarehouse.up.railway.app (Railway application, Supabase PostgreSQL, synthetic data), deployed and operated by the owner. It now runs `c0e8b48`: owner-reported, and the web build was confirmed read-only by its file hashes.
+- **Owner-verified on the hosted application:** the full inbound-to-outbound lifecycle; identified inventory reconciled to exactly 98 units, milk to exactly 26; camera scanning on the owner's smartphone; visual approval of the control tower and the 3D view.
+- **Not done:** RV-02 is unresolved; independent functional acceptance is incomplete; UX-01 to UX-03 are not independently reviewed. **Not production-ready.**
+
 ## Final visual acceptance — Codex, 2026-12-15
 
 Review-only assessment of application `c2260222741a182ebdd13d91cd148ee7cc3e707e` (published docs HEAD `ce20062171af36a48ddc8ae9567638df15305e4b`): **PASS WITH LIMITATIONS for the visual implementation**. VQ-01–05 verified in the running app; build/typecheck, 36 focused unit tests, standard demo and 23 independent browser/SQL scenario groups passed. Tile borders miss the proposed 3:1 target; large-plan/quantity-label limits remain. FR-030/D-039 approval recommended with limitations. [Report/evidence](reviews/FINAL_VISUAL_ACCEPTANCE_CODEX.md).
 
 **Overall release remains blocked by the unresolved functional issue.** Its investigation was not resumed. Candidate and pre-existing uncommitted review evidence preserved; no application change, branch, PR, merge or deployment. Disposable app/database stopped and removed after capture. [Results](TEST_PLAN.md#final-visual-acceptance--codex-2026-12-15). Owner authorized publication on the existing `codex/ux-review` branch: visual report and publication-safe evidence only; local path/schema metadata minimized, four copied author inputs excluded. Verdict unchanged; no new tests or investigation.
 
-_Last updated: 2026-12-15 · Target Dec 15 · Deadline Dec 16_
+_Last updated: 2026-12-16 · Target Dec 15 · Deadline Dec 16_
 
 | Area | State |
 |---|---|
@@ -40,6 +47,9 @@ _Last updated: 2026-12-15 · Target Dec 15 · Deadline Dec 16_
 | **FINAL-UX** | Claude Code, 2026-12-15, `claude/visual-wms`. Approved exceptions to the freeze (D-044, D-045). **UX-01** (`963e84f`, test fix `cdb50d5`): a camera button on every scan field, decoded on the device with ZXing, filling only that field, never submitting. [Demo labels](demo/demo-labels.html) (`pnpm demo:labels`). **UX-02** (`4c01b83`): approved tokens, navy sidebar, type scale, cards, tables, controls, badges, the iPhone date-input fix. Optional V10–V13 deferred. No backend, API or migration change. Results: [TEST_PLAN](TEST_PLAN.md) FINAL-UX. 307 unit tests pass; 66 of 67 browser tests on a new database, with one intermittent control-tower test. CI passed on `4c01b83` (run 49551892308). **Pending:** the owner's iPhone test over hosted HTTPS, independent review, and the owner's decision to redeploy. Rollback checkpoint: `fc6a6a7` (application `c226022`). **RV-02 remains open** |
 | **UX-03** | Claude Code, 2026-12-15, `claude/visual-wms-3d` from `cce5d4b`. Owner-approved exception to the freeze (D-046). **UX-03A** (`6f82018`): zone cards lead with units per zone and show utilization per location separately; Needs attention becomes a compact feed. **UX-03B** (`30d795a`): a lazy-loaded 3D logical schematic (three.js + React Three Fiber, no Drei), generated from the configured zones and locations. **UX-03C** (`cb4b8d7`): interactions, shared URL selection, fallbacks, cleanup and tests. 2D stays the default; table kept. No backend, API or migration change. 327 unit and 76 browser tests pass on a new database; 1,393 places at 60 fps on an M1 GPU, about 9 fps without one. Results: [TEST_PLAN](TEST_PLAN.md) UX-03. **The attached UX-03 specification and reference images were not received.** **Pending:** the owner's comparison with that specification, independent review, Safari and device checks, and the decision to merge or deploy. Not deployed. **RV-02 remains open** |
 | **UX-03A-R1** | Claude Code, 2026-12-15, same branch. The owner rejected the first control tower presentation and supplied a specification. Implemented: KPI cards, flat zone cards with location rows, Needs attention as one surface, and flatter summaries. Same data, ranking and links; no zone percentage (D-046). A rounding defect in utilization percentages, found during the work, is fixed separately (`a1fc475`). 330 unit tests; focused browser tests 31 of 31 on the second run, with one known intermittent failure on the first. [Screenshots](screenshots/ux03/r1/). **Owner accepted the screenshot (2026-12-15).** Merge and redeploy wait for the owner's separate decision |
+| **UX-03-CLOSEOUT** | Claude Code, 2026-12-15, documentation and read-only checks. Acceptance recorded in `c0e8b48`. CI green on `be8fe81` (run 49593231181) and `c0e8b48` (runs 49597549071, 49598460488). The owner fast-forwarded `claude/visual-wms` to `c0e8b48` and redeployed the hosted application from it |
+| **OWNER-HOSTED-VALIDATION** | Owner-reported, 2026-12-15, hosted `c0e8b48`. The owner ran the inbound-to-outbound lifecycle and reconciled physical identified inventory to exactly 98 units and milk to exactly 26 units. Camera scanning worked on the owner's smartphone; an earlier phone check, before UX-01, had found no camera scanning, which led to UX-01. The control tower and 3D view were approved visually. Claude Code had no access to the hosted application and did not see these runs |
+| **FINAL-DELIVERY-01** | Claude Code, 2026-12-15 to 16, `assessment/final`, documentation and Git consolidation only. Every Markdown document audited ([INDEX](INDEX.md)); historical documents marked; README rewritten for evaluators; AI journal completed to this milestone; case study updated; PRs, branches, worktrees audited ([SUBMISSION](SUBMISSION.md)); D-047 proposed. Tests rerun on `c0e8b48`: see [TEST_PLAN](TEST_PLAN.md#final-delivery-01--assessment-submission-2026-12-15). No application, dependency, migration or database change; nothing closed, tagged, merged or deleted |
 | ENGINEERING recommendations | Documentation-only on the existing UX review branch under the updated convergence strategy: standards, formatter recommendations, cleanup sequence, review checklist and seven conditional regression gates. Earlier local checkpoint `7dc4a2a` is preserved; no branch is deleted or reactivated and no tooling/application changes are imported. Historical 178/334/23 results are attributed to its b3b0119 baseline. Backend cleanup starts from accepted consolidated main. [Handoff](ENGINEERING_STANDARDS_HANDOFF.md) |
 | INBOUND | Pinned `b19e525` (PR #5), locally merged into Milestone B; independent review pending. [Slice handoff](INBOUND_CONTRACTS.md) |
 | RESERVE-ADJUST | Pinned `4cd8c85` (PR #4), locally merged after INBOUND; independent review pending. [Slice handoff](RESERVE_ADJUST_CONTRACTS.md) |
@@ -123,17 +133,16 @@ INV-CORE ([task](handoffs/INV_CORE_PROMPT.md)), Claude Code, committed with owne
 INBOUND takeover (2026-12-14): preserved Claude's migration, API, contracts, manager/worker screens, scan fields and existing tests. Completed source freeze/blocked-source checks, source-linked task discrepancies and persistent worker unexpected-intake recovery. Added six adjustment-compatibility regressions and extended the browser flow. No new policy/architecture decision or frozen-primitive edits; see [handoff](INBOUND_CONTRACTS.md) for API, evidence and limits.
 
 ## Next actions
-1. Codex: revalidate the corrections of UX-01–04 and the order paging screen on the integrated candidate. Scope: [RELEASE_INTEGRATION_HANDOFF](RELEASE_INTEGRATION_HANDOFF.md).
-2. Owner: review and merge the one consolidated pull request after CI and that revalidation, then close #4–#7 as superseded. No new development branches until then.
-3. Owner: decide D-037 and D-038, and answer D-036 and the other questions in [FINAL_HANDOFF](FINAL_HANDOFF.md).
-4. Hosted deployment and smoke test ([DEPLOYMENT](DEPLOYMENT.md)).
-5. Owner: compare UX-03 (`claude/visual-wms-3d`, D-046) with the UX-03 specification that was not received, then decide on review, merge and redeploy.
-6. Afterwards: backend clean-up in small, independently validated steps from the merged `main`, based on [the engineering assessment](reviews/FINAL_ENGINEERING_QUALITY_CODEX.md), [standards](ENGINEERING_STANDARDS.md) and [review checklist](BACKEND_REFACTOR_REVIEW_CHECKLIST.md). Postponed by the owner on 2026-12-15; not started.
+Superseded list (release convergence, 2026-12-15) is in Git history. Current, all for the owner ([SUBMISSION §7](SUBMISSION.md#7-owner-actions-exact)):
+1. Review `assessment/final`; approve the tag `v1.0.0-assessment`, the default-branch change and the closing of PRs #4 to #8.
+2. Send the evaluator the credentials privately.
+3. After the assessment: Codex validates RV-02 and the corrections of review findings UX-01 to UX-04; independent review of the work packages UX-01 to UX-03; then decide on merging into `main`.
+4. Afterwards: backend clean-up in small, independently validated steps ([plan](BACKEND_QUALITY_PLAN.md)). Postponed by the owner on 2026-12-15; not started.
 
 Owner strategy behind this order: [release convergence](RELEASE_CONVERGENCE_CODEX.md).
 
 ## Risks / blockers
-- **Hosted environment blocked**: no Railway/Supabase credentials or authorization; nothing deployed or created; steps are in [DEPLOYMENT](DEPLOYMENT.md). Supabase PG major (docs indicate 17), CA/TLS handling, pooler behaviour, Data API exposure, Railway proxy hops and costs unverified. Local Docker is the fallback.
+- **Hosted environment** (updated 2026-12-15): *was* blocked; the owner has since deployed it on Railway and Supabase ([DEPLOYMENT](DEPLOYMENT.md)) and validated the workflow there. Agents had no access. Still not checked by an agent: TLS details, pooler behaviour, Data API exposure, proxy hops, backups and costs.
 - **Review status**: combined local integration validation passes; independent review and owner acceptance remain pending. The public Actions page showed successful CI runs for PR #4, #5 and #6 (`2e0b7db`) on 2026-12-14. No CI result for later branches was checked.
 - **D-034/D-035 authority**: RESERVE_ADJUST_CONTRACTS records owner confirmation in the slice instruction. Frozen primitives/contracts and historical decision text remain unchanged; integration introduces no policy or decision.
 - **Consuming-slice obligations (D-035)**: INBOUND now implements manager identification and blocks normal QC/putaway on frozen or blocked sources. RESERVE-ADJUST now cancels unsupported OPEN inbound work and freezes started work in the combined application; real reconciliation is validated. Outbound/recovery must preserve commitment reconciliation.
@@ -151,7 +160,7 @@ Owner strategy behind this order: [release convergence](RELEASE_CONVERGENCE_CODE
 | No `Retry-After` header on the retryable 503 (the message says to retry with the same key) | Not scheduled. Add it only if a client needs it |
 | Client persistence of pending key and payload across reload, and retry of the confirmation only (ARCHITECTURE §4) | INV-CORE keeps the key in memory until the request settles, so it survives retries but not a reload. RESERVE-ADJUST now persists physical adjustment confirmations across reload; INBOUND persists worker task commands across reload |
 | FOUNDATION-001 CI and Codex revalidation results are owner-reported, not read by Claude Code | No action needed; recorded as owner-reported in TEST_PLAN §8 |
-| Hosted validation blocked (D-032 provisional) | Hosted smoke test, once access is provided |
+| Hosted validation blocked (D-032 provisional) | Owner deployed and ran the workflow on the hosted application (2026-12-15); the scripted smoke test was not run there |
 - **Managed provisioning is simulated only**:
   - Supabase's actual roles, default privileges and pooler are not modelled. Nor is whether its administrator can grant on the project database, or whether it logs DDL statements that contain passwords.
 - **Login lock wait**: login sets no lock timeout, so it waits while a user row is locked. The kernel's lock-timeout → 503 mapping applies only to commands; auth is unchanged (D-031, no auth hardening in FOUNDATION-002).

@@ -1,5 +1,7 @@
 # Backend quality plan
 
+> **Status at submission (2026-12-16):** still a plan; not started. `main` has not been merged ([SUBMISSION](SUBMISSION.md)).
+
 Claude Code, 2026-12-15. **A plan only: no refactoring has been done.** Work starts after the release is merged to `main` and accepted, and after the owner approves the first task.
 
 It turns Codex's [assessment](reviews/FINAL_ENGINEERING_QUALITY_CODEX.md) (EQ-01 to EQ-05), [standards](ENGINEERING_STANDARDS.md), [review checklist](BACKEND_REFACTOR_REVIEW_CHECKLIST.md) and [regression gaps](BACKEND_REGRESSION_GAPS.md) (RG-01 to RG-07) into small pull requests. Line numbers are for `33ef0d0`; its API source equals `b3b0119`, which Codex's standards used.

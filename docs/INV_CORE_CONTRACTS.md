@@ -1,5 +1,7 @@
 # INV-CORE stable contracts
 
+> **Historical record (marked 2026-12-16).** Superseded for the current state by [SUBMISSION](SUBMISSION.md): application `c0e8b48` on `assessment/final`, hosted by the owner. RV-02 remains unresolved. The text below is kept as written.
+
 **Status:** **Frozen** shared contracts. The owner provisionally accepted [D-034](DECISIONS.md) on 2026-12-14, pending independent validation, and set the business policies in [D-035](DECISIONS.md) (accepted). The migration ownership in §10 is confirmed. INBOUND and RESERVE-ADJUST build on these contracts and do not change them. A change needs a new decision and owner approval. Design authority stays with [ARCHITECTURE](ARCHITECTURE.md) §2–§5 and D-019–D-028; this page records how INV-CORE implements them.
 
 Task: [handoffs/INV_CORE_PROMPT.md](handoffs/INV_CORE_PROMPT.md). Test evidence: [TEST_PLAN](TEST_PLAN.md) §8.

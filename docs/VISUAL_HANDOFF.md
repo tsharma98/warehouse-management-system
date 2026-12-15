@@ -1,5 +1,7 @@
 # Visual WMS: handoff
 
+> **Historical record (marked 2026-12-16).** Superseded for the current state by [SUBMISSION](SUBMISSION.md): application `c0e8b48` on `assessment/final`, hosted by the owner. RV-02 remains unresolved. Codex later reviewed `c226022` independently: PASS WITH LIMITATIONS ([report](reviews/FINAL_VISUAL_ACCEPTANCE_CODEX.md)). The text below is kept as written.
+
 For the owner and the independent reviewer. Written by the author of the change, Claude Code, 2026-12-15. **Not yet reviewed by anyone else.**
 
 **Start here:** [quality report](VISUAL_QA_REPORT.md) (what is good, what is not) · [walkthrough](VISUAL_DEMO.md) (12 minutes, with screenshots) · [integration checklist](VISUAL_INTEGRATION_CHECKLIST.md)

@@ -1,5 +1,7 @@
 # FRV-01/02/03 remediation checkpoint
 
+> **Historical record (marked 2026-12-16).** Superseded for the current state by [SUBMISSION](SUBMISSION.md): application `c0e8b48` on `assessment/final`, hosted by the owner. RV-02 remains unresolved. The text below is kept as written.
+
 > **Later:** independently reviewed (PASS, one Low defect fixed) in [RELEASE_INTEGRATION_REVIEW_CLAUDE](reviews/RELEASE_INTEGRATION_REVIEW_CLAUDE.md). The manager paging controls described below exist on `claude/release-integration` ([handoff](RELEASE_INTEGRATION_HANDOFF.md)). The text below is unchanged.
 
 2026-12-14 · `codex/final-review` · parent review commit **`d31d281` preserved**. This is the implementation author's checkpoint, **not independent acceptance**. Original verdict and failure evidence remain unchanged in that commit and in `docs/reviews/`; historical probe paths resolve in `d31d281` before their durable-test renames.

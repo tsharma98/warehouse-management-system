@@ -1,5 +1,7 @@
 # Milestone B integration handoff
 
+> **Historical record (marked 2026-12-16).** Superseded for the current state by [SUBMISSION](SUBMISSION.md): application `c0e8b48` on `assessment/final`, hosted by the owner. RV-02 remains unresolved. The text below is kept as written.
+
 2026-12-14 · Codex · implementation integration/validation, **not independent review**.
 
 ## Integrated tree

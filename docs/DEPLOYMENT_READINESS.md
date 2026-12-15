@@ -1,5 +1,7 @@
 # Deployment readiness audit
 
+> **Historical record (marked 2026-12-16).** Written before any deployment. Since then the owner has deployed the application on Railway with Supabase PostgreSQL, first at `c226022` and now at `c0e8b48` (https://mywarehouse.up.railway.app), and run the workflow there. Current state: [SUBMISSION](SUBMISSION.md). The text below is kept as written.
+
 Claude Code, 2026-12-15. Checked: code `33ef0d0`, the Dockerfile, [DEPLOYMENT.md](DEPLOYMENT.md), configuration, database scripts, migrations, seed, smoke test and CI.
 
 **Verdict: ready for a first demo deployment by a careful operator. Not ready for real warehouse data.** Nothing has been deployed, and no hosted check has been run. This audit changed no code. It read the files and the results of the local rehearsals, and added one: a dump and restore between two local databases.

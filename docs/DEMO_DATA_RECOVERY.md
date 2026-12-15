@@ -1,5 +1,7 @@
 # Controlled recovery of the Supabase demonstration data
 
+> **Status at submission (2026-12-16):** still a prepared procedure. No execution against the hosted application has been reported to the agents. The application there is now `c0e8b48` ([SUBMISSION](SUBMISSION.md)).
+
 For the owner, who operates the assessment staging. Claude Code, 2026-12-15. **Prepared, not executed.** Nobody has run any step of it against Supabase or Railway. Steps marked ⚠ were rehearsed only between local databases, or not at all.
 
 **Scope:** the assessment staging only (Railway with Supabase PostgreSQL, `claude/visual-wms`, application `c226022`, synthetic data). **Never use it for real warehouse data.**

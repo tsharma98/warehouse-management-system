@@ -1,5 +1,7 @@
 # Codex release convergence checkpoint
 
+> **Historical record (marked 2026-12-16).** Superseded for the current state by [SUBMISSION](SUBMISSION.md): application `c0e8b48` on `assessment/final`, hosted by the owner. RV-02 remains unresolved. The text below is kept as written.
+
 Owner instruction: 2026-12-15. Complete the independent PRODUCT-UX review, publish the **existing** `codex/ux-review` branch, and keep any spare-capacity engineering work in documentation on that branch. No additional development branches, force-pushes or branch deletion. Claude owns the consolidated release candidate and one consolidated PR against main; no merge into main without owner approval. Do not close existing PRs until incorporation is verified.
 
 ## Exact preserved history

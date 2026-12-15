@@ -1,5 +1,7 @@
 # PRODUCT-UX handoff
 
+> **Historical record (marked 2026-12-16).** Superseded for the current state by [SUBMISSION](SUBMISSION.md): application `c0e8b48` on `assessment/final`, hosted by the owner. RV-02 remains unresolved. The text below is kept as written.
+
 > **Later:** merged into `claude/release-integration` ([handoff](RELEASE_INTEGRATION_HANDOFF.md)). The order list is now paged and filtered by the server, so the "Paging and filters" wish below is met. The text below is unchanged.
 
 Branch `claude/product-ux`, from `45daa6e`. Local commit only; not pushed. Independent review is pending.

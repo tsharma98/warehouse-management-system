@@ -1,5 +1,7 @@
 # P0 acceptance matrix
 
+> **Historical record (marked 2026-12-16).** Last filled for `c226022`. The acceptance tests ran again on the submitted application `c0e8b48` ([TEST_PLAN](TEST_PLAN.md#final-delivery-01--assessment-submission-2026-12-15)); UX-01 to UX-03 changed only the browser. Current state: [SUBMISSION](SUBMISSION.md). The text below is kept as written.
+
 Code verified: `33ef0d0` on `claude/release-integration`, 2026-12-15, on one local machine (macOS, Docker PostgreSQL 17.12, Chromium). Commands and results: [TEST_PLAN.md](TEST_PLAN.md) §8, RELEASE-INTEGRATION. The matrix was first filled in for `bb2dd36` (2026-12-14); the same tests ran again on this code.
 
 Run again on 2026-12-15 for the final candidate `c226022`: 253 unit, 336 integration and 65 browser tests and the walkthrough pass.
