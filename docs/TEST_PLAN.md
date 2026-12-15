@@ -841,3 +841,7 @@ R03: initial draft probes used an invalid non-UUID key and tried to deactivate a
 ### INT-02 R04 — truthful planning feedback
 
 Web presentation target `pnpm --filter @wms/web test data.test.ts`: 10/10 passed across three matching files, including three new shortage/partial/created/idle cases. Browser target `pnpm test:e2e replenishment-feedback.spec.ts replenishment.spec.ts`: 3/3 passed. The first browser run passed the new shortage regression but failed the old test assertion for the intentionally removed “created, unassigned” wording; that assertion was updated, then the whole target passed. No false coverage or assignment claim remains in the command notice.
+
+### INT-02 — assignment timestamp precision
+
+New integration test places two receipts 800 microseconds apart with inverse UUID order. Original integrated code reversed them (1/1 failed). Preserving SQL ordering passes `pnpm test:integration operational-task-order.int.test.ts auto-assignment.int.test.ts`: 25/25. Existing equal-time tie and worker workload coverage retained.

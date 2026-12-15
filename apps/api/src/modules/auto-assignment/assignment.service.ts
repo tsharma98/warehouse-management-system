@@ -5,7 +5,7 @@ import { assignTaskCommand } from '../tasks/task.commands.js';
 import { requireTask } from '../tasks/task.repository.js';
 import { replenishmentExecutionReason } from '../replenishment/replenishment.execution.js';
 import { executionReason, executableProviders, type EligibilityContext, type ExecutableProviders, type WorkerEligibility } from './eligibility.js';
-import { compareQueue, selectWorker } from './policy.js';
+import { selectWorker } from './policy.js';
 
 type Settings = AssignmentOverview['settings'];
 type Member = AssignmentOverview['members'][number];
@@ -29,7 +29,8 @@ async function members(ctx: EligibilityContext, lock = false): Promise<Member[]>
 async function queued(ctx: EligibilityContext) {
   const rows = await ctx.manager.query<{ id: string; created_at: Date }[]>(
     "SELECT id,created_at FROM wms.tasks WHERE warehouse_id=$1 AND status='OPEN' AND assignee_user_id IS NULL ORDER BY created_at,id", [ctx.warehouse.id]);
-  const ordered = rows.map(r => ({ id: r.id, createdAt: r.created_at })).sort(compareQueue);
+  // PostgreSQL retains microseconds; re-sorting converted Dates would lose queue precision.
+  const ordered = rows.map(r => ({ id: r.id, createdAt: r.created_at }));
   const tasks = [];
   // A transaction owns one pg connection; keep its reads sequential.
   for (const row of ordered) tasks.push({ ...row, task: await requireTask(ctx, row.id) });

@@ -246,3 +246,5 @@ R03 final focused result: 12/12 passed. Original-validation mutation fails both 
 INT-02 R04: command feedback now distinguishes unresolved shortage/blocked/no-room/bounded needs from created-task counts. It also stops claiming new tasks are unassigned after an automatic pass. Added focused presentation tests; browser and full checks follow.
 
 R04 focused validation passed: 10 matching presentation tests and all 3 replenishment browser scenarios. Existing success wording assertion was updated after its expected failure. Four requested corrections are implemented; full integrated acceptance remains in progress.
+
+INT-02 ordering regression: PostgreSQL microseconds were lost by a redundant JavaScript Date re-sort, violating the documented oldest-first policy within a millisecond. Removed that re-sort; SQL orders by full created_at, then task ID. Red probe failed as expected; 25/25 focused assignment integration tests now pass. No new ranking rule.
