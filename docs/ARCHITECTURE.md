@@ -128,3 +128,7 @@ FRV remediation (author-validated checkpoint, not independent acceptance) implem
   - `spatial/palette.ts`: fill to colour.
   - `spatial/SpatialView.tsx` and `spatial/WarehouseScene.tsx`: lazy three.js and React Three Fiber rendering, with the WebGL, start-failure and context-loss fallbacks.
 - **Data:** the 3D view reads the same APIs as the 2D plan and adds no calculation of its own. It is a schematic and ignores stored coordinates.
+
+## AUTO-01/02 experimental assignment
+
+Owner-authorized extension, separate from the frozen assessment. `modules/auto-assignment` owns configuration, availability, read-only executable checks, ranking and allocation. It invokes the existing `assignTaskCommand.execute` inside the existing transaction; the optional kernel after-execute callback is composed in `app.ts`, runs before operation persistence and never runs on replay. Every mutation still locks warehouse → actor; candidate user rows are protected against concurrent deactivation. Manager overrides skip the callback. See D-048 and [handoff](AUTO_ASSIGNMENT_HANDOFF.md).
