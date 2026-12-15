@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useCallback, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Icon } from '@/components/icons';
 import { Notice } from '@/components/page';
 import { Button } from '@/components/ui/button';
@@ -74,6 +74,13 @@ function Viewport({ layout, looks, sentences, selected, onSelect, aside, legend,
   );
 
   const onHover = useCallback((index: number | null) => setPointer(index), []);
+  // A selection made elsewhere (a link, the table, the 2D plan) is brought into the picture.
+  useEffect(() => {
+    if (!ready || selected === null) return;
+    // The scene's controls are set up in its first frames: wait for one.
+    const frame = requestAnimationFrame(() => api.current?.reveal(selected));
+    return () => cancelAnimationFrame(frame);
+  }, [ready, selected]);
   const select = useCallback((index: number) => onSelect(index), [onSelect]);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -118,7 +125,7 @@ function Viewport({ layout, looks, sentences, selected, onSelect, aside, legend,
           data-cursor={cursor === null ? undefined : layout.slots[cursor]?.location.code}
           onKeyDown={onKeyDown}
           onBlur={() => setCursor(null)}
-          className="relative h-[min(68vh,40rem)] min-h-96 overflow-hidden rounded-lg border bg-[#f3f5f9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="relative h-80 overflow-hidden sm:h-[min(68vh,40rem)] sm:min-h-96 rounded-lg border bg-[#f3f5f9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           style={{ cursor: pointer === null ? undefined : 'pointer' }}
         >
           <Suspense fallback={<SceneLoading />}>
@@ -146,8 +153,9 @@ function Viewport({ layout, looks, sentences, selected, onSelect, aside, legend,
               </span>
             ))}
             {layout.slots.map((slot) => (
-              <span key={slot.location.id} ref={(element) => void (labels.current[2 * zoneLabels.length + aisleLabels.length + slot.index] = element)} className="invisible absolute left-0 top-0" data-location-label={slot.location.code}>
-                <span className="absolute bottom-0.5 left-0 -translate-x-1/2 whitespace-nowrap rounded-sm bg-card/85 px-1 font-mono text-[0.625rem] font-medium leading-4 text-foreground">{slot.location.code}</span>
+              <span key={slot.location.id} ref={(element) => void (labels.current[2 * zoneLabels.length + aisleLabels.length + slot.index] = element)} className="invisible absolute left-0 top-0" data-location-label={slot.location.code} data-state={sentences[slot.index]}>
+                {/* The tag of the selected or hovered place stands here instead. */}
+                <span className={`absolute bottom-0.5 left-0 -translate-x-1/2 whitespace-nowrap rounded-sm bg-card/85 px-1 font-mono text-[0.625rem] font-medium leading-4 text-foreground ${slot.index === selected || slot.index === hovered ? 'opacity-0' : ''}`}>{slot.location.code}</span>
               </span>
             ))}
             <span ref={(element) => void (tags.current.hover = element)} className="invisible absolute left-0 top-0">

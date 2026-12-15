@@ -353,12 +353,13 @@ function Outline({ slot, color, shell = false }: { slot: Slot | undefined; color
   const height = slot.kind === 'rack' ? slot.h : 0.75;
   return (
     <group position={[slot.x, slot.y - pad / 2, slot.z]} scale={[slot.w + pad, height + pad, slot.d + pad]}>
-      <lineSegments geometry={edges}>
-        <lineBasicMaterial color={color} />
+      {/* The selection shows through racks in front of it: it must be findable from any angle. */}
+      <lineSegments geometry={edges} renderOrder={shell ? 3 : 2}>
+        <lineBasicMaterial color={color} depthTest={!shell} transparent={shell} opacity={shell ? 0.95 : 1} />
       </lineSegments>
       {shell ? (
-        <mesh geometry={box} renderOrder={1}>
-          <meshBasicMaterial color={color} transparent opacity={0.16} depthWrite={false} />
+        <mesh geometry={box} renderOrder={2}>
+          <meshBasicMaterial color={color} transparent opacity={0.22} depthWrite={false} depthTest={false} />
         </mesh>
       ) : null}
     </group>

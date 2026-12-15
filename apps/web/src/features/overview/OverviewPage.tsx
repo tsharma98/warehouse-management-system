@@ -72,9 +72,14 @@ export function OverviewPage({ warehouseId, warehouse }: { warehouseId: string; 
         <Panel
           title="Warehouse by zone"
           actions={
-            <Link className={`${textLink} text-sm`} to="/manager/floor-plan">
-              Open floor plan
-            </Link>
+            <span className="flex gap-3">
+              <Link className={`${textLink} text-sm`} to="/manager/floor-plan?view=3d">
+                3D view
+              </Link>
+              <Link className={`${textLink} text-sm`} to="/manager/floor-plan">
+                Open floor plan
+              </Link>
+            </span>
           }
         >
           <ZoneSummary warehouseId={warehouseId} />
