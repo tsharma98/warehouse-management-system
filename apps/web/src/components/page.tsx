@@ -19,7 +19,7 @@ export function PageHeader({ title, description, status, actions, back }: { titl
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
             {status}
           </div>
           {description ? <p className="max-w-3xl text-sm text-muted-foreground">{description}</p> : null}
@@ -52,10 +52,10 @@ export function Panel({
   id?: string;
 }) {
   return (
-    <section id={id} aria-label={label ?? title} className={cn('min-w-0 scroll-mt-28 rounded-lg border bg-card shadow-xs', className)}>
+    <section id={id} aria-label={label ?? title} className={cn('min-w-0 scroll-mt-28 rounded-lg border bg-card shadow-[0_1px_2px_rgb(16_24_40/0.05)]', className)}>
       <div className={cn('flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 pt-3.5', flush ? 'border-b pb-3' : 'pb-1')}>
         <div className="min-w-0 space-y-0.5">
-          <h2 className="text-sm font-semibold">{title}</h2>
+          <h2 className="text-[0.9375rem] font-semibold">{title}</h2>
           {description ? <p className="max-w-3xl text-[0.8125rem] leading-5 text-muted-foreground">{description}</p> : null}
         </div>
         {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
@@ -185,7 +185,7 @@ export function Pager({ limit, offset, total, onChange }: { limit: number; offse
 
 export function Badge({ tone = 'neutral', dot = false, className, children, ...props }: { tone?: Tone; dot?: boolean; className?: string; children: ReactNode; 'data-testid'?: string }) {
   return (
-    <span className={cn('inline-flex items-center gap-1.5 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset', BADGE_TONES[tone], className)} {...props}>
+    <span className={cn('inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset', BADGE_TONES[tone], className)} {...props}>
       {dot ? <span aria-hidden="true" className={cn('size-1.5 rounded-full bg-current', MARK_TONES[tone])} /> : null}
       {children}
     </span>

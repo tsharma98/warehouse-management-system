@@ -48,7 +48,7 @@ function OpenExceptionCount({ warehouseId }: { warehouseId: string }) {
   const total = exceptions.data?.page.total ?? 0;
   if (total === 0) return null;
   return (
-    <span className="ml-auto rounded-full bg-amber-400 px-1.5 text-xs font-semibold leading-5 tabular-nums text-amber-950">
+    <span className="ml-auto rounded-full bg-sidebar-count px-1.5 text-xs font-semibold leading-5 tabular-nums text-sidebar-count-foreground">
       {total > 99 ? '99+' : total}
       <span className="sr-only"> open</span>
     </span>
@@ -60,7 +60,7 @@ function Navigation({ label, warehouseId, onNavigate }: { label: string; warehou
     <nav aria-label={label} className="flex-1 space-y-4 overflow-y-auto px-3 py-4">
       {NAVIGATION.map((section) => (
         <div key={section.title}>
-          <p className="px-2.5 pb-1 text-[0.6875rem] font-medium text-sidebar-muted">{section.title}</p>
+          <p className="px-2.5 pb-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-sidebar-muted">{section.title}</p>
           <ul className="space-y-0.5">
             {section.items.map((item) => (
               <li key={item.to}>
@@ -70,12 +70,14 @@ function Navigation({ label, warehouseId, onNavigate }: { label: string; warehou
                   onClick={onNavigate}
                   className={({ isActive }) =>
                     cn(
-                      'flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 lg:py-1.5',
-                      isActive ? 'bg-sidebar-accent text-white' : 'text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-white',
+                      'group relative flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[0.8125rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-indicator lg:py-1.5',
+                      isActive
+                        ? 'bg-sidebar-accent text-sidebar-active before:absolute before:inset-y-1.5 before:-left-3 before:w-[3px] before:rounded-r before:bg-sidebar-indicator'
+                        : 'text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-active',
                     )
                   }
                 >
-                  <Icon name={item.icon} className="size-4 opacity-85" />
+                  <Icon name={item.icon} className="size-4 text-sidebar-icon group-aria-[current=page]:text-sidebar-active-icon" />
                   <span className="truncate">{item.label}</span>
                   {item.to === '/manager/exceptions' ? <OpenExceptionCount warehouseId={warehouseId} /> : null}
                 </NavLink>
@@ -134,7 +136,7 @@ export function ManagerShell({ me, membership }: ShellContext) {
           <Dialog title="Menu" placement="left" hideHeader onClose={() => setMenuOpen(false)} className="border-sidebar-border bg-sidebar text-sidebar-foreground">
             <div className="flex items-center justify-between border-b border-sidebar-border px-4 py-3">
               <Brand inverse subtitle={warehouseLabel} />
-              <Button type="button" variant="ghost" size="icon" aria-label="Close menu" className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-white" onClick={() => setMenuOpen(false)}>
+              <Button type="button" variant="ghost" size="icon" aria-label="Close menu" className="text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-active" onClick={() => setMenuOpen(false)}>
                 <Icon name="close" />
               </Button>
             </div>

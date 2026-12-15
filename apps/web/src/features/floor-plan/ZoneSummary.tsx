@@ -124,7 +124,7 @@ function ZoneCard({ zone }: { zone: ZoneOverview }) {
   if (zone.onTheWay > 0) stored.push(`${zone.onTheWay} on the way`);
   if (zone.unidentified > 0) stored.push(`${zone.unidentified} unidentified`);
   return (
-    <li className="min-w-0 space-y-1.5 rounded-md border border-input bg-muted p-2.5 text-xs">
+    <li className="min-w-0 space-y-1.5 rounded-md border border-control-border bg-muted p-2.5 text-xs">
       <p className="flex items-baseline justify-between gap-2">
         <Link to={`/manager/floor-plan?zone=${encodeURIComponent(zone.code)}`} className="min-w-0 break-words rounded-sm text-[0.8125rem] font-semibold hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           {zone.name}

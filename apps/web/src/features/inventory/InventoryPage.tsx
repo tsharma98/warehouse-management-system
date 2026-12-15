@@ -73,7 +73,7 @@ interface ListProps {
 function PlaceFilter({ warehouseId, locationId, onClear }: { warehouseId: string; locationId: string; onClear: () => void }) {
   const location = useLocationDetail(warehouseId, locationId);
   return (
-    <span className="inline-flex items-center gap-1 rounded-md border border-input bg-card py-1 pl-3 pr-1 text-sm">
+    <span className="inline-flex items-center gap-1 rounded-md border border-control-border bg-card py-1 pl-3 pr-1 text-sm">
       Only at <span className="font-mono font-medium">{location.data?.code ?? '…'}</span>
       <Button type="button" variant="ghost" size="icon" className="size-9 sm:size-7" aria-label="Show every location" onClick={onClear}>
         <Icon name="close" />

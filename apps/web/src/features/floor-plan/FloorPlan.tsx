@@ -304,7 +304,7 @@ function PlanGrid({ single, children }: { single: boolean; children: ReactNode }
 function ZoneBox({ entry, onSelect, children }: { entry: PlanZone; onSelect?: () => void; children: ReactNode }) {
   const totals = zoneTotals(entry.locations);
   return (
-    <section aria-label={`Zone ${entry.zone.name}`} className="min-w-0 space-y-2 rounded-md border border-input bg-muted p-2.5">
+    <section aria-label={`Zone ${entry.zone.name}`} className="min-w-0 space-y-2 rounded-md border border-control-border bg-muted p-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <h4 className="min-w-0 text-[0.8125rem] font-semibold">
           {onSelect ? (

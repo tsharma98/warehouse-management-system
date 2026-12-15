@@ -2,29 +2,56 @@
 
 /* Design tokens (light theme only for now). Semantic tones live in components/tone.ts. */
 :root {
+  /* UX-02 "Operational Precision" (owner-approved, D-044). Hex values are the approved tokens. */
   --radius: 0.5rem;
-  --background: oklch(0.975 0.003 250);
-  --foreground: oklch(0.235 0.025 262);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.235 0.025 262);
-  --primary: oklch(0.475 0.135 257);
-  --primary-foreground: oklch(0.99 0.002 250);
-  --secondary: oklch(0.955 0.006 255);
-  --secondary-foreground: oklch(0.36 0.025 260);
-  --muted: oklch(0.968 0.004 250);
-  --muted-foreground: oklch(0.49 0.022 260);
-  --accent: oklch(0.955 0.012 255);
-  --accent-foreground: oklch(0.28 0.04 260);
-  --destructive: oklch(0.53 0.19 27);
-  --border: oklch(0.915 0.006 255);
-  --input: oklch(0.86 0.01 255);
-  --ring: oklch(0.6 0.13 257);
+  --background: #f7f9fc; /* workspace */
+  --foreground: #182230; /* primary text */
+  --card: #ffffff;
+  --card-foreground: #182230;
+  --primary: #635bdf;
+  --primary-hover: #5145cd;
+  --primary-active: #4539b8;
+  --primary-subtle: #ebeafe;
+  --primary-foreground: #ffffff;
+  --secondary: #f3f5f9; /* secondary surface */
+  --secondary-foreground: #526176; /* secondary text */
+  --muted: #f3f5f9;
+  --muted-foreground: #667085;
+  --accent: #ebeafe;
+  --accent-foreground: #4539b8;
+  --destructive: #b42318;
+  --border: #e2e7ef; /* decorative border */
+  --input: #8492a6; /* strong control boundary: 3:1 against white for form controls */
+  --control-border: #cbd5e1; /* quiet control border (filters, secondary controls) */
+  --ring: #635bdf; /* focus indicator */
+  --table-header: #f8fafc;
 
-  --sidebar: oklch(0.235 0.032 262);
-  --sidebar-foreground: oklch(0.8 0.018 258);
-  --sidebar-muted: oklch(0.65 0.022 258);
-  --sidebar-accent: oklch(0.325 0.04 260);
-  --sidebar-border: oklch(0.31 0.032 260);
+  /* Semantic foreground / background pairs. Colour always accompanies a word or an icon. */
+  --success: #067647;
+  --success-subtle: #e8f7ef;
+  --info: #2458a6;
+  --info-subtle: #eaf1ff;
+  --warning: #854d0e;
+  --warning-subtle: #fff4dc;
+  --error: #b42318;
+  --error-subtle: #feecec;
+  --neutral: #526176;
+  --neutral-subtle: #eef1f5;
+
+  /* Manager sidebar. */
+  --sidebar: #192236;
+  --sidebar-brand: #f8fafc;
+  --sidebar-foreground: #d2d9e6;
+  --sidebar-muted: #a5b0c3;
+  --sidebar-icon: #9ba9bf;
+  --sidebar-hover: #263249;
+  --sidebar-accent: #353650;
+  --sidebar-active: #f1efff;
+  --sidebar-active-icon: #c4bfff;
+  --sidebar-indicator: #a5a1ff;
+  --sidebar-border: #344056;
+  --sidebar-count: #f8d48a;
+  --sidebar-count-foreground: #70420b;
 
   /* Chart series. Adjacent-pair colour-vision separation was checked with a validator. */
   --chart-available: #1f6fd1;
@@ -65,6 +92,29 @@
   --color-sidebar-muted: var(--sidebar-muted);
   --color-sidebar-accent: var(--sidebar-accent);
   --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-brand: var(--sidebar-brand);
+  --color-sidebar-icon: var(--sidebar-icon);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-active-icon: var(--sidebar-active-icon);
+  --color-sidebar-indicator: var(--sidebar-indicator);
+  --color-sidebar-count: var(--sidebar-count);
+  --color-sidebar-count-foreground: var(--sidebar-count-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-active: var(--primary-active);
+  --color-primary-subtle: var(--primary-subtle);
+  --color-control-border: var(--control-border);
+  --color-table-header: var(--table-header);
+  --color-success: var(--success);
+  --color-success-subtle: var(--success-subtle);
+  --color-info: var(--info);
+  --color-info-subtle: var(--info-subtle);
+  --color-warning: var(--warning);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-error: var(--error);
+  --color-error-subtle: var(--error-subtle);
+  --color-neutral: var(--neutral);
+  --color-neutral-subtle: var(--neutral-subtle);
   --color-chart-available: var(--chart-available);
   --color-chart-reserved: var(--chart-reserved);
   --color-chart-custody: var(--chart-custody);
@@ -88,9 +138,33 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+    font-size: 0.875rem; /* 14px body */
+  }
+  /* Figures line up in columns and do not jump while they change. */
+  table,
+  dd,
+  [data-figure] {
+    font-variant-numeric: tabular-nums;
+  }
+  /*
+   * V09: iPhone Safari gives native date inputs an intrinsic width and its own alignment, so they
+   * overflow narrow forms and collapse when empty. Keep the native picker; only the box is reset.
+   */
+  input[type='date'] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+  }
+  input[type='date']::-webkit-date-and-time-value {
+    text-align: left;
+    min-height: 1.5em;
+  }
+  input[type='date']::-webkit-datetime-edit {
+    padding: 0;
   }
   dialog::backdrop {
-    background: oklch(0.2 0.03 262 / 0.45);
+    background: rgb(25 34 54 / 0.5);
   }
   summary::-webkit-details-marker {
     display: none;
