@@ -56,6 +56,15 @@ export const setStorageRoleCommand: CommandDefinition<SetStorageRoleRequest, Sto
       throw new AppError(409, 'INVALID_TRANSITION', `Only STORAGE locations can be pick faces; ${location.code} is ${location.type}.`);
     }
     const before = await findStorageLocation(ctx.manager, ctx.warehouse.id, location.id);
+    if (payload.forwardPick && !before?.forwardPick) {
+      const [outgoing] = await ctx.manager.query<unknown[]>(
+        `SELECT t.id FROM wms.tasks t JOIN wms.inventory_balances b ON b.id=t.source_balance_id
+          WHERE t.warehouse_id=$1 AND b.location_id=$2 AND t.type='REPLENISHMENT'
+            AND t.status IN ${CLAIMING_STATUSES_SQL} LIMIT 1`,
+        [ctx.warehouse.id, location.id],
+      );
+      if (outgoing) throw new AppError(409, 'INVALID_TRANSITION', `${location.code} supplies active replenishment work. Finish or reconcile it before changing its role.`);
+    }
     if (!payload.forwardPick && before?.forwardPick) {
       const [dependency] = await ctx.manager.query<{ kind: string }[]>(
         `SELECT 'an enabled replenishment policy' AS kind FROM wms.replenishment_policies

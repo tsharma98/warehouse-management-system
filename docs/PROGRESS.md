@@ -234,3 +234,7 @@ Owner authorizes four REVIEW-REP-01 corrections and integrated acceptance, in `c
 INT-02 R01: original unit/weight queue regressions both failed on 04096ea (nominal max 50 reported despite capacity 30). Shared configured-capacity helper now drives planning room, oversized reporting and waiting-order bounds. Temporary occupancy remains distinct. Focused post-fix validation follows in TEST_PLAN.
 
 R01 focused results: 20/20 integration tests passed (queue correction, existing replenishment planning/outbound), and 2/2 configured-capacity unit tests passed. The original two regression variants failed before correction. No migration or inventory-kernel change.
+
+INT-02 R02: before correction, 4/5 focused role tests failed (all three active statuses and the historical-role provider check). Source promotion now refuses active outgoing replenishment; source execution/provider also fail closed on inconsistent historical roles. Explicit task completion/cancellation/reconciliation remains required; claims are not silently released.
+
+R02 focused validation: 21/21 passed. Owner's INT-02 amendment authorizes autonomous ordinary corrections/release preparation; no routine approval is required. Rich-demo data is optional and must not delay the validated automation candidate.

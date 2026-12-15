@@ -25,6 +25,14 @@ type Queryable = Pick<EntityManager, 'query'>;
  */
 const UNUSABLE_SOURCE: IneligibilityReason[] = ['EXPIRED', 'FROZEN', 'LOCATION_BLOCKED', 'LOCATION_INACTIVE', 'MISSING_METADATA'];
 
+async function isReserveLocation(db: Queryable, warehouseId: string, locationId: string): Promise<boolean> {
+  const [location] = await db.query<{ reserve: boolean }[]>(
+    "SELECT type='STORAGE' AND NOT forward_pick AS reserve FROM wms.locations WHERE warehouse_id=$1 AND id=$2",
+    [warehouseId, locationId],
+  );
+  return location?.reserve ?? false;
+}
+
 /** Recheck a replenishment source under the warehouse lock (start and confirmation). */
 export async function requireReplenishmentSource(ctx: CommandContext, task: TaskRecord) {
   if (!task.sourceBalanceId || !task.lotId || !task.skuId) throw new Error(`Replenishment task ${task.id} has no source.`);
@@ -33,6 +41,9 @@ export async function requireReplenishmentSource(ctx: CommandContext, task: Task
   if (source.condition !== 'ACCEPTED' || source.commitmentId !== null || source.lotId !== task.lotId || source.skuId !== task.skuId
     || source.locationType !== 'STORAGE') {
     throw new AppError(409, 'INVALID_TRANSITION', 'The source no longer matches the task.');
+  }
+  if (!(await isReserveLocation(ctx.manager, ctx.warehouse.id, source.locationId))) {
+    throw new AppError(409, 'INVALID_TRANSITION', 'The source is no longer reserve storage. Reconcile the task before replenishing.');
   }
   const blocking = source.ineligibleReasons.filter((reason) => UNUSABLE_SOURCE.includes(reason));
   if (blocking.length > 0) {
@@ -179,6 +190,7 @@ export async function replenishmentExecutability(db: Queryable, warehouseId: str
   const source = await findBalanceState(db, warehouseId, task.source_balance_id, businessDate);
   if (!source) reasons.push('SOURCE_MISSING');
   else {
+    if (!(await isReserveLocation(db, warehouseId, source.locationId))) reasons.push('SOURCE_NOT_RESERVE');
     for (const reason of source.ineligibleReasons) if (UNUSABLE_SOURCE.includes(reason)) reasons.push(`SOURCE_${reason}`);
     if (!source.frozen && source.reserved + source.claimed > source.quantity) reasons.push('SOURCE_SHORT');
   }
@@ -189,6 +201,7 @@ const REASON_TEXT: Record<string, string> = {
   DESTINATION_INACTIVE: 'The pick face is inactive.',
   DESTINATION_BLOCKED: 'The pick face is blocked.',
   SOURCE_MISSING: 'The reserve source no longer exists.',
+  SOURCE_NOT_RESERVE: 'The source is no longer reserve storage. Reconcile its outstanding work.',
   SOURCE_EXPIRED: 'The reserve stock has expired.',
   SOURCE_FROZEN: 'The reserve stock is frozen by an open exception.',
   SOURCE_LOCATION_BLOCKED: 'The reserve location is blocked.',
