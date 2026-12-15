@@ -148,3 +148,7 @@ FRV remediation (author-validated checkpoint, not independent acceptance) implem
   Each is a no-op in a DIRECT warehouse beyond one settings read.
 - **Web:** `features/replenishment` (manager page) reuses `TaskTable`/`TaskActions`; the worker screen is the existing `TaskWork`.
 - **Contract and integration details:** [REPLENISHMENT_HANDOFF](REPLENISHMENT_HANDOFF.md).
+
+## AUTO-01/02 experimental assignment
+
+Owner-authorized extension, separate from the frozen assessment. `modules/auto-assignment` owns configuration, availability, read-only executable checks, ranking and allocation. It invokes the existing `assignTaskCommand.execute` inside the existing transaction; the optional kernel after-execute callback is composed in `app.ts`, runs before operation persistence and never runs on replay. Every mutation still locks warehouse → actor; candidate user rows are protected against concurrent deactivation. Manager overrides skip the callback. See D-048 and [handoff](AUTO_ASSIGNMENT_HANDOFF.md).

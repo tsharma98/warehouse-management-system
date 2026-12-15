@@ -566,6 +566,13 @@ The amendments D-010–D-012 supersede conflicting earlier scope exclusions only
 - **Decision:** `assessment/final`, created from `c0e8b48`, holds the submission; its later commits change documentation only. Proposed tag `v1.0.0-assessment` on its final head. Recommended: make it the default branch for the assessment, and close PRs #4 to #8 as superseded without deleting branches. `main` is not merged into; RV-02 and incomplete independent acceptance keep that decision for later.
 - **Consequences:** No history is rewritten or deleted. Every branch except `codex/engineering-standards` is contained in it; that branch's unadopted formatter configuration stays there. Details: [SUBMISSION](SUBMISSION.md).
 
+### D-048 — Experimental deterministic automatic assignment (AUTO-01/02)
+- **Status:** Proposed implementation details by Codex under the owner's explicit authorization to implement AUTO-01/02 (2026-12-16). Independent review pending; no assessment decision superseded.
+- **Decision:** Retain the existing warehouse-lock transaction and task.assign handler. Automatic assignment considers only unassigned executable OPEN tasks; manual task.assign suppresses automatic allocation for that command. Available means an explicit per-membership auto-availability flag, initially false. Existing user/membership checks remain authoritative; all roles can opt in, preserving BP-18.
+- **Ranking:** oldest created_at, task ID; then fewest OPEN/IN_PROGRESS/EXCEPTION tasks, user ID. Increment workload during each pass. Existing tasks have no priority field. No type preference or inferred qualifications.
+- **Integration:** optional command-runner after-execute hook, injected by the application, runs once before operation persistence. Read-only task-type executable providers fail closed for unknown types. Worker eligibility can narrow candidates per task. Explicit manager allocation works in either mode. Manual unassignment is preserved for its command; a later lifecycle pass may allocate it.
+- **Consequences:** no scheduler/dependency lifecycle; time-only changes need manager allocation. Original command results describe the handler snapshot; refreshed GETs show subsequent automatic assignments. Audit events share the initiating operation and actor, marked automatic with trigger and ranking evidence. New migration AutoAssignment1797811200001. D-048 may collide with the parallel replenishment branch and must be reconciled at integration.
+
 ---
 
 ## Experimental extension — dedicated replenishment (`claude/replenishment`, 2026-12-16)

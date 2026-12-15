@@ -760,3 +760,28 @@ Coverage against the owner's acceptance scenarios:
 | 11 | Dependent picking only when stock is available | outbound "an order beyond the pick-face stock waits…", FIFO, "cannot be served…" and concurrent-reservation tests |
 | 12 | Manager inspection and overrides | manager page (plan, tasks with assign, cancel and close short, waiting orders); execution cancel and close-short tests |
 | 13 | Shortages and invalid configuration explicit | config refusals; planning shortage/PARTIAL/NO_ROOM explanations; oversized-line flag |
+
+## AUTO-01/02 — Codex, 2026-12-16 (actual local executions)
+
+Baseline `f4fbd7dbb1d1a894cc460689d0a01ddf5e29d854`; isolated `wms-auto-assignment` Docker container/volume, PostgreSQL 17.12 on 55521, separate `_test`/`_e2e` databases; app ports 3151 (browser) and 3251 (demo). Author verification only; independent acceptance pending.
+
+| Executed check | Actual result |
+|---|---|
+| Frozen-lockfile installation, Node 24.24.0 / pnpm 10.34.10 | Pass; no dependency/lockfile change |
+| `pnpm test` | **335 passed**: 61 contracts, 91 API (5 new policy/boundary tests), 183 web |
+| `pnpm test:integration` full regression run | **361 passed**, 23 files, 200.41 s; includes 24 assignment cases and 1 existing-member upgrade/default regression |
+| `pnpm test:e2e` full production-build Chromium run | **78 passed**, 3.5 min; includes 2 new assignment UI scenarios |
+| `pnpm test:provisioning` | **100/100 passed**, disposable managed-provider simulation; no hosted validation |
+| `pnpm build` | Pass; existing large-chunk warning remains |
+| `pnpm typecheck` | Pass for contracts, API, web and browser tests |
+| `pnpm lint` | Pass after typed-boundary/async-function corrections |
+| Final focused checks after the availability variant and sequential transaction-read corrections | 24 assignment integration tests and 2 assignment browser scenarios passed; final typecheck/build passed |
+| Vite worktree isolation smoke | 5251 server served `/api/v1/health` through the 3251 API: `{"status":"ok"}`; dev/demo servers stopped after rehearsal |
+| Isolated `pnpm demo` startup | Pass: 9 migrations, synthetic setup, API on 3251 |
+| Desktop/phone Tasks screen inspection | Inspected at 1440×1100 and 390×844; no document overflow at 390 px |
+
+Coverage maps the owner's scenarios: manual defaults/override (1,9), creation and availability triggers (2), workload and stable IDs (3,7), user/membership/warehouse/provider eligibility and availability (4,5), retained queue/explanations (6), assigned/started/exception preservation (8), operation-linked candidate/workload audits and exact replay (10), manager/worker browser and complete existing regressions (11). Additional real PostgreSQL barriers exercise concurrent auto/manual passes, availability withdrawal and user deactivation; unexpected provider/callback failure rolls back original effects and assignment/audit atomically. Frozen sources, blocked locations and held outbound work remain queued. Unblocking via a production lifecycle command triggers allocation.
+
+Development failures were real and corrected: an overbroad location-update test payload (19/20 initial focus pass), an invalid synthetic hash in the new upgrade fixture (359 passed/1 failed initial full run), and a server-controlled asynchronous checkbox (1/2 initial browser pass). Final full runs above passed after corrections; the availability control now uses a confirmed-state toggle. No prior branch's results are counted as this branch's execution.
+
+Not executed: integrated replenishment, hosted deployment/database checks, physical scanner hardware, independent review, load tests or non-Chromium browsers. Assessment RV-02 status is unchanged despite existing browser regressions passing.

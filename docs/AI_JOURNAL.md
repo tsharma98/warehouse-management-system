@@ -640,3 +640,7 @@ _Numbered J-029 on `codex/ux-review`; renumbered here because J-029 and J-030 we
   - Unit tests, lint, typecheck and build.
   - The fixture `pnpm demo:replenishment` on the isolated demo database, after which the assessment's own walkthrough still passed with dedicated picking enabled.
 - Reflection: the same agent designed, built and tested this; D-050 to D-054 are proposals for the owner, and nothing is independently reviewed.
+
+## 2026-12-16 — AUTO-01/02, Codex
+
+Owner-authorized experimental extension from verified assessment/final/tag `f4fbd7d`, matching Claude's replenishment baseline. Inspected docs, schema, task commands and planning data; found no per-worker shifts/skills/zone grants or stored task priority. Added explicit manager-maintained automatic availability, deterministic queue/workload ranking and read-only executability providers using existing guards, inside the existing command transaction. Added manager controls, policy/integration/browser tests and an existing-data migration test. New fixture failures (strict location payload and password-hash constraint) were corrected; browser testing prompted replacing an async checkbox with an explicit confirmed-state toggle. Actual results are in TEST_PLAN. No subagents, independent approval, hosted changes or replenishment implementation.

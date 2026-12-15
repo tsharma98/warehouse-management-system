@@ -211,3 +211,14 @@ See ARCHITECTURE.md for detailed contracts. Unresolved abnormal partial actual d
 - Switching to DEDICATED does not move existing commitments.
 - Release stays manual (FR-008).
 - No automatic assignment on this branch.
+
+## AUTO-01/02 — experimental extension (owner authorized, 2026-12-16)
+
+**Status: Approved for isolated implementation by the owner's AUTO-01/02 task.** Assessment scope and submission remain frozen.
+
+- Warehouse MANUAL default; explicit AUTOMATIC opt-in; preserve manual assignment/reassignment.
+- Reuse active user/membership eligibility and existing OPEN-task assignment command. Add explicit manager-maintained availability for automatic assignment (default false); no inferred shifts, qualifications or zone permissions.
+- Assign only executable, unassigned OPEN work. Order by existing queue age then task ID (no stored priority exists); choose least active-task workload then stable user ID. Never replace an existing assignee.
+- Audit decisions and manager configuration/availability changes through the command kernel. Expose configuration, availability, unassigned reasons and a manager allocation action on Tasks.
+- Evaluate after successful lifecycle commands in automatic mode; manager action handles time-only/external changes. Generic executable/worker eligibility providers support future integrated task types; unknown types fail closed. No replenishment/inventory policy implementation.
+- Acceptance: the eleven scenarios in the owner's prompt; evidence in TEST_PLAN and AUTO_ASSIGNMENT_HANDOFF.

@@ -16,4 +16,6 @@ export * from './planning.js';
 
 export * from './audit.js';
 
+export * from './auto-assignment.js';
+
 export * from './replenishment.js';
