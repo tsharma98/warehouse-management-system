@@ -55,7 +55,8 @@ Two existing tests changed: one expects the new heading "Control tower", one als
 
 ## 4. Known limits
 
-- **Scope:** no approved requirement names a 2D floor plan. FR-030 is only proposed, and so is the visual direction (D-039).
+- **Scope:** the owner approved FR-030 (2D floor plan) and the visual direction (D-040, first proposed here as "D-039") on 2026-12-15.
+- **Independent visual review:** Codex reviewed `c226022` independently: visual verdict **PASS WITH LIMITATIONS** (owner-reported), VQ-01 to VQ-05 passed, FVA-01 to FVA-03 open. FVA-01 is insufficient tile-border contrast on the floor plan, FVA-02 is ambiguous zone capacity numerator labels, and FVA-03 is usability limits of a large floor plan.
 - **The plan is a schematic.** It is sorted by zone, aisle and rack. Distances and sizes are not real, and it says so.
 - **Large warehouses:** the plan reads at most 2,000 entries per list and says when more exist. VQ-01 to VQ-03 are corrected in `c226022`.
 - **Packing and dispatch tasks have no recorded place.** The plan counts them in a note. Showing them needs an API change.
@@ -71,7 +72,7 @@ Optional tasks from the plan, not started: audit trail with one line per event (
 
 ## 6. Owner decisions
 
-1. **FR-030 and D-039:** approve the floor plan and the visual direction, or keep this branch out of the submission.
+1. **FR-030 and D-039 (now D-040):** approved by the owner on 2026-12-15.
 2. **V-15:** the release candidate still has the worker messages outside the visible screen. The fix exists only here. It can be taken over alone: the changes to `TaskWork.tsx`, and `refused-scan.ts` with its test.
 3. **Integration:** only after PR #8 and an independent review of this branch.
 4. **Quality findings:** decided. The owner assigned VQ-01 to VQ-05 on this branch.

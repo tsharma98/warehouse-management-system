@@ -294,7 +294,7 @@ Kept exactly: 52 px controls, Enter moves to the next field, the saved request a
 | # | Owner decision | Recommendation |
 |---|---|---|
 | 1 | Is the 2D floor plan in scope? FR-012 and FR-022 cover a dashboard and utilization. FR-025 is a **3D** viewer, and P1. No approved requirement names a 2D plan | Approve **FR-030 (proposed):** "Interactive 2D schematic of configured zones and locations with load, limits, conditions, work and drill-down. Presents existing data. Does not fulfil FR-025" |
-| 2 | Approve **D-039 (proposed):** the rules of sections 3 to 6 as visual direction: tighter limit decides the colour, no health score, three kinds of figures, no step line for cancellations | Yes |
+| 2 | Approve **D-039 (proposed; recorded and approved as [D-040](DECISIONS.md) on 2026-12-15, because D-039 was already used):** the rules of sections 3 to 6 as visual direction: tighter limit decides the colour, no health score, three kinds of figures, no step line for cancellations | Yes |
 | 3 | D-038, pages and drawers | Still proposed. The visual branch keeps the existing split |
 | 4 | V-15: worker messages out of sight | Decide whether it must be fixed in the release candidate. It is not a data error, but it makes a refused scan easy to miss |
 

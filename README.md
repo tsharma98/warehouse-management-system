@@ -112,9 +112,10 @@ The tests were written and run by the agents that built the system. Reviews by t
 
 **Open**
 - **RV-02 blocks the release:** a command retried after another manager signed in could be applied twice. The author's correction and its tests are in the code, but the independent check has not accepted it.
-- The corrections UX-01 to UX-04 and RV-01 to RV-04 wait for that check ([checklist](docs/CODEX_ACCEPTANCE_CHECKLIST.md), [details](docs/RELEASE_INTEGRATION_HANDOFF.md#review-findings)). So does the visual interface ([handoff](docs/VISUAL_HANDOFF.md)).
-- The floor plan (FR-030) and the visual direction (D-039) are proposed. The owner has not approved them yet.
-- If goods leave incompletely or cannot be identified, the order stays blocked. How it should end is an owner decision ([D-036](docs/DECISIONS.md)).
+- The corrections UX-01 to UX-04 and RV-01 to RV-04 wait for that check ([checklist](docs/CODEX_ACCEPTANCE_CHECKLIST.md), [details](docs/RELEASE_INTEGRATION_HANDOFF.md#review-findings)).
+- The visual interface passed Codex's independent visual review **with limitations** (owner-reported). Still open: floor-plan tile borders have too little contrast (FVA-01), the zone capacity labels are ambiguous (FVA-02), and a large floor plan is hard to use (FVA-03). This is not a claim of full accessibility compliance.
+- The owner approved the floor plan (FR-030) and the visual direction (D-040, first proposed as "D-039") on 2026-12-15.
+- If goods leave incompletely or cannot be identified, the order stays blocked. The owner accepted this as a submission limitation. How such an order should end is still undecided ([D-036](docs/DECISIONS.md)).
 
 **By design in this release**
 - Workers pick directly from storage. There is no replenishment, partial shipment, cycle count or minimum shelf life.

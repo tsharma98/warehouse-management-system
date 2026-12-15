@@ -4,6 +4,8 @@ For the owner. Claude Code, 2026-12-15. **The author's own report, not an indepe
 
 **Verdict: the product is complete and stable in the author's tests. It is not ready to merge or deploy, because RV-02 is still open.**
 
+**Update, 2026-12-15 (owner decisions):** Codex reviewed `c226022` independently. The owner reports a **visual** verdict of **PASS WITH LIMITATIONS**: VQ-01 to VQ-05 passed, and FVA-01 to FVA-03 stay open. This is independent acceptance of the visual interface only. It is not overall release acceptance and not full accessibility compliance. The owner's decisions are in Â§4.
+
 | | |
 |---|---|
 | **Application candidate** | **`c2260222741a182ebdd13d91cd148ee7cc3e707e`** on `claude/visual-wms`. Later commits change only documents |
@@ -48,14 +50,15 @@ Rules and evidence: [quality report](VISUAL_QA_REPORT.md#corrections-after-this-
 | Issue | Who closes it |
 |---|---|
 | **RV-02:** a command retried after another manager has signed in could be applied again. The code contains the author's correction and its tests pass, but the owner reports that Codex's check of the functional candidate ended in **FAIL** and that this point is unresolved. Not investigated here | Codex, then the owner |
-| **No independent review** of this candidate: the corrections of UX-01 to UX-04 and RV-01 to RV-04, and the visual interface | Codex, or another reviewer who did not write it |
+| **No independent functional acceptance** of this candidate: the corrections of UX-01 to UX-04 and RV-01 to RV-04. (The visual interface has passed with limitations, see the update above) | Codex, or another reviewer who did not write it |
 
 ### Acceptable with explicit limitations
 
 | Issue | Effect |
 |---|---|
-| D-036 | An order whose goods left incompletely or cannot be identified stays blocked. Stock stays correct |
-| FR-001 | Name and time zone of the warehouse come from the installation command. There is no screen for them |
+| D-036 | An order whose goods left incompletely or cannot be identified stays blocked. Stock stays correct. **Accepted by the owner as a submission limitation**; the final policy is unresolved |
+| FR-001 | Name and time zone of the warehouse come from the installation command. There is no screen for them. **Accepted by the owner as a submission limitation** |
+| FVA-01 to FVA-03 (independent visual review) | Floor-plan tile borders have insufficient contrast. Zone capacity numerator labels are ambiguous. A large floor plan has usability limits. Not corrected |
 | Never hosted | Supabase roles and pooler, Railway proxy and HTTPS are unproven. First deployment for demo data only |
 | Large data | Product lists show 200 products. With more than 200 active tasks, an order may not name who has its task. Planning, adjustments and the floor plan table become very long (VQ-09). Reservation slows as order history grows (FA-09) |
 | Adjustment form | *Discovery time* and *receipt time* use the time zone of the device, not of the warehouse. The planning page does the same for its calculation time (VQ-16) |
@@ -67,13 +70,17 @@ Cosmetic findings VQ-06, VQ-10 to VQ-13 and VQ-18 Â· warehouse settings screen Â
 
 ## 4. Decisions for the owner
 
-| Decision | Recommendation |
+Recorded on 2026-12-15 from the owner's explicit decisions ([DECISIONS](DECISIONS.md), [REQUIREMENTS](REQUIREMENTS.md)):
+
+| Decision | Owner's decision |
 |---|---|
-| FR-030 (2D floor plan) and D-039 (visual direction) | Approve. **Still only proposed** |
-| D-037 (Dockerfile) | Approve. Needed for Railway |
-| D-038 (recovery of an unfinished command) | Wait for Codex on RV-02 |
-| D-036 and FR-001 | Accept as limitations for the submission |
-| D-032 (database setup) | Keep provisional until the hosted check passes |
+| FR-030 (2D floor plan) | **Approved** |
+| D-040 (visual direction, first proposed as "D-039"; renumbered because D-039 was already used) | **Approved**, with the documented visual limitations FVA-01 to FVA-03 |
+| D-037 (Dockerfile) | **Approved**, subject to actual hosted validation |
+| FR-001 | Installation-only configuration **accepted as a submission limitation** |
+| D-036 | Fail-closed behaviour **accepted as a submission limitation**. The final policy is unresolved |
+| D-038 (recovery of an unfinished command) | **Pending** |
+| D-032 (database setup) | **Provisional** until hosted validation |
 
 ## 5. Git integration
 
@@ -91,12 +98,12 @@ Cosmetic findings VQ-06, VQ-10 to VQ-13 and VQ-18 Â· warehouse settings screen Â
 
 ## 6. Deployment
 
-Prerequisites: sections 3 (blocking) and 5 done, D-037 approved, accounts on Railway and Supabase with a plan chosen. Then follow the [checklist](DEPLOYMENT.md#checklist). The local rehearsals found nothing else that prevents a deployment with **demo data**. Not for real warehouse data.
+Prerequisites: sections 3 (blocking) and 5 done (D-037 is approved), accounts on Railway and Supabase with a plan chosen. Then follow the [checklist](DEPLOYMENT.md#checklist). The local rehearsals found nothing else that prevents a deployment with **demo data**. Not for real warehouse data.
 
 ## 7. Next actions
 
-1. Codex: finish RV-02 and review the candidate ([checklist](CODEX_ACCEPTANCE_CHECKLIST.md), [visual checklist](VISUAL_HANDOFF.md#7-checklist-for-the-independent-review)).
-2. Owner: decisions in section 4.
+1. Codex: finish RV-02 and the functional review ([checklist](CODEX_ACCEPTANCE_CHECKLIST.md)). The visual review is done.
+2. Owner: D-038 after RV-02. The other decisions in section 4 are recorded.
 3. Integrate (section 5), then deploy (section 6).
 4. **If RV-02 is not closed by 16 December:** submit the branch and the local demo, and name RV-02 as open. Do not merge.
 

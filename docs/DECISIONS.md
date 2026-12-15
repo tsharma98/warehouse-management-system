@@ -348,6 +348,7 @@ The amendments D-010–D-012 supersede conflicting earlier scope exclusions only
   - Passwords are sent as SQL literals, as in `provision.sql`. Check the provider's statement logging first, or reset them afterwards with psql `\password`.
   - Compatibility with hosted Supabase is unverified until the hosted smoke test.
 - **Status note (2026-12-14):** Still provisionally accepted (owner, FOUNDATION-002 handoff). Actual hosted validation is outstanding; it does not block local development.
+- **Status note (2026-12-15):** The owner keeps this decision provisional until hosted validation.
 
 ### D-033 — Command kernel implementation conventions
 - **Status:** Accepted (owner, 2026-12-14), subject to consistency with the approved historical replay and authorization contracts (ARCHITECTURE §4, D-024, D-025). Where this entry and those contracts differ, the contracts govern. Proposed by Claude Code in FOUNDATION-002. Independent review is pending.
@@ -446,14 +447,16 @@ The amendments D-010–D-012 supersede conflicting earlier scope exclusions only
 - **Context:** OUTBOUND + RECOVERY implements D-022/ARCHITECTURE §3. The approved design explicitly leaves terminal treatment of incomplete or identity-uncertain actual departure to the owner.
 - **Current approved behavior:** Record a physical exception and block normal execution. Implementation retains last verified custody, records the observation, holds the order and refuses recovery/departure resolution while this exception is open. Verified complete departure uses the existing shared shipment/deduction guard.
 - **Owner question:** What verified reconciliation and terminal order/shipment treatment should represent goods that actually departed incompletely or whose identity cannot be established? No partial-shipment or automatic reversal policy is invented here. This does not block unrelated normal operations.
+- **Owner disposition (2026-12-15):** The current fail-closed behaviour is accepted as a **submission limitation**. The final departure reconciliation policy **remains unresolved**, so this decision stays open.
 
 ### D-037 — Production image built from a root Dockerfile
-- **Status:** Proposed by Claude Code; owner approval required. Not a change to D-018. (The hosting references here first said D-016 by mistake.)
+- **Status:** **Accepted** (owner, 2026-12-15), **subject to actual hosted validation**. Proposed by Claude Code, 2026-12-14. Not a change to D-018. (The hosting references here first said D-016 by mistake.)
 - **Date:** 2026-12-14
 - **Context:** D-018 chose Railway but not how the app is built there. The repository had no tested way to run the production build outside a developer machine.
 - **Decision:** One multi-stage `Dockerfile` (Node 24.24.0, frozen lockfile, production dependencies only, non-root user) that serves the API and web app. Migrations and the seed stay outside the app service. Service settings are entered in Railway's dashboard.
 - **Alternatives:** Railway's automatic builder, which cannot be rehearsed locally in the same form. `railway.json`, which [Railway no longer accepts for new services](https://docs.railway.com/config-as-code).
 - **Consequences:** The same image runs locally (`pnpm test:image`) and on any container host. The base image needs occasional updates. Its behaviour on Railway is unverified.
+- **Acceptance condition (2026-12-15):** Until the hosted deployment and smoke test pass ([DEPLOYMENT](DEPLOYMENT.md#checklist)), the Railway part remains unproven. If it fails there, the owner revisits this decision.
 
 ### D-038 — Manager screens: record pages, and drawers for commands
 - **Status:** Proposed by Claude Code; owner approval required. No business rule, contract or dependency changes.
@@ -463,3 +466,19 @@ The amendments D-010–D-012 supersede conflicting earlier scope exclusions only
 - **Alternatives:** A component library and an icon package, which add dependencies for parts the browser already provides.
 - **Consequences:** New command forms use `CommandDialog`. Where a repeat could count goods twice, use `usePendingCommand`; the in-memory `useCommand` is only for changes protected by a version, a unique code or a task state.
 - **Amended while still proposed (2026-12-15):** the first version claimed that a hook mounted outside the drawer was enough. Codex disproved that ([UX-01](reviews/PRODUCT_UX_REVIEW_CODEX.md)) and advises approval only after it has checked the corrections. The two sentences on refused retries and on the user were added after the [final revalidation](reviews/FINAL_RELEASE_REVALIDATION_CLAUDE.md) (RV-01, RV-02).
+- **Status (2026-12-15):** Still pending (owner). Not approved while RV-02 is open.
+
+### D-040 — Visual direction of the manager and worker screens
+- **Status:** **Accepted** (owner, 2026-12-15), with the documented visual limitations below. Proposed by Claude Code, 2026-12-14.
+- **Date:** 2026-12-15
+- **ID note:** Proposed in [VISUAL_DESIGN_SPEC](VISUAL_DESIGN_SPEC.md) §8 as "D-039". That number was already used by Codex for "Scoped formatting and backend refactor review conventions" on `codex/engineering-standards` (`7dc4a2a`). That proposal was never adopted, and its text is preserved [as evidence](reviews/evidence/engineering-standards/D039_AT_7dc4a2a.txt). To keep IDs unique, the visual direction is recorded as **D-040**. Older documents that say "D-039 (visual direction)" mean this decision, and they are left as written.
+- **Context:** FR-030 and the visual interface on `claude/visual-wms` needed one set of rules for colour, figures and charts. They present existing data only.
+- **Decision:** The rules of [VISUAL_DESIGN_SPEC](VISUAL_DESIGN_SPEC.md) sections 3 to 6 are the visual direction. The tighter limit decides the colour. There is no health score. There are three kinds of figures. There is no step line for cancellations.
+- **Consequences:**
+  - No business rule, contract or dependency changes.
+  - Codex reviewed application `c226022` independently, and the owner reports a visual verdict of **PASS WITH LIMITATIONS**. All five corrections VQ-01 to VQ-05 passed. The review report itself is not published in this repository at this checkpoint.
+  - The independently reported limitations stay open:
+    - **FVA-01:** the contrast of floor-plan tile borders is insufficient.
+    - **FVA-02:** the labels of the numerator of zone capacity are ambiguous.
+    - **FVA-03:** a large floor plan has usability limits.
+  - This is not a claim of full accessibility compliance (NFR-008 stays deferred), and not overall release acceptance.

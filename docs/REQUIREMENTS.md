@@ -2,6 +2,8 @@
 
 > **Implementation status, 2026-12-15:** every P0 requirement is implemented and tested, with the limits listed in [REQUIREMENTS_AUDIT.md](REQUIREMENTS_AUDIT.md). P1 is deferred. The text below is the approved baseline and is unchanged, including its wording "pending" and "planned".
 
+> **Owner decisions, 2026-12-15:** FR-030 added and approved. FR-001 is accepted for the submission with installation-only warehouse settings as an explicit limitation ([audit](REQUIREMENTS_AUDIT.md)); its text below is unchanged.
+
 > Status: Approved product baseline, 2026-12-13. Implementation and verification pending. Owner-approved P0 is binding; P1 conditional on validated P0; P2 excluded from assessment. Baseline ffacf68 (owner-verified).
 
 ## Conventions
@@ -42,6 +44,7 @@
 | FR-027 | Natural-language warehouse assistant grounded in authorized operational data, no bypass of deterministic constraints or independent mutation. | P1 | Approved | C-F27; D-012 | AT-27 |
 | FR-028 | Dedicated cycle counting/stocktakes; verify count reconciliation without blind overwrite. | P1 | Approved | C-F10; D-007 | P1-T04 |
 | FR-029 | Configurable minimum shelf life and advanced allocation policies; verify configured eligibility. | P1 | Approved | C-F13; D-005 | P1-T05 |
+| FR-030 | Interactive 2D schematic of configured zones and locations with load, limits, conditions, work and drill-down. Presents existing data. Does not fulfil FR-025. | Not set by the owner | Approved (owner, 2026-12-15) | [VISUAL_DESIGN_SPEC](VISUAL_DESIGN_SPEC.md) §8 #1; D-040 | `apps/web/tests/e2e/visual.spec.ts`; independent visual review, owner-reported PASS WITH LIMITATIONS (FVA-01–03) |
 
 DOC-01 — parallel targeted benchmarking of Fynd, SAP EWM, Oracle WMS, Manhattan Active WM, Infor WMS and Dynamics 365; investigate Gartner Magic Quadrant and Critical Capabilities where accessible. Cite official sources and distinguish observed features from inference; no unsupported rankings or alignment claims. Do not gate implementation on this research.
 ## 2. Non-functional requirements

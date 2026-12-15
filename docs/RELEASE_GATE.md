@@ -2,6 +2,8 @@
 
 For the owner. Claude Code, 2026-12-15, the day before submission. Documentation and read-only checks only. **This is the author's report, not an acceptance.** The candidate is **not accepted and not production-ready.**
 
+**Updated the same day with the owner's decisions (§3) and Codex's independent visual verdict on `c226022`, reported by the owner: PASS WITH LIMITATIONS.** VQ-01 to VQ-05 passed, and FVA-01 to FVA-03 are open. This accepts the visual interface only. It is not overall release acceptance and not full accessibility compliance. The application is unchanged: no file in `apps`, `packages`, `infra`, the Dockerfile, the lockfile or `package.json` differs from `c226022`.
+
 ## 1. Git status (verified 2026-12-15)
 
 | | |
@@ -23,14 +25,24 @@ Nothing valuable is unpublished by Claude Code.
 | Gate | State |
 |---|---|
 | **Already satisfied** | Lint, type check and build pass. Tests pass: 253 unit, 336 integration and 65 browser. On-screen figures match SQL with 0 differences. The demo rehearsal passes. Provisioning simulation passes 100 of 100. The image rehearsal with TLS passes. CI is green. The candidate contains PRs #4–#8. API, migrations, contracts and Dockerfile are unchanged from PR #8 |
-| **Needs owner approval** | The decisions in §3, the merge of PR #8, and the deployment itself |
-| **Needs independent review** | (1) **RV-02**, by Codex. (2) The candidate as a whole: the UX-01–04 and RV-01–04 corrections and the visual interface ([checklist](CODEX_ACCEPTANCE_CHECKLIST.md), [visual checklist](VISUAL_HANDOFF.md#7-checklist-for-the-independent-review)) |
+| **Independent visual review** | Done: Codex, PASS WITH LIMITATIONS (owner-reported). Open limitations: FVA-01 (floor-plan tile-border contrast), FVA-02 (ambiguous zone capacity numerator labels), FVA-03 (usability of a large floor plan) |
+| **Owner decisions recorded** | FR-030 and D-040 approved. D-037 approved, subject to hosted validation. FR-001 and D-036 accepted as submission limitations |
+| **Needs owner approval** | D-038 (pending), D-032 (provisional until hosting), the merge of PR #8, and the deployment itself |
+| **Needs independent review** | (1) **RV-02**, by Codex. (2) Functional acceptance of the UX-01–04 and RV-01–04 corrections ([checklist](CODEX_ACCEPTANCE_CHECKLIST.md)) |
 | **Unresolved release blocker** | **RV-02:** a retried command could be applied again after another manager signs in. The code contains the author's correction, and the author's tests pass. **Those tests do not close RV-02.** The owner reports that Codex's check ended in FAIL. Claude Code has not investigated further |
 | **Hosted validation (never done)** | On Supabase: the managed role recipe, the verifier after migration, the pooler in session mode, TLS `verify-full` with the CA, and `DATABASE_POOL_MAX=5` (D-032). On Railway: the root Dockerfile build, the health check and `TRUST_PROXY=1` behind its proxy (D-037). Then the smoke test ([DEPLOYMENT §4](DEPLOYMENT.md)) and the first backup |
 
 ## 3. Owner decisions
 
-Nothing below is recorded as approved.
+**Outcome, 2026-12-15** (recorded in [DECISIONS](DECISIONS.md) and [REQUIREMENTS](REQUIREMENTS.md)):
+- **FR-030:** approved.
+- **D-039 → D-040:** the visual direction is approved with the documented limitations. It is recorded as **D-040** because Codex had already used D-039 for an unadopted engineering-standards proposal, which is kept as [evidence](reviews/evidence/engineering-standards/D039_AT_7dc4a2a.txt).
+- **D-037:** approved, subject to actual hosted validation.
+- **FR-001** and **D-036:** accepted as submission limitations. The departure reconciliation policy of D-036 is unresolved.
+- **D-038:** pending.
+- **D-032:** provisional until hosted validation.
+
+The table below is the briefing as prepared before the decisions, kept as written.
 
 | Item | Exact text (status) | Implementation | Recommendation | Consequence |
 |---|---|---|---|---|
@@ -60,7 +72,7 @@ Nothing below is recorded as approved.
 
 **A. RV-02 is closed and hosting is validated in time**
 1. Codex reports PASS on RV-02 and the independent review in `docs/reviews`. If the fix lands on another branch, merge it into `claude/visual-wms` and rerun the [regression list](VISUAL_INTEGRATION_CHECKLIST.md#5-regression-on-the-merged-commit).
-2. The owner records the decisions in §3.
+2. The owner decides D-038. The other decisions in §3 are recorded.
 3. Integrate following [FINAL_DELIVERY §5](FINAL_DELIVERY.md): a normal push to PR #8, CI, a merge commit into `main`, then CI on `main`.
 4. Deploy following the [checklist](DEPLOYMENT.md#checklist) with demo data. Record the results in TEST_PLAN §8.
 5. Submit `main`, the hosted URL and the review reports. The release is still for demo data only, not for real warehouse data.
@@ -69,11 +81,11 @@ Nothing below is recorded as approved.
 1. Merge nothing, deploy nothing and close no PRs.
 2. Submit the published candidate: `claude/visual-wms` with application `c226022`, PR #8 and this document.
 3. Show the local demo ([DEMO.md](DEMO.md), rehearsed on `c226022`).
-4. State plainly: "Release candidate, author-validated, **not independently accepted**. RV-02 is an open release blocker. Never hosted." Link [FINAL_DELIVERY §3](FINAL_DELIVERY.md) for the full list of limitations.
+4. State plainly: "Release candidate. Functionally author-validated and **not independently accepted**. The visual interface passed an independent review with limitations (FVA-01–03). RV-02 is an open release blocker. Never hosted." Link [FINAL_DELIVERY §3](FINAL_DELIVERY.md) for the full list of limitations.
 
 ## 6. Next actions, in order
 
-1. Codex: rule on RV-02, then review the candidate.
-2. Owner: decide FR-001, FR-030, D-036, D-037 and D-039 now. D-038 waits for item 1. D-032 waits for hosting.
+1. Codex: rule on RV-02, then complete the functional review. (The visual review is done.)
+2. Owner: decide D-038 after item 1. D-032 waits for hosting. The other decisions are recorded.
 3. Owner: complete the safe preparations in §4.
 4. If item 1 passes, follow procedure A. If it has not passed by the submission cut-off on 16 December, follow procedure B.
