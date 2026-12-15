@@ -1,4 +1,5 @@
 import type { LoadStep } from './load';
+import type { Fill } from './view-modes';
 
 /** One colour per load step, the same on the floor plan and on the control tower. */
 export const STEP_CLASS: Record<LoadStep, string> = {
@@ -20,3 +21,11 @@ export const LOAD_LEGEND: readonly (readonly [className: string, label: string])
   [STEP_CLASS.over, 'Above the limit'],
   [STEP_CLASS.unknown, 'No limit, or load unknown'],
 ];
+
+/** The 2D class of every fill of the floor plan's views. */
+export const FILL_CLASS: Record<Fill, string> = {
+  ...STEP_CLASS,
+  held: 'border-red-400 bg-red-100',
+  marked: 'border-chart-available bg-load-medium',
+  none: 'bg-card',
+};

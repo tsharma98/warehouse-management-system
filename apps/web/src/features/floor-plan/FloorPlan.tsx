@@ -1,4 +1,4 @@
-import type { Balance, Location, Task, WarehouseException } from '@wms/contracts';
+import type { Location, Task, WarehouseException } from '@wms/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -13,50 +13,28 @@ import { cn } from '@/lib/utils';
 import { LOCATION_TYPE_LABELS, useAllLocations, useSkus, useZones, warehouseKey } from '../setup/data';
 import { useActiveTasks, useHeldStock, useOpenExceptions, useProductStock } from './data';
 import { buildPlan, type PlanZone } from './layout';
-import { loadStep, loadText, units, utilization, zoneTotals } from './load';
+import { units, utilization, zoneTotals } from './load';
 import { LocationDrawer } from './LocationDrawer';
 import { LocationTable } from './LocationTable';
+import { FloorPlan3D } from './spatial/FloorPlan3D';
 import { exceptionsByPlace, tasksByPlace } from './marks';
-import { LOAD_LEGEND, STEP_CLASS } from './steps';
+import { FILL_CLASS } from './steps';
+import { appearance, locationSentence, MODE_LEGEND, MODES, sumByPlace, type Mode, type ModeInput } from './view-modes';
 
-const COLOURS = [
-  { id: 'load', label: 'Utilization' },
-  { id: 'held', label: 'Held stock' },
-  { id: 'work', label: 'Active work' },
-  { id: 'product', label: 'One product' },
+type Colour = Mode;
+
+/** The 2D plan stays the default: it needs no graphics device and is the proven view. */
+const VIEWS = [
+  { id: 'plan', label: '2D plan' },
+  { id: '3d', label: '3D' },
+  { id: 'table', label: 'Table' },
 ] as const;
-type Colour = (typeof COLOURS)[number]['id'];
-
-const MARKED = 'border-chart-available bg-load-medium';
-const HELD = 'border-red-400 bg-red-100';
-
-const LEGEND: Record<Colour, readonly (readonly [string, string])[]> = {
-  load: LOAD_LEGEND,
-  held: [
-    ['bg-card', 'None'],
-    [HELD, 'Held, rejected, damaged, restricted or unidentified goods'],
-  ],
-  work: [
-    ['bg-card', 'No active task'],
-    [MARKED, 'Active tasks'],
-  ],
-  product: [
-    ['bg-card', 'Not here'],
-    [MARKED, 'Units of the chosen product, in any condition'],
-  ],
-};
 
 interface Look {
   className: string;
   /** What the tile says in this view. Never colour alone. */
   text: string;
 }
-
-const sumByPlace = (balances: Balance[]): Map<string, number> => {
-  const sums = new Map<string, number>();
-  for (const balance of balances) sums.set(balance.locationId, (sums.get(balance.locationId) ?? 0) + balance.quantity);
-  return sums;
-};
 
 /**
  * The configured zones and locations as a schematic, with live load, limits, held goods and work.
@@ -65,9 +43,10 @@ const sumByPlace = (balances: Balance[]): Map<string, number> => {
 export function FloorPlan({ warehouseId, timezone }: { warehouseId: string; timezone?: string }) {
   const client = useQueryClient();
   const [params, setParams] = useSearchParams();
-  const colour = COLOURS.find((option) => option.id === params.get('colour'))?.id ?? 'load';
+  const colour = MODES.find((option) => option.id === params.get('colour'))?.id ?? 'load';
   const skuId = params.get('sku') ?? '';
-  const asTable = params.get('view') === 'table';
+  const view = VIEWS.find((option) => option.id === params.get('view'))?.id ?? 'plan';
+  const asTable = view === 'table';
   const showInactive = params.get('inactive') === 'true';
   const set = (values: Record<string, string | null>) =>
     setParams(
@@ -130,31 +109,24 @@ export function FloorPlan({ warehouseId, timezone }: { warehouseId: string; time
   const selected = locations.data.items.find((location) => location.code === params.get('location'));
   const sku = skus.data?.items.find((item) => item.id === skuId);
 
+  const modeInput: ModeInput = {
+    mode: colour,
+    held: { ready: Boolean(held.data), failed: held.isError, units: heldUnits },
+    work: work.at,
+    tasksFailed: tasks.isError,
+    skuId,
+    product: { ready: Boolean(product.data), failed: product.isError, units: productUnits },
+  };
   function look(location: Location): Look {
-    if (colour === 'held') {
-      if (!held.data) return { className: 'bg-card', text: held.isError ? 'Unavailable' : '…' };
-      const restricted = heldUnits.get(location.id) ?? 0;
-      const unidentified = location.load.unidentifiedUnits;
-      return { className: restricted + unidentified > 0 ? HELD : 'bg-card', text: [restricted ? `${restricted} held` : null, unidentified ? `${unidentified} unidentified` : null].filter(Boolean).join(', ') || 'None held' };
-    }
-    if (colour === 'work') {
-      const count = work.at.get(location.id)?.length ?? 0;
-      return { className: count ? MARKED : 'bg-card', text: tasks.isError ? 'Unavailable' : count ? `${count} active ${count === 1 ? 'task' : 'tasks'}` : 'No active task' };
-    }
-    if (colour === 'product') {
-      const count = productUnits.get(location.id) ?? 0;
-      if (!skuId) return { className: 'bg-card', text: 'Choose a product' };
-      if (!product.data) return { className: 'bg-card', text: product.isError ? 'Unavailable' : '…' };
-      return { className: count ? MARKED : 'bg-card', text: count ? units(count) : 'Not here' };
-    }
-    return { className: STEP_CLASS[loadStep(location)], text: loadText(location) };
+    const seen = appearance(location, modeInput);
+    return { className: FILL_CLASS[seen.fill], text: seen.text };
   }
 
   const extra = colour === 'held' ? held : colour === 'product' && skuId ? product : undefined;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <ToggleGroup label="Colour the plan by" options={COLOURS} value={colour} onChange={(value) => set({ colour: value === 'load' ? null : value })} />
+        <ToggleGroup label="Colour the plan by" options={MODES} value={colour} onChange={(value) => set({ colour: value === 'load' ? null : value })} />
         {colour === 'product' ? (
           <Select aria-label="Product" className="w-full sm:h-8 sm:w-60" value={skuId} onChange={(event) => set({ sku: event.target.value })}>
             <option value="">Choose a product…</option>
@@ -172,7 +144,7 @@ export function FloorPlan({ warehouseId, timezone }: { warehouseId: string; time
           </Button>
         ) : null}
         <div className="ml-auto flex items-center gap-2">
-          <ToggleGroup label="Show as" options={[{ id: 'plan', label: 'Plan' }, { id: 'table', label: 'Table' }]} value={asTable ? 'table' : 'plan'} onChange={(value) => set({ view: value === 'table' ? 'table' : null })} />
+          <ToggleGroup label="Show as" options={VIEWS} value={view} onChange={(value) => set({ view: value === 'plan' ? null : value })} />
           <Button type="button" size="sm" variant="ghost" onClick={() => void refreshAfterCommand(client, warehouseKey(warehouseId))}>
             <Icon name="refresh" />
             Refresh
@@ -198,7 +170,24 @@ export function FloorPlan({ warehouseId, timezone }: { warehouseId: string; time
         </Notice>
       ) : null}
 
-      {asTable ? (
+      {view === '3d' ? (
+        <FloorPlan3D
+          warehouseId={warehouseId}
+          timezone={timezone}
+          zones={zone ? [zone] : zones.data.items}
+          allZones={zones.data.items}
+          locations={shown}
+          mode={colour}
+          modeInput={modeInput}
+          tasksAt={work.at}
+          exceptionsAt={problems.at}
+          marksKnown={tasks.isSuccess && exceptions.isSuccess}
+          selected={selected}
+          onSelect={(code) => set({ location: code })}
+          onZone={(code) => set({ zone: code })}
+          onFallback={(next) => set({ view: next === 'plan' ? null : next })}
+        />
+      ) : asTable ? (
         <LocationTable locations={plan.areas.flatMap((area) => area.zones.flatMap((entry) => entry.aisles.flatMap((aisle) => aisle.locations)))} tasks={work.at} exceptions={problems.at} onOpen={(code) => set({ location: code })} />
       ) : (
         <PlanGrid single={Boolean(zone)}>
@@ -230,9 +219,9 @@ export function FloorPlan({ warehouseId, timezone }: { warehouseId: string; time
       {shown.length === 0 && zone ? <p className="text-sm text-muted-foreground">No active location in this zone.</p> : null}
 
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 text-xs text-muted-foreground">
-        {asTable ? null : <Legend colour={colour} />}
+        {view === 'plan' ? <Legend colour={colour} /> : null}
         <div className="space-y-1">
-          <p className="font-medium text-foreground">Schematic: arranged by zone, aisle and rack. Not a measured drawing.</p>
+          {view === '3d' ? null : <p className="font-medium text-foreground">Schematic: arranged by zone, aisle and rack. Not a measured drawing.</p>}
           {work.elsewhere.length > 0 ? (
             <p>
               {work.elsewhere.length} active {work.elsewhere.length === 1 ? 'task has' : 'tasks have'} no recorded place (packing and dispatch).{' '}
@@ -254,7 +243,7 @@ export function FloorPlan({ warehouseId, timezone }: { warehouseId: string; time
       </div>
       {inactive > 0 ? <Checkbox id="plan-inactive" label={`Show ${inactive} inactive ${inactive === 1 ? 'location' : 'locations'}`} checked={showInactive} onChange={(checked) => set({ inactive: checked ? 'true' : null })} /> : null}
 
-      {selected ? (
+      {selected && view !== '3d' ? (
         <LocationDrawer
           key={selected.id}
           warehouseId={warehouseId}
@@ -329,20 +318,7 @@ function ZoneBox({ entry, onSelect, children }: { entry: PlanZone; onSelect?: ()
 function Tile({ location, look, tasks, exceptions, first, onOpen }: { location: Location; look: Look; tasks?: Task[]; exceptions?: WarehouseException[]; first: boolean; onOpen: () => void }) {
   const place = [location.spatial.rack ? `rack ${location.spatial.rack}` : null, location.spatial.level ? `level ${location.spatial.level}` : null].filter(Boolean).join(', ');
   const used = utilization(location);
-  const state = [location.active ? null : 'inactive', location.blocked ? 'blocked' : null].filter(Boolean).join(', ');
-  const sentence = [
-    `${location.code}, ${LOCATION_TYPE_LABELS[location.type].toLowerCase()}`,
-    state || null,
-    look.text,
-    `${units(location.load.physicalUnits)} stored`,
-    location.load.pendingIncomingUnits ? `${location.load.pendingIncomingUnits} on the way` : null,
-    location.load.unidentifiedUnits ? `${location.load.unidentifiedUnits} unidentified` : null,
-    used?.weightUnknown ? 'weight unknown' : null,
-    tasks ? `${tasks.length} active ${tasks.length === 1 ? 'task' : 'tasks'}` : null,
-    exceptions ? `${exceptions.length} open ${exceptions.length === 1 ? 'exception' : 'exceptions'}` : null,
-  ]
-    .filter(Boolean)
-    .join(', ');
+  const sentence = locationSentence(location, look, tasks, exceptions);
   return (
     <button
       type="button"
@@ -378,7 +354,7 @@ function Tile({ location, look, tasks, exceptions, first, onOpen }: { location: 
 function Legend({ colour }: { colour: Colour }) {
   return (
     <ul aria-label="Legend" className="flex flex-wrap gap-x-4 gap-y-1.5">
-      {[...LEGEND[colour], ['load-blocked', 'Blocked: takes no new goods'] as const].map(([className, label]) => (
+      {[...MODE_LEGEND[colour].map(([fill, label]) => [FILL_CLASS[fill], label] as const), ['load-blocked', 'Blocked: takes no new goods'] as const].map(([className, label]) => (
         <li key={label} className="flex items-center gap-1.5">
           <span aria-hidden="true" className={cn('size-3.5 rounded-[3px] border border-input', className)} />
           {label}
