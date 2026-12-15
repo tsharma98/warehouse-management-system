@@ -1,0 +1,79 @@
+# Release gate
+
+For the owner. Claude Code, 2026-12-15, the day before submission. Documentation and read-only checks only. **This is the author's report, not an acceptance.** The candidate is **not accepted and not production-ready.**
+
+## 1. Git status (verified 2026-12-15)
+
+| | |
+|---|---|
+| Application candidate | `c2260222741a182ebdd13d91cd148ee7cc3e707e`, on `claude/visual-wms`. Local and remote agree |
+| Branch head before this document | `ce20062` (docs only), with local equal to remote |
+| Application changes since `c226022` | None. The diff in `apps`, `packages`, `infra`, the Dockerfile, the lockfile and `package.json` is empty |
+| CI | Passed on [`c226022`](https://github.com/tsharma98/warehouse-management-system/actions/runs/49406048305) and on [`ce20062`](https://github.com/tsharma98/warehouse-management-system/actions/runs/49407798357) |
+| PRs #4–#8 | Open, with heads `4cd8c85`, `b19e525`, `2e0b7db`, `45daa6e` and `09b7aed`. All are ancestors of `c226022`, as is `main` (`669eac3`) |
+| Not in the candidate | `codex/engineering-standards` (`7dc4a2a`), one tooling and standards commit. Deferred |
+| Local-only commits | None of value. Local `claude/foundation-002` (`525bf67`) is one commit ahead of its remote, but that commit is the merge of PR #2 and is already in `main`. The local branches without a remote have no commits outside the remotes |
+| Stashes | None |
+| Worktrees (15) | All clean, except `wms-ux-review`. That worktree holds two untracked entries under `docs/reviews/`: Codex's unpublished review evidence. They were left unread and untouched. Codex's separate local backup was not touched either |
+
+Nothing valuable is unpublished by Claude Code.
+
+## 2. Release gates
+
+| Gate | State |
+|---|---|
+| **Already satisfied** | Lint, type check and build pass. Tests pass: 253 unit, 336 integration and 65 browser. On-screen figures match SQL with 0 differences. The demo rehearsal passes. Provisioning simulation passes 100 of 100. The image rehearsal with TLS passes. CI is green. The candidate contains PRs #4–#8. API, migrations, contracts and Dockerfile are unchanged from PR #8 |
+| **Needs owner approval** | The decisions in §3, the merge of PR #8, and the deployment itself |
+| **Needs independent review** | (1) **RV-02**, by Codex. (2) The candidate as a whole: the UX-01–04 and RV-01–04 corrections and the visual interface ([checklist](CODEX_ACCEPTANCE_CHECKLIST.md), [visual checklist](VISUAL_HANDOFF.md#7-checklist-for-the-independent-review)) |
+| **Unresolved release blocker** | **RV-02:** a retried command could be applied again after another manager signs in. The code contains the author's correction, and the author's tests pass. **Those tests do not close RV-02.** The owner reports that Codex's check ended in FAIL. Claude Code has not investigated further |
+| **Hosted validation (never done)** | On Supabase: the managed role recipe, the verifier after migration, the pooler in session mode, TLS `verify-full` with the CA, and `DATABASE_POOL_MAX=5` (D-032). On Railway: the root Dockerfile build, the health check and `TRUST_PROXY=1` behind its proxy (D-037). Then the smoke test ([DEPLOYMENT §4](DEPLOYMENT.md)) and the first backup |
+
+## 3. Owner decisions
+
+Nothing below is recorded as approved.
+
+| Item | Exact text (status) | Implementation | Recommendation | Consequence |
+|---|---|---|---|---|
+| **FR-001** | "Configure warehouse, zones, receiving/QC/storage/packing/staging locations, SKUs, unique identifiers, active/blocked status, storage requirements/capabilities and homogeneous SKU storage unit capacity. Reject incompatible destinations and invalid quantities." (P0, Approved) | Partial. Everything except warehouse name, code and time zone, which the installation command (`pnpm db:seed`) sets. There is no settings screen. Re-seeding has side effects (RV-06) | Accept as a stated limitation for the submission | Accepting it means no code change. Refusing it means building a settings screen, which is a new feature after the freeze |
+| **FR-030** | "Interactive 2D schematic of configured zones and locations with load, limits, conditions, work and drill-down. Presents existing data. Does not fulfil FR-025" (Proposed, [VISUAL_DESIGN_SPEC §8](VISUAL_DESIGN_SPEC.md) #1; not yet in REQUIREMENTS) | Built on `claude/visual-wms` (read-only) | Approve | Approval adds it to REQUIREMENTS as P0/P1 at the owner's choice. Without approval, the floor plan is outside approved scope and must be described that way |
+| **D-032** | "Provisionally accepted (owner, 2026-12-14), pending actual hosted validation." Managed recipe → `db:migrate` → verifier | Simulated, 100 of 100 | Keep it provisional until the hosted check passes, then accept | If the recipe fails on Supabase, deployment stops at the roles step. No data is at risk |
+| **D-036** | "Open — owner decision required; no new policy approved." Current behaviour: "Record a physical exception and block normal execution." | Implemented as the current behaviour: the order stays held and stock stays correct | Accept the current behaviour as a limitation and decide terminal treatment after submission | Such an order cannot be finished in the app. No partial-shipment policy exists |
+| **D-037** | "One multi-stage `Dockerfile` (Node 24.24.0, frozen lockfile, production dependencies only, non-root user) that serves the API and web app." (Proposed, owner approval required) | Built and rehearsed locally, with TLS. Unverified on Railway | Approve | Required for the Railway deployment as documented. Without it, there is no tested build path on Railway |
+| **D-038** | "Each order has its own page. Short commands open in a drawer, and destructive ones in a confirmation dialog… If the answer is lost, the page offers only an exact retry or a status check…" (Proposed. Codex "advises approval only after it has checked the corrections") | Implemented | **Wait for Codex on RV-02**, then decide | RV-02 lies inside this decision. Approving it now would accept the unresolved behaviour |
+| **D-039** | "The rules of sections 3 to 6 as visual direction: tighter limit decides the colour, no health score, three kinds of figures, no step line for cancellations" (Proposed, [VISUAL_DESIGN_SPEC §8](VISUAL_DESIGN_SPEC.md) #2; not yet in DECISIONS) | Implemented | Approve | Approval adds it to DECISIONS. It changes no business rule. Without approval, the visual rules remain the author's proposal |
+
+## 4. Deployment prerequisites
+
+**Checked on this Mac, read-only.** Node is 24.24.0, pnpm is 10.34.10, and Docker 29.2.0 is running with the `postgres:17.12-alpine` image present. `openssl` (LibreSSL 3.3.6) is available to generate secrets. `psql` and `pg_dump` are **not installed**: use the rehearsed `wpsql` Docker alternative ([DEPLOYMENT §1](DEPLOYMENT.md)) or install psql 17. Neither the Railway CLI nor `gh` is needed, because the Railway dashboard and a browser are enough.
+
+**No new rehearsal was needed.** Nothing material has changed since the provisioning simulation and the image rehearsal: the infra, Dockerfile, migrations and lockfile are unchanged.
+
+**The owner can do these safely now, before acceptance:**
+1. Create the Railway and Supabase accounts and check the plans and their cost. Pick nearby regions.
+2. Generate five secrets with `openssl rand -hex 24` (migrator, runtime, manager, worker, Supabase DB) into a password manager. Never put them in a file in the repository.
+3. Optionally install psql 17. Otherwise use `wpsql`.
+4. Draft the six Railway variables ([DEPLOYMENT §3](DEPLOYMENT.md)) without values. The app domain comes later.
+
+**Wait for acceptance before:** creating the Supabase project and Railway service, running the role recipe, migrations or seed, downloading the CA, and deploying.
+
+## 5. Submission
+
+**A. RV-02 is closed and hosting is validated in time**
+1. Codex reports PASS on RV-02 and the independent review in `docs/reviews`. If the fix lands on another branch, merge it into `claude/visual-wms` and rerun the [regression list](VISUAL_INTEGRATION_CHECKLIST.md#5-regression-on-the-merged-commit).
+2. The owner records the decisions in §3.
+3. Integrate following [FINAL_DELIVERY §5](FINAL_DELIVERY.md): a normal push to PR #8, CI, a merge commit into `main`, then CI on `main`.
+4. Deploy following the [checklist](DEPLOYMENT.md#checklist) with demo data. Record the results in TEST_PLAN §8.
+5. Submit `main`, the hosted URL and the review reports. The release is still for demo data only, not for real warehouse data.
+
+**B. RV-02 is still open at the deadline**
+1. Merge nothing, deploy nothing and close no PRs.
+2. Submit the published candidate: `claude/visual-wms` with application `c226022`, PR #8 and this document.
+3. Show the local demo ([DEMO.md](DEMO.md), rehearsed on `c226022`).
+4. State plainly: "Release candidate, author-validated, **not independently accepted**. RV-02 is an open release blocker. Never hosted." Link [FINAL_DELIVERY §3](FINAL_DELIVERY.md) for the full list of limitations.
+
+## 6. Next actions, in order
+
+1. Codex: rule on RV-02, then review the candidate.
+2. Owner: decide FR-001, FR-030, D-036, D-037 and D-039 now. D-038 waits for item 1. D-032 waits for hosting.
+3. Owner: complete the safe preparations in §4.
+4. If item 1 passes, follow procedure A. If it has not passed by the submission cut-off on 16 December, follow procedure B.

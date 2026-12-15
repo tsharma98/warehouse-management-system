@@ -99,3 +99,5 @@ Prerequisites: sections 3 (blocking) and 5 done, D-037 approved, accounts on Rai
 2. Owner: decisions in section 4.
 3. Integrate (section 5), then deploy (section 6).
 4. **If RV-02 is not closed by 16 December:** submit the branch and the local demo, and name RV-02 as open. Do not merge.
+
+Release gate checklist, owner decisions with their exact text, and submission procedures: [RELEASE_GATE](RELEASE_GATE.md).
