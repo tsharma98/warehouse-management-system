@@ -24,6 +24,7 @@ import { usePendingCommand } from '@/lib/pending-command';
 import { PackageWork } from '../outbound/PackageWork';
 import { refusedScan } from './refused-scan';
 import { UnexpectedGoodsForm } from '../inbound/UnexpectedGoodsForm';
+import { TRIGGER_LABELS } from '../replenishment/data';
 import { warehouseKey, warehousePath } from '../setup/data';
 import { TASK_STATUS_LABELS, TASK_TYPE_ICONS, TASK_TYPE_LABELS, taskStatusTone, useTask } from './data';
 
@@ -181,6 +182,7 @@ function TaskSummary({ task }: { task: Task }) {
             task.lot?.batchCode ? ['Batch', <Code key="batch">{task.lot.batchCode}</Code>] : null,
             task.lot?.expiryDate ? ['Expiry', task.lot.expiryDate] : null,
             task.source ? ['Stock', CONDITION_LABELS[task.source.condition]] : null,
+            task.replenishment ? ['Why', TRIGGER_LABELS[task.replenishment.trigger]] : null,
             task.inbound && !task.outbound ? ['Delivery', <Code key="delivery">{task.inbound.orderCode}</Code>] : null,
             task.outbound ? ['Order', <Code key="order">{task.outbound.orderCode}</Code>] : null,
             task.outbound?.packageCode && task.type !== 'PICK' && task.type !== 'RECOVERY' ? ['Package', <Code key="package" className="break-all">{task.outbound.packageCode}</Code>] : null,
