@@ -1,6 +1,6 @@
 import { outboundStart, outboundReport, taskOrder, invalid } from '../outbound/outbound.service.js';
 import { afterOutboundConfirmation } from '../recovery/recovery.commands.js';
-import { requireReplenishmentSource } from '../replenishment/replenishment.execution.js';
+import { afterTaskConfirmation, requireReplenishmentSource } from '../replenishment/replenishment.execution.js';
 import type {
   AssignTaskRequest,
   ConfirmTaskRequest,
@@ -171,6 +171,8 @@ export function confirmTaskCommand(handlers: TaskConfirmHandlers): CommandDefini
       if (!(await outboundStart(ctx,task))) return { outcome: 'HELD', result: { task: await requireTaskDto(ctx.manager,ctx.warehouse.id,task.id), movementIds: [], lotId: null } };
       const effects = await handler(ctx, task, payload);
       await afterOutboundConfirmation(ctx,task);
+      // Dedicated picking (D-053): arrived stock completes held reservations; the SKU is planned again.
+      await afterTaskConfirmation(ctx, task);
       return {
         outcome: 'APPLIED',
         result: { task: await requireTaskDto(ctx.manager, ctx.warehouse.id, task.id), movementIds: effects.movementIds, lotId: effects.lotId },

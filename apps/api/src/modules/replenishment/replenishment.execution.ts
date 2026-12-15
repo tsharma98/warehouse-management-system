@@ -7,8 +7,12 @@ import { moveStock } from '../inventory/ledger.js';
 import { assertPlacement } from '../inventory/placement.js';
 import { CLAIMING_STATUSES_SQL, findBalanceState, REMAINING_SQL } from '../inventory/stock-state.js';
 import type { CommandContext } from '../operations/run-command.js';
+import { reserveOrderCommand } from '../orders/orders.service.js';
 import type { ConfirmEffects, TaskConfirmHandler, TaskConfirmHandlers } from '../tasks/task.commands.js';
 import { recordProgress, remainingOf, taskAuditState, type TaskRecord } from '../tasks/task.repository.js';
+import { allocatableStock } from './replenishment.allocation.js';
+import { autoPlan } from './replenishment.planner.js';
+import { dedicatedSkuIds, listWaitingOrders, pickingStrategy } from './replenishment.repository.js';
 
 type Queryable = Pick<EntityManager, 'query'>;
 
@@ -86,6 +90,69 @@ const confirmReplenishment: TaskConfirmHandler = async (ctx, task, request) => {
 };
 
 export const replenishmentConfirmHandlers: TaskConfirmHandlers = { REPLENISHMENT: confirmReplenishment };
+
+/**
+ * Called by `task.confirm` after every successful confirmation, inside the same transaction.
+ * DEDICATED warehouses only, SKUs with an enabled policy only:
+ * - REPLENISHMENT: stock arrived at a pick face. Orders held for pick-face stock of this SKU are
+ *   reserved again, FIFO, when their whole demand now fits (dependent work released, D-053); then
+ *   the SKU is planned again for any remaining demand (a reservation already does that itself).
+ * - PICK from a pick face: room was freed, so demand that a previous cycle could not fit is planned.
+ * Release (and so pick tasks) stays an explicit manager command (FR-008).
+ */
+export async function afterTaskConfirmation(ctx: CommandContext, task: TaskRecord): Promise<void> {
+  if ((task.type !== 'REPLENISHMENT' && task.type !== 'PICK') || !task.skuId) return;
+  if ((await pickingStrategy(ctx.manager, ctx.warehouse.id)) !== 'DEDICATED') return;
+  if (!(await dedicatedSkuIds(ctx.manager, ctx.warehouse.id)).has(task.skuId)) return;
+  if (task.type === 'REPLENISHMENT' && (await reserveWaitingOrders(ctx, task.skuId)).length > 0) return;
+  await autoPlan(ctx, [task.skuId], task.type === 'REPLENISHMENT' ? 'REPLENISHMENT_CONFIRMED' : 'PICK_CONFIRMED');
+}
+
+const allocatableUnits = async (ctx: CommandContext, skuId: string) =>
+  (await allocatableStock(ctx.manager, ctx.warehouse.id, skuId, ctx.businessDate)).reduce((sum, b) => sum + b.available, 0);
+
+/** Whether every SKU of an order now has enough allocatable stock for a whole-order reservation. */
+async function orderFits(ctx: CommandContext, lines: { skuId: string; quantity: number }[]): Promise<boolean> {
+  const totals = new Map<string, number>();
+  for (const line of lines) totals.set(line.skuId, (totals.get(line.skuId) ?? 0) + line.quantity);
+  for (const [skuId, quantity] of totals) if ((await allocatableUnits(ctx, skuId)) < quantity) return false;
+  return true;
+}
+
+/**
+ * Completes held reservation requests once replenishment has made them possible: OPEN orders whose
+ * last reservation was held, oldest first, strictly FIFO for the arriving SKU. The first waiting
+ * order whose demand for this SKU is above the pick-face stock stops the queue, so a later, smaller
+ * order never overtakes it. Two kinds of order are passed over instead, so they cannot block the
+ * queue for good: one whose demand for the SKU is above every pick-face maximum together (it can
+ * never fit; the plan flags it) and one held by another SKU. An order still short is left as it is
+ * (no new hold record), so a partial arrival does not churn order versions. The reservation runs the
+ * manager's own allocation command in this transaction; the audit marks it automatic.
+ */
+export async function reserveWaitingOrders(ctx: CommandContext, skuId: string): Promise<string[]> {
+  const reserved: string[] = [];
+  const [limit] = await ctx.manager.query<{ units: number }[]>(
+    `SELECT coalesce(sum(p.max_quantity), 0)::int AS units FROM wms.replenishment_policies p
+       JOIN wms.locations l ON l.id = p.location_id
+      WHERE p.warehouse_id = $1 AND p.sku_id = $2 AND p.enabled AND l.forward_pick`,
+    [ctx.warehouse.id, skuId],
+  );
+  for (const order of await listWaitingOrders(ctx.manager, ctx.warehouse.id, skuId)) {
+    const need = order.lines.filter((line) => line.skuId === skuId).reduce((sum, line) => sum + line.quantity, 0);
+    if (need > (limit?.units ?? 0)) continue;
+    if (need > (await allocatableUnits(ctx, skuId))) break;
+    if (!(await orderFits(ctx, order.lines))) continue;
+    const response = await reserveOrderCommand.execute({ ...ctx, target: order.id }, { expectedVersion: order.version });
+    await ctx.audit({
+      entityType: 'order',
+      entityId: order.id,
+      action: 'order.reserve-after-replenishment',
+      after: { automatic: true, outcome: response.outcome, skuId, previousHold: order.holdReason },
+    });
+    if (response.outcome === 'APPLIED') reserved.push(order.id);
+  }
+  return reserved;
+}
 
 /**
  * Executability of a REPLENISHMENT task for a generic assignment service (integration contract for

@@ -39,7 +39,7 @@ export interface PlanEnv {
   now: Date;
 }
 
-export type PlanCause = 'MANAGER' | 'ORDER_HELD' | 'PICK_CONFIRMED' | 'REPLENISHMENT_CONFIRMED';
+export type PlanCause = 'MANAGER' | 'ORDER_HELD' | 'ORDER_RESERVED' | 'PICK_CONFIRMED' | 'REPLENISHMENT_CONFIRMED';
 
 export interface TaskDraft {
   policyId: string;
