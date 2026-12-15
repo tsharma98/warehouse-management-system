@@ -28,7 +28,8 @@ Decision numbers D-050 to D-054 are used here; Codex records D-048 (and may use 
 - **Lifecycle:** the generic one (`task.assign`, `task.start`, `task.confirm`, `task.report-exception`, `task.close-short`, `task.cancel`). Assignment is allowed only while OPEN, as for every task.
 - **Eligibility information (explicit, no inventory logic needed):** required capabilities = the SKU's `required_capabilities`; zones = the source location's zone and the destination's zone; permission = any active member (no qualification is recorded in the application, so none is invented).
 - **Executability provider:** `replenishmentExecutability(db, warehouseId, taskId, businessDate)` in `modules/replenishment/replenishment.execution.ts` (added in REP-03) returns `{ executable, reasons }`. Unknown types should keep failing closed.
-- **Creation points** (for an "executable task created" trigger): every REPLENISHMENT task is inserted by `applyPlan` in `replenishment.planner.ts` (added in REP-02), from the manager plan command or from automatic planning inside order reservation, pick confirmation and replenishment confirmation. Tasks are created OPEN and unassigned.
+- **Creation points** (for an "executable task created" trigger): every REPLENISHMENT task is inserted by `applyPlan` in `replenishment.planner.ts`. It is reached from the manager command `replenishment.plan` and from `autoPlan`, which runs inside order reservation (held: `ORDER_HELD`; applied: `ORDER_RESERVED`), PICK confirmation (`PICK_CONFIRMED`) and REPLENISHMENT confirmation (`REPLENISHMENT_CONFIRMED`). Tasks are created OPEN and unassigned, and each creation is audited `task.create` with its cause. If AUTO-01 adds a command-runner after-execute hook, it sees these tasks after the triggering command commits.
+- **Workers and workloads:** nothing replenishment-specific. The demo fixture provides two workers with different open work (§4).
 
 ## 3. Status by increment
 
@@ -57,3 +58,55 @@ Dedicated picking (D-053), active only in a DEDICATED warehouse and only for SKU
 
 ### REP-05 — Manager and worker interface
 `/manager/replenishment` (Operations → Replenishment), built only from existing components (PageHeader, Panel, Stat, Table, Badge, CommandDialog) and marked Experimental: strategy switch, live plan per pick face with its explanation, "Create planned work", replenishment tasks in the existing `TaskTable` (assign, cancel, close short), orders waiting for replenishment, policy add/edit, storage roles. Every figure comes from `GET /replenishment`; nothing is estimated. The worker task screen is the existing one, with one added fact "Why" (the trigger). The control tower, floor plan and 3D view are unchanged. Shared web files: `ManagerShell.tsx` (1 route), `navigation.ts` (1 item), `TaskWork.tsx` (1 fact).
+
+## 4. Demonstration (isolated, local only)
+
+The fixture is added next to the assessment demo, in this worktree's own disposable `*_demo` database (container `wms-replenishment-db-1`, port `55541`). It never touches the hosted application, its database or the assessment tag.
+
+```bash
+export PATH=~/.nvm/versions/node/v24.24.0/bin:$PATH   # Node 24
+docker compose -p wms-replenishment up -d db
+pnpm build
+pnpm demo                    # terminal 1: resets wms_demo, seeds, fills the assessment demo, serves on DEMO_PORT (33821)
+pnpm demo:replenishment      # terminal 2: adds the RPL fixture (refuses to run twice)
+```
+
+The fixture contains:
+- Zone `RPL`: dock `RPL-RCV`, reserve `RPL-RES-1` and `RPL-RES-2`, pick faces `RPL-PF-1` (RPL-RICE, min 20, max 60) and `RPL-PF-2` (RPL-OIL, min 10, max 40), and `RPL-PACK`.
+- RPL-RICE: 200 units in reserve and 15 on its pick face (low stock).
+- RPL-OIL: 120 units in reserve and none on its pick face.
+- Two workers with different workloads: `worker` has an open putaway; `worker-2` has none. Both use `SEED_WORKER_PASSWORD`.
+- Order `RPL-O-1` (10) is reserved from the pick face. That lowers the face below its minimum, so a 45-unit refill task (`RPL-RES-1 → RPL-PF-1`, MIN_MAX) is planned automatically.
+- Order `RPL-O-2` (40) waits: "Waiting for replenishment: RPL-RICE needs 40 at its pick faces; 5 available there."
+
+Walkthrough (about 5 minutes; tested by `tests/e2e/replenishment.spec.ts` on its own data):
+1. Manager, **Operations → Replenishment**. Show these, which match what the fixture prints:
+   - the four counts;
+   - the live plan: RPL-PF-1 covered by 45 incoming; RPL-PF-2 "Work to create, 40 of 40 from RPL-RES-2" with its explanation;
+   - the refill task;
+   - RPL-O-2 under "Orders waiting for replenishment".
+2. **Create planned work.** One oil task is created. Running it again creates nothing, because incoming work counts toward the level.
+3. Assign the rice task to `worker-2`, who has the lighter load. Until AUTO-01 is integrated, assignment is manual.
+4. Phone, as `worker-2`: open the task. It shows From/To and "Why: Below minimum". Start, scan `RPL-RES-1`, `RPL-RICE`, `RPL-PF-1`, quantity 45, then Confirm. A wrong scan is refused and nothing is written.
+5. Manager, Refresh: RPL-O-2 has left the waiting list. **Orders → RPL-O-2** is Reserved, backed from `RPL-PF-1`. Release it: the pick task's source is the pick face.
+6. **Audit trail**: `task.create` (planning, with its cause), `task.assign`, `task.start`, `task.confirm`, and `order.reserve-after-replenishment` (automatic, by `worker-2`).
+7. Optional: **Switch to direct picking** shows the assessment behaviour again. Policies are kept but inactive.
+
+Verified on 2026-12-16: `pnpm demo` + `pnpm demo:replenishment` produced exactly the state above, and the assessment's own `pnpm demo:walkthrough` still passed in full on the same database with dedicated picking enabled.
+
+## 5. Validation (actual results)
+
+See [TEST_PLAN](TEST_PLAN.md) §8 "REPLENISHMENT". Summary:
+- **Integration:** 26 files and 370 tests (the baseline's 336 plus 34 new). Replenishment suites: 9 config, 12 planning, 8 execution, 6 outbound.
+- **Browser:** the full suite passes 78/78 on a fresh `wms_e2e` (76 existing + 2 new). Two earlier runs failed: one on a race in the new spec, which is fixed, and one on a reused database. Both are recorded in TEST_PLAN.
+- **Static checks:** unit tests, lint, typecheck and build pass.
+- **CI:** `CI` is green on `f46785f` and `5bbfa1a`; later runs are listed in TEST_PLAN.
+
+## 6. Limitations and open questions for the owner
+
+- **Decisions to accept or reject:** D-050 to D-054 are Proposed. D-053 in particular: automatic reservation in the worker's transaction, and release staying manual.
+- **Oversized lines:** a single order line larger than all the SKU's pick-face maxima can never be reserved whole under dedicated picking. It is flagged on the page; the manager must raise the maximum, add a pick face or disable the policy, which returns the SKU to direct picking.
+- **Strategy switch:** switching to dedicated picking does not move existing reservations. Their picks still come from reserve.
+- **SQL CHECK violations:** these are not mapped to API errors (pre-existing behaviour, surfacing as 500). The one reachable case, retyping a pick face, is guarded in the catalog.
+- **Decision numbers:** D-050 to D-054 and journal entry J-049 may need renumbering when merged with Codex's branch.
+- **Not done:** independent review, merge and deployment. **Hosted staging was not migrated** and must not be without the owner's decision.

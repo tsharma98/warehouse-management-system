@@ -2,6 +2,8 @@
 
 A working warehouse management system, from expected delivery to dispatched order, with a manager control tower, an interactive 3D floor plan and camera scanning on the worker's phone. It was built with AI tools as an engineering assessment, by a backend engineer who had never worked in warehousing.
 
+> **Experimental branch `claude/replenishment` — not the assessment submission.** This branch adds dedicated picking and replenishment (REP-01 to REP-05) on top of the frozen submission `v1.0.0-assessment` (`f4fbd7d`). The submission, its tag and the hosted application are unchanged and remain the reference; nothing here is merged or deployed. With the default **direct picking** the application behaves as submitted. What it adds, how to demonstrate it locally (`pnpm demo` then `pnpm demo:replenishment`), its tests and limitations: [Replenishment handoff](docs/REPLENISHMENT_HANDOFF.md). The rest of this README describes the submission.
+
 ## Start here (assessment, 16 December 2026)
 
 | | |
@@ -234,3 +236,4 @@ Three tools without shared memory worked from this repository: ChatGPT for domai
 | Demonstration | [15- and 30-minute demo](docs/DEMO.md) · [visual tour](docs/VISUAL_DEMO.md) |
 | Hosting | [Deployment guide](docs/DEPLOYMENT.md) · [readiness audit](docs/DEPLOYMENT_READINESS.md) |
 | What comes next | [Release gate](docs/RELEASE_GATE.md) · [backend quality plan](docs/BACKEND_QUALITY_PLAN.md) · [progress](docs/PROGRESS.md) |
+| Experimental replenishment (this branch only) | [Replenishment handoff](docs/REPLENISHMENT_HANDOFF.md) · [requirements §9](docs/REQUIREMENTS.md#9-experimental-extension--dedicated-replenishment-rep-01-to-rep-05) · D-050–D-054 in [decisions](docs/DECISIONS.md) |

@@ -75,11 +75,13 @@ test('manager configures a pick face, plans work, a worker replenishes it by sca
     await page.getByRole('navigation', { name: 'Manager navigation' }).getByRole('link', { name: 'Replenishment' }).click();
     await expect(page.getByRole('heading', { name: 'Replenishment', level: 1 })).toBeVisible();
 
+    // Wait for the overview before reading the current strategy (the shared E2E database can be slow).
     const strategy = page.getByRole('region', { name: 'Picking strategy' });
-    if (await strategy.getByRole('button', { name: 'Switch to dedicated picking' }).isVisible()) {
-      await strategy.getByRole('button', { name: 'Switch to dedicated picking' }).click();
-    }
-    await expect(strategy.getByRole('button', { name: 'Switch to direct picking' })).toBeVisible();
+    const toDedicated = strategy.getByRole('button', { name: 'Switch to dedicated picking' });
+    const toDirect = strategy.getByRole('button', { name: 'Switch to direct picking' });
+    await expect(toDedicated.or(toDirect)).toBeVisible();
+    if (await toDedicated.isVisible()) await toDedicated.click();
+    await expect(toDirect).toBeVisible();
 
     const roles = page.getByRole('table', { name: 'Storage roles' });
     await roles.getByRole('row').filter({ hasText: f.face.code }).getByRole('button', { name: 'Make pick face' }).click();
