@@ -1,0 +1,35 @@
+# Replenishment handoff (experimental extension)
+
+> **Not part of the assessment submission.** Branch `claude/replenishment`, worktree `wms-replenishment`, built from the frozen tag `v1.0.0-assessment` (`f4fbd7d`). The submission, its tag, the hosted application and its database are unchanged. Nothing here is merged or deployed.
+
+Owner: Claude Code (REP-01 to REP-05). Automatic task assignment (AUTO-01/02) belongs to Codex on `codex/auto-assignment`; this branch does not implement it and does not assume it exists. Replenishment works with the existing manual assignment.
+
+## 1. Shared contract changes
+
+| Area | Change | Where |
+|---|---|---|
+| Migration | `Replenishment1797897600000` (block after PlanIntel; Codex's `AutoAssignment1797811200001` sorts first, no dependency either way) | `apps/api/migrations/1797897600000-Replenishment.ts`, one line in `migrations/index.ts` |
+| Warehouse | `picking_strategy` `DIRECT` (default) / `DEDICATED`; `replenishment_version` | `wms.warehouses` |
+| Location | `forward_pick boolean default false`, only on STORAGE (`locations_forward_pick_ck`) | `wms.locations` |
+| Policies | new table `wms.replenishment_policies`, runtime SELECT/INSERT/UPDATE | migration |
+| Task type | `REPLENISHMENT` added to `tasks_type_ck`; columns `replenishment_policy_id`, `replenishment_trigger`, `replenishment_basis` with a shape CHECK | `wms.tasks` |
+| Movement type | `REPLENISHMENT` (internal move) added to `inventory_movements_type_ck` and `INTERNAL_MOVEMENTS` | migration, `contracts/inventory.ts` |
+| Contracts | `taskTypeSchema` + `REPLENISHMENT`; `taskSchema.replenishment` (optional); `confirmReplenishmentSchema` in the confirm union; new `contracts/replenishment.ts` | `packages/contracts` |
+| Catalog | a forward-pick location cannot change type (409 `IN_USE`) | `catalog.commands.ts`, 7 lines |
+
+Decision numbers D-050 to D-054 are used here; Codex records D-048 (and may use D-049). Reconcile numbering at integration.
+
+## 2. Integration requirements for automatic assignment (AUTO-01)
+
+- **Task type:** `REPLENISHMENT`, single-line move: `source_balance_id` (reserve balance), `lot_id`, `sku_id`, `destination_location_id` (pick face), `planned`. No order, no commitment.
+- **Lifecycle:** the generic one (`task.assign`, `task.start`, `task.confirm`, `task.report-exception`, `task.close-short`, `task.cancel`). Assignment is allowed only while OPEN, as for every task.
+- **Eligibility information (explicit, no inventory logic needed):** required capabilities = the SKU's `required_capabilities`; zones = the source location's zone and the destination's zone; permission = any active member (no qualification is recorded in the application, so none is invented).
+- **Executability provider:** `replenishmentExecutability(db, warehouseId, taskId, businessDate)` in `modules/replenishment/replenishment.execution.ts` (added in REP-03) returns `{ executable, reasons }`. Unknown types should keep failing closed.
+- **Creation points** (for an "executable task created" trigger): every REPLENISHMENT task is inserted by `applyPlan` in `replenishment.planner.ts` (added in REP-02), from the manager plan command or from automatic planning inside order reservation, pick confirmation and replenishment confirmation. Tasks are created OPEN and unassigned.
+
+## 3. Status by increment
+
+See the sections below as each increment lands.
+
+### REP-01 — Dedicated picking configuration
+Strategy, storage role and policies with validation (D-050, D-051). API: `GET /replenishment/settings|locations|policies`, `POST /replenishment/settings`, `POST /replenishment/locations/:id/role`, `POST /replenishment/policies`, `POST /replenishment/policies/:id`. Manager only; idempotent, versioned and audited.

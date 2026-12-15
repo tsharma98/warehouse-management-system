@@ -1,4 +1,5 @@
 import { planningRouter } from './modules/planning/planning.routes.js';
+import { replenishmentRouter } from './modules/replenishment/replenishment.routes.js';
 import { ordersRouter } from './modules/orders/orders.routes.js';
 import { adjustmentsRouter } from './modules/adjustments/adjustments.routes.js';
 import { existsSync } from 'node:fs';
@@ -73,6 +74,7 @@ export function createApp({ config, dataSource, clock = systemClock }: AppDepend
   api.use('/v1/warehouses/:warehouseId', adjustmentsRouter(dataSource, auth, cookieName, runner));
   api.use('/v1/warehouses/:warehouseId', auditRouter(dataSource, auth, cookieName));
   api.use('/v1/warehouses/:warehouseId', planningRouter(dataSource, auth, cookieName, runner, clock));
+  api.use('/v1/warehouses/:warehouseId', replenishmentRouter(dataSource, auth, cookieName, runner, clock));
   api.use(notFoundHandler);
   app.use('/api', api);
 

@@ -221,6 +221,13 @@ async function locationInUse(ctx: CommandContext, locationId: string): Promise<b
 async function assertLocationChangeKeepsStockValid(ctx: CommandContext, before: LocationRecord, next: UpdateLocationRequest): Promise<void> {
   const typeChanged = next.type !== before.type;
   const deactivated = before.active && !next.active;
+  if (typeChanged) {
+    // Experimental replenishment (D-050): only STORAGE can be a pick face (locations_forward_pick_ck).
+    const [role] = await ctx.manager.query<{ forward_pick: boolean }[]>(`SELECT forward_pick FROM wms.locations WHERE id = $1`, [before.id]);
+    if (role?.forward_pick) {
+      throw new AppError(409, 'IN_USE', `Location ${before.code} is a forward-pick location; clear its pick-face role before changing its type.`);
+    }
+  }
   if ((typeChanged || deactivated) && (await locationInUse(ctx, before.id))) {
     throw new AppError(
       409,

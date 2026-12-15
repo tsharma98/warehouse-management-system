@@ -53,6 +53,8 @@ export const taskSchema = z.object({
       closedShort: z.int(),
     })
     .nullable(),
+  /** Replenishment work (experimental, D-051): the policy, why it was planned and the planning evidence. */
+  replenishment: z.object({ policyId: z.uuid(), trigger: z.enum(['MIN_MAX', 'DEMAND', 'MIN_MAX_AND_DEMAND']), basis: z.record(z.string(), z.unknown()) }).nullable().optional(),
   outbound: z.object({ orderId: z.uuid(), orderCode: z.string(), packageCode: z.string().nullable(), packageStatus: z.string().nullable(), recoveryPurpose: z.string().nullable(), recoveryCondition: z.string().nullable().optional(), lifecycle: z.string().optional(), holdReason: z.string().nullable().optional(), stopAcknowledged: z.boolean().optional() }).nullable().optional(),
   planned: z.int(),
   confirmed: z.int(),
@@ -131,15 +133,18 @@ export const confirmPutawaySchema = z.strictObject({
   destinationLocationScan: scanSchema,
 });
 export const confirmPickSchema = confirmPutawaySchema.extend({ type: z.literal('PICK') });
+/** Move units from the reserve source to the pick face (experimental replenishment, D-051). */
+export const confirmReplenishmentSchema = confirmPutawaySchema.extend({ type: z.literal('REPLENISHMENT') });
 export const confirmStageSchema = confirmPutawaySchema.extend({ type: z.literal('STAGE'), packageScan: scanSchema });
 export const confirmRecoverySchema = confirmPutawaySchema.extend({ type: z.literal('RECOVERY'), condition: z.enum(['ACCEPTED','RESTRICTED','DAMAGED','REJECTED']), expiryDate: isoDateSchema.nullable() });
 export const contentScanSchema = z.strictObject({ balanceId: z.uuid(), quantity: positiveQuantitySchema, skuScan: scanSchema, batchScan: scanSchema.nullable() });
 export const confirmPackageSchema = z.strictObject({ type: z.enum(['PACK','DISPATCH']), packageScan: scanSchema, locationScan: scanSchema, destinationLocationScan: scanSchema.nullable(), contents: z.array(contentScanSchema).min(1).max(1000) });
-export const confirmTaskSchema = z.discriminatedUnion('type', [confirmReceiptSchema, confirmQcSchema, confirmPutawaySchema, confirmPickSchema, confirmStageSchema, confirmRecoverySchema, confirmPackageSchema]);
+export const confirmTaskSchema = z.discriminatedUnion('type', [confirmReceiptSchema, confirmQcSchema, confirmPutawaySchema, confirmPickSchema, confirmStageSchema, confirmRecoverySchema, confirmPackageSchema, confirmReplenishmentSchema]);
 export type ConfirmTaskRequest = z.infer<typeof confirmTaskSchema>;
 export type ConfirmReceiptRequest = z.infer<typeof confirmReceiptSchema>;
 export type ConfirmQcRequest = z.infer<typeof confirmQcSchema>;
 export type ConfirmPutawayRequest = z.infer<typeof confirmPutawaySchema>;
+export type ConfirmReplenishmentRequest = z.infer<typeof confirmReplenishmentSchema>;
 
 /** Result of `task.confirm`: the task afterwards and the ledger effects of this confirmation. */
 export const confirmTaskResultSchema = z.object({

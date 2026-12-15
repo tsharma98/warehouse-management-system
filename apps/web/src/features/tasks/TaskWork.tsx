@@ -294,7 +294,7 @@ function Collapsible({ title, children }: { title: string; children: ReactNode }
   );
 }
 
-const MOVE_VERB = { PUTAWAY: 'Put away', PICK: 'Pick', STAGE: 'Stage', RECOVERY: 'Return' } as const;
+const MOVE_VERB = { PUTAWAY: 'Put away', PICK: 'Pick', STAGE: 'Stage', RECOVERY: 'Return', REPLENISHMENT: 'Replenish' } as const;
 
 const units = (count: number) => `${count} ${count === 1 ? 'unit' : 'units'}`;
 
@@ -308,6 +308,7 @@ const confirmLabel = (body: ConfirmTaskRequest): string => {
     case 'STAGE':
     case 'RECOVERY':
     case 'PUTAWAY':
+    case 'REPLENISHMENT':
       return `${MOVE_VERB[body.type]} ${units(body.quantity)} to ${body.destinationLocationScan.trim().toUpperCase()}`;
     case 'PACK':
       return 'Verify and pack complete contents';
@@ -376,7 +377,7 @@ function ConfirmForm({ task, base, command, locked }: { task: Task; base: string
   }
 
   if (task.type === 'PACK' || task.type === 'DISPATCH') return <PackageWork task={task} base={base} command={command} locked={locked} />;
-  const moves = ['PUTAWAY', 'PICK', 'STAGE', 'RECOVERY'].includes(task.type);
+  const moves = ['PUTAWAY', 'PICK', 'STAGE', 'RECOVERY', 'REPLENISHMENT'].includes(task.type);
   const sourceHint = task.source ? `Go to ${task.source.locationCode}` : task.destination ? `Go to ${task.destination.locationCode}` : undefined;
   return (
     <form onSubmit={(e) => void submit(e)} onKeyDown={advanceOnEnter} className="space-y-5 rounded-lg border bg-card p-4 shadow-xs" aria-label="Confirm task" noValidate>

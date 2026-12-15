@@ -52,6 +52,7 @@ export const MOVEMENT_LABELS: Record<MovementType, string> = {
   STAGE: 'Stage',
   RECOVERY: 'Recovery',
   RESTRICTION: 'Restriction',
+  REPLENISHMENT: 'Replenishment',
 };
 
 type Lifecycle = Order['lifecycle'];
