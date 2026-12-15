@@ -14,7 +14,7 @@ export const RESTRICTED_CONDITIONS = ['QC_HOLD', 'REJECTED', 'DAMAGED', 'RESTRIC
  */
 export const EXTERNAL_IN_MOVEMENTS = ['RECEIPT', 'ADJUSTMENT_GAIN', 'IDENTIFICATION'] as const;
 export const EXTERNAL_OUT_MOVEMENTS = ['DISPATCH', 'ADJUSTMENT_LOSS', 'REMOVAL'] as const;
-export const INTERNAL_MOVEMENTS = ['QC', 'PUTAWAY', 'PICK', 'STAGE', 'RECOVERY', 'RESTRICTION'] as const;
+export const INTERNAL_MOVEMENTS = ['QC', 'PUTAWAY', 'PICK', 'STAGE', 'RECOVERY', 'RESTRICTION', 'REPLENISHMENT'] as const;
 export const movementTypeSchema = z.enum([...EXTERNAL_IN_MOVEMENTS, ...EXTERNAL_OUT_MOVEMENTS, ...INTERNAL_MOVEMENTS]);
 export type MovementType = z.infer<typeof movementTypeSchema>;
 export type ExternalInMovement = (typeof EXTERNAL_IN_MOVEMENTS)[number];
@@ -22,7 +22,7 @@ export type ExternalOutMovement = (typeof EXTERNAL_OUT_MOVEMENTS)[number];
 export type InternalMovement = (typeof INTERNAL_MOVEMENTS)[number];
 
 /** Task types and statuses (ARCHITECTURE §3). OPEN, IN_PROGRESS and EXCEPTION retain claims. */
-export const taskTypeSchema = z.enum(['RECEIPT', 'QC', 'PUTAWAY', 'PICK', 'PACK', 'STAGE', 'DISPATCH', 'RECOVERY']);
+export const taskTypeSchema = z.enum(['RECEIPT', 'QC', 'PUTAWAY', 'PICK', 'PACK', 'STAGE', 'DISPATCH', 'RECOVERY', 'REPLENISHMENT']);
 export type TaskType = z.infer<typeof taskTypeSchema>;
 export const taskStatusSchema = z.enum(['OPEN', 'IN_PROGRESS', 'EXCEPTION', 'COMPLETED', 'CANCELLED']);
 export type TaskStatus = z.infer<typeof taskStatusSchema>;

@@ -73,6 +73,7 @@ export const TASK_TYPE_LABELS: Record<TaskType, string> = {
   STAGE: 'Stage',
   DISPATCH: 'Dispatch',
   RECOVERY: 'Recover',
+  REPLENISHMENT: 'Replenish',
 };
 
 export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
@@ -94,6 +95,7 @@ export const TASK_TYPE_ICONS: Record<TaskType, IconName> = {
   STAGE: 'stage',
   DISPATCH: 'truck',
   RECOVERY: 'recover',
+  REPLENISHMENT: 'replenish',
 };
 
 export const EXCEPTION_TYPE_LABELS: Record<string, string> = {

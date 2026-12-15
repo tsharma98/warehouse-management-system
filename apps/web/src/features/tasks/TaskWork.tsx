@@ -24,6 +24,7 @@ import { usePendingCommand } from '@/lib/pending-command';
 import { PackageWork } from '../outbound/PackageWork';
 import { refusedScan } from './refused-scan';
 import { UnexpectedGoodsForm } from '../inbound/UnexpectedGoodsForm';
+import { TRIGGER_LABELS } from '../replenishment/data';
 import { warehouseKey, warehousePath } from '../setup/data';
 import { TASK_STATUS_LABELS, TASK_TYPE_ICONS, TASK_TYPE_LABELS, taskStatusTone, useTask } from './data';
 
@@ -181,6 +182,7 @@ function TaskSummary({ task }: { task: Task }) {
             task.lot?.batchCode ? ['Batch', <Code key="batch">{task.lot.batchCode}</Code>] : null,
             task.lot?.expiryDate ? ['Expiry', task.lot.expiryDate] : null,
             task.source ? ['Stock', CONDITION_LABELS[task.source.condition]] : null,
+            task.replenishment ? ['Why', TRIGGER_LABELS[task.replenishment.trigger]] : null,
             task.inbound && !task.outbound ? ['Delivery', <Code key="delivery">{task.inbound.orderCode}</Code>] : null,
             task.outbound ? ['Order', <Code key="order">{task.outbound.orderCode}</Code>] : null,
             task.outbound?.packageCode && task.type !== 'PICK' && task.type !== 'RECOVERY' ? ['Package', <Code key="package" className="break-all">{task.outbound.packageCode}</Code>] : null,
@@ -294,7 +296,7 @@ function Collapsible({ title, children }: { title: string; children: ReactNode }
   );
 }
 
-const MOVE_VERB = { PUTAWAY: 'Put away', PICK: 'Pick', STAGE: 'Stage', RECOVERY: 'Return' } as const;
+const MOVE_VERB = { PUTAWAY: 'Put away', PICK: 'Pick', STAGE: 'Stage', RECOVERY: 'Return', REPLENISHMENT: 'Replenish' } as const;
 
 const units = (count: number) => `${count} ${count === 1 ? 'unit' : 'units'}`;
 
@@ -308,6 +310,7 @@ const confirmLabel = (body: ConfirmTaskRequest): string => {
     case 'STAGE':
     case 'RECOVERY':
     case 'PUTAWAY':
+    case 'REPLENISHMENT':
       return `${MOVE_VERB[body.type]} ${units(body.quantity)} to ${body.destinationLocationScan.trim().toUpperCase()}`;
     case 'PACK':
       return 'Verify and pack complete contents';
@@ -376,7 +379,7 @@ function ConfirmForm({ task, base, command, locked }: { task: Task; base: string
   }
 
   if (task.type === 'PACK' || task.type === 'DISPATCH') return <PackageWork task={task} base={base} command={command} locked={locked} />;
-  const moves = ['PUTAWAY', 'PICK', 'STAGE', 'RECOVERY'].includes(task.type);
+  const moves = ['PUTAWAY', 'PICK', 'STAGE', 'RECOVERY', 'REPLENISHMENT'].includes(task.type);
   const sourceHint = task.source ? `Go to ${task.source.locationCode}` : task.destination ? `Go to ${task.destination.locationCode}` : undefined;
   return (
     <form onSubmit={(e) => void submit(e)} onKeyDown={advanceOnEnter} className="space-y-5 rounded-lg border bg-card p-4 shadow-xs" aria-label="Confirm task" noValidate>

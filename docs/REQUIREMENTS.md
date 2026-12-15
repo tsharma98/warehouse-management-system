@@ -193,3 +193,21 @@ Financial quantities × configured unit cost for physical, available, damaged an
 - F: Capacity limits where configured; full utilization blocks net additional consumption, not valid claim conversion. Unknown weight utilization unknown. Physical violations remain accountable.
 - G: Private schema, exact numeric transport, explicit migrations, invariant oracle and real concurrency tests; AT-01–24 all P0.
 See ARCHITECTURE.md for detailed contracts. Unresolved abnormal partial actual departure and unknown receipt age for positive adjustments must be escalated before affected implementation; neither is authority for partial dispatch or invented age. **Update 2026-12-14:** the owner resolved unknown receipt age for positive adjustments, blocked-location allocation and the unidentified-goods representation in [D-035](DECISIONS.md). Abnormal partial actual departure remains unresolved.
+
+## 9. Experimental extension — dedicated replenishment (REP-01 to REP-05)
+
+> Owner-authorized optional phase (2026-12-16), **not part of the assessment submission** (`v1.0.0-assessment`). Implements the approved P1 intent of **FR-007** and **FR-015** on `claude/replenishment` only; automatic task assignment (AUTO-01/02) belongs to Codex. Decisions D-050–D-054 are **Proposed**. Status of every row: **implemented and author-validated on the branch; not independently reviewed; not merged or deployed.** Tests: [TEST_PLAN](TEST_PLAN.md) §8 REPLENISHMENT.
+
+| ID | Requirement and acceptance criteria | Source | Tests |
+|---|---|---|---|
+| REP-01 | Picking strategy DIRECT (default) or DEDICATED; STORAGE locations are reserve or forward-pick; one policy per pick face with SKU, min, max, enabled, threshold and demand switches. Refuses: min ≥ max, negative min, inactive SKU, a location that is not an active forward-pick STORAGE, incompatible capabilities, another SKU at the face, max above unit capacity or weight limit (unknown weight fails closed). Manager only, versioned, idempotent, audited. | FR-007; D-050, D-051 | `replenishment-config.int.test.ts` (9) |
+| REP-02 | Planning: min-max (level = available + incoming < min → toward max) and demand (open demand above available + incoming); one task per reserve source in FEFO/FIFO order; no duplicates while work is incoming; bounded by max, capacity, weight and source stock; shortages and no-room reported with an explanation; planning never moves stock. | FR-015; D-052 | `replenishment-planning.int.test.ts` (12), P1-T02 |
+| REP-03 | A planned REPLENISHMENT task runs through the existing lifecycle with manual assignment: assignee-only start and confirmation with source, SKU, batch and destination scans before any write; partial confirmations; exceptions, close short and cancellation; conserved stock and traceable movements; source rechecked (expired, frozen, blocked refused). | FR-007; D-051, D-054 | `replenishment-execution.int.test.ts` (8) |
+| REP-04 | DEDICATED: SKUs with an enabled policy reserve only pick-face stock; an order that does not fit waits with an explicit reason and triggers planning; arrival reserves waiting orders strictly FIFO per SKU without permanent blocking; picking starts only after release of a reserved order; direct picking unchanged for DIRECT and for SKUs without a policy. | FR-007; D-053 | `replenishment-outbound.int.test.ts` (6), P1-T01 |
+| REP-05 | Manager page and worker task view in the existing design system, without fabricated figures; control tower and 3D view unchanged. | FR-007, FR-015 | `replenishment.spec.ts` (2), web unit tests |
+
+**Known limitations:**
+- A single order line above the sum of the SKU's pick-face maxima can never be reserved whole under dedicated picking. It is flagged, not solved.
+- Switching to DEDICATED does not move existing commitments.
+- Release stays manual (FR-008).
+- No automatic assignment on this branch.

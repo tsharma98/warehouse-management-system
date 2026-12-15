@@ -128,3 +128,23 @@ FRV remediation (author-validated checkpoint, not independent acceptance) implem
   - `spatial/palette.ts`: fill to colour.
   - `spatial/SpatialView.tsx` and `spatial/WarehouseScene.tsx`: lazy three.js and React Three Fiber rendering, with the WebGL, start-failure and context-loss fallbacks.
 - **Data:** the 3D view reads the same APIs as the 2D plan and adds no calculation of its own. It is a schematic and ignores stored coordinates.
+
+**Experimental: dedicated replenishment** (`claude/replenishment`, D-050–D-054 proposed; **not part of the assessment submission**):
+- **Module** `apps/api/src/modules/replenishment`:
+  - `replenishment.config.ts`: strategy, storage role and policy commands.
+  - `replenishment.planner.ts`: deterministic evaluation; `applyPlan` and `autoPlan` create tasks.
+  - `replenishment.execution.ts`: confirm handler, source recheck, post-confirmation hook, waiting-order reservation, executability.
+  - `replenishment.allocation.ts`: pick-face-only allocatable stock and the hold reason.
+  - `replenishment.routes.ts`: manager API.
+  - Contracts in `packages/contracts/src/replenishment.ts`; migration `1797897600000`.
+- **Reuse:** every command runs through the existing kernel (warehouse lock, idempotency, audit). Tasks are ordinary `wms.tasks` rows with the existing claim semantics. Movements go through `moveStock`, placement through `assertPlacement`, sources through `eligibleStock` in allocation order. No inventory-kernel, commitment or ledger change.
+- **Integration points with existing modules:**
+  - order allocation reads `allocatableStock` and plans on hold or reservation;
+  - `task.start` rechecks a replenishment source;
+  - `task.confirm` calls `afterTaskConfirmation`;
+  - `app.ts` registers the confirm handler;
+  - the catalog refuses retyping a pick face.
+  
+  Each is a no-op in a DIRECT warehouse beyond one settings read.
+- **Web:** `features/replenishment` (manager page) reuses `TaskTable`/`TaskActions`; the worker screen is the existing `TaskWork`.
+- **Contract and integration details:** [REPLENISHMENT_HANDOFF](REPLENISHMENT_HANDOFF.md).

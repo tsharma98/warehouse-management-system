@@ -20,6 +20,7 @@ import { OrderPage } from '@/features/orders/OrderPage';
 import { OrdersPage } from '@/features/orders/OrdersPage';
 import { OverviewPage } from '@/features/overview/OverviewPage';
 import { PlanningPage } from '@/features/planning/PlanningPage';
+import { ReplenishmentPage } from '@/features/replenishment/ReplenishmentPage';
 import { LocationEditorPage } from '@/features/setup/LocationEditorPage';
 import { LocationsPage } from '@/features/setup/LocationsPage';
 import { SkuEditorPage } from '@/features/setup/SkuEditorPage';
@@ -158,6 +159,7 @@ export function ManagerShell({ me, membership }: ShellContext) {
             <Route path="inbound/new" element={<InboundOrderCreatePage warehouseId={warehouseId} />} />
             <Route path="inbound/:orderId" element={<InboundOrderPage warehouseId={warehouseId} userId={me.user.id} timezone={warehouse.data?.timezone} />} />
             <Route path="tasks" element={<TasksPage warehouseId={warehouseId} />} />
+            <Route path="replenishment" element={<ReplenishmentPage warehouseId={warehouseId} />} />
             <Route path="exceptions" element={<ExceptionsPage warehouseId={warehouseId} userId={me.user.id} timezone={warehouse.data?.timezone} />} />
             <Route
               path="my-tasks"

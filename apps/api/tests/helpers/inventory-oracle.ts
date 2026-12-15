@@ -71,7 +71,7 @@ export const CORE_INVARIANTS: InvariantCheck[] = [
               OR (sb.id IS NOT NULL AND sb.lot_id <> m.lot_id) OR (db.id IS NOT NULL AND db.lot_id <> m.lot_id)
               OR (m.type IN ('RECEIPT', 'ADJUSTMENT_GAIN', 'IDENTIFICATION') AND (sb.id IS NOT NULL OR db.id IS NULL))
               OR (m.type IN ('DISPATCH', 'ADJUSTMENT_LOSS', 'REMOVAL') AND (sb.id IS NULL OR db.id IS NOT NULL))
-              OR (m.type IN ('QC', 'PUTAWAY', 'PICK', 'STAGE', 'RECOVERY', 'RESTRICTION') AND (sb.id IS NULL OR db.id IS NULL))`,
+              OR (m.type IN ('QC', 'PUTAWAY', 'PICK', 'STAGE', 'RECOVERY', 'RESTRICTION', 'REPLENISHMENT') AND (sb.id IS NULL OR db.id IS NULL))`,
   },
   {
     name: 'D-020 Q = S + F + D + H + R, nonnegative',

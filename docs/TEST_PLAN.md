@@ -728,3 +728,35 @@ Claude Code, 2026-12-15 to 16. Application **`c0e8b48`** (the code on `assessmen
 | Visual | Owner | Control tower and 3D view approved |
 
 **Not done:** independent review of UX-01 to UX-03; RV-02 validation; Safari or Firefox automated runs; accessibility audit; load test on the hosted application.
+
+### REPLENISHMENT — experimental extension (2026-12-16)
+
+> Branch `claude/replenishment` from `v1.0.0-assessment` (`f4fbd7d`); **not the submission**. Isolated environment: docker project `wms-replenishment`, PostgreSQL 17 on port 55541 (`wms_test`, `wms_e2e`, `wms_demo`), app ports 33820–33822. Node 24.24.0. Author's validation; not independent acceptance.
+
+| Check | Result |
+|---|---|
+| Baseline `f4fbd7d` before any change | `pnpm -r build` pass; integration 22 files, **336 passed** |
+| Integration after REP-04 (`7a584be`) | 26 files, **370 passed**, 0 failed (the 336 existing plus 34 new: config 9, planning 12, execution 8, outbound 6) |
+| Replenishment suites rerun | config + planning + execution 28/28 twice in a row; outbound 6/6 after the last test edit |
+| Unit (`pnpm test`) | contracts 61, api 86, web 185 (including 2 new replenishment and 1 updated navigation test): **all passed** |
+| Lint (`pnpm lint`), typecheck (`pnpm typecheck`, including `tests/e2e`), build (`pnpm -r build`) | exit 0 |
+| Browser, new spec alone | 2/2 passed |
+| Browser, full suite | **Run 1:** 77 passed, 1 failed. The new spec read the strategy button before the page had loaded, so it never switched strategy; fixed by waiting for either button. **Run 2,** on the same, now reused database: 75 passed, 3 failed (`inbound.spec.ts:53`, `reserve-adjust.spec.ts:49` and `:134`). Their fixtures fell off the first page of lists that had grown across three runs; `inbound` ran before the replenishment spec. **Run 3,** on a freshly reset `wms_e2e` schema: **78/78 passed** (76 existing + 2 new) |
+| Demo | `pnpm demo` then `pnpm demo:replenishment` on `wms_demo`: fixture created as described in [REPLENISHMENT_HANDOFF](REPLENISHMENT_HANDOFF.md) §4. The assessment's `pnpm demo:walkthrough` then **passed in full** on the same database with dedicated picking enabled |
+| CI (GitHub Actions `CI`) | `f46785f` success (run 49627659588); `5bbfa1a` success (49629417618); `7a584be` cancelled by `cancel-in-progress` when `6f6590c` was pushed (its code is in `6f6590c`). `6f6590c` **failure** in the browser step only (49631916253); every other step passed. The job log needs authentication and was not read. The likely cause is the page-load race in the new spec, which failed the same way locally. `9574692`, with the fix, **success** (49634334482), browser step included |
+
+Coverage against the owner's acceptance scenarios:
+
+| # | Scenario | Where |
+|---|---|---|
+| 1, 14 | Existing direct picking and existing flows unchanged | outbound "direct picking is unchanged"; 336 existing integration and 76 existing browser tests; assessment demo walkthrough |
+| 2 | Pick face and reserve configuration | config suite; browser spec |
+| 3, 4 | Min triggers; demand above min triggers | planning "min-max…", "demand above min…" and "both triggers…" |
+| 5 | Incoming work prevents duplicates | planning "incoming…"; replay and concurrent-plan tests; browser "Create planned work" |
+| 6 | Source and destination constraints | planning FEFO/held/expired, NO_ROOM, capacity lowered; execution expired-source and blocked-destination |
+| 7, 8 | Automatic assignment; no eligible worker | **Not on this branch** (Codex, AUTO-01/02). Integration contract: handoff §2 |
+| 9 | Worker executes | execution suite; browser spec (phone viewport) |
+| 10 | Traceability and conservation | execution "works an assigned task in parts…" (movements, lot, audit trail, physical total); invariant oracle after every test |
+| 11 | Dependent picking only when stock is available | outbound "an order beyond the pick-face stock waits…", FIFO, "cannot be served…" and concurrent-reservation tests |
+| 12 | Manager inspection and overrides | manager page (plan, tasks with assign, cancel and close short, waiting orders); execution cancel and close-short tests |
+| 13 | Shortages and invalid configuration explicit | config refusals; planning shortage/PARTIAL/NO_ROOM explanations; oversized-line flag |

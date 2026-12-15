@@ -4,8 +4,10 @@ import type { EntityManager } from 'typeorm';
 import { AppError } from '../../plugins/errors.js';
 import type { CommandContext, CommandDefinition } from '../operations/run-command.js';
 import { createCommitment, shiftCommitment } from '../inventory/commitments.js';
-import { eligibleStock, findBalanceState } from '../inventory/stock-state.js';
+import { findBalanceState } from '../inventory/stock-state.js';
 import { assertBackingWithinStock } from '../inventory/claims.js';
+import { allocatableStock, dedicatedHoldReason } from '../replenishment/replenishment.allocation.js';
+import { autoPlan } from '../replenishment/replenishment.planner.js';
 export async function getOrder(db: EntityManager, warehouseId: string, id: string): Promise<Order> {
     const [o] = await db.query<{
         id: string;
@@ -183,7 +185,7 @@ export function allocationCommand(replace: boolean, releasedWork?: { prepare(ctx
                     if (c.d + invalidS)
                         demand.push({ lineId: line.id, skuId: line.skuId, quantity: c.d + invalidS, oldId: c.id, oldS: invalidS });
                 }
-            const inventory = new Map<string, Awaited<ReturnType<typeof eligibleStock>>>();
+            const inventory = new Map<string, Awaited<ReturnType<typeof allocatableStock>>>();
             const used = new Map<string, number>();
             const plan: {
                 lineId: string;
@@ -193,8 +195,9 @@ export function allocationCommand(replace: boolean, releasedWork?: { prepare(ctx
             }[] = [];
             let shortage: string | null = null;
             for (const d of demand) {
+                // Dedicated picking (D-053): SKUs with an enabled policy allocate only from pick faces.
                 if (!inventory.has(d.skuId))
-                    inventory.set(d.skuId, await eligibleStock(ctx.manager, ctx.warehouse.id, d.skuId, ctx.businessDate));
+                    inventory.set(d.skuId, await allocatableStock(ctx.manager, ctx.warehouse.id, d.skuId, ctx.businessDate));
                 let remaining = d.quantity;
                 for (const b of inventory.get(d.skuId) ?? []) {
                     const take = Math.min(remaining, b.available - (used.get(b.id) ?? 0));
@@ -207,7 +210,9 @@ export function allocationCommand(replace: boolean, releasedWork?: { prepare(ctx
                         break;
                 }
                 if (remaining) {
-                    shortage = 'Insufficient eligible stock for the complete order allocation.';
+                    const required = demand.filter(x => x.skuId === d.skuId).reduce((n, x) => n + x.quantity, 0);
+                    shortage = await dedicatedHoldReason(ctx.manager, ctx.warehouse.id, d.skuId, required, ctx.businessDate)
+                        ?? 'Insufficient eligible stock for the complete order allocation.';
                     break;
                 }
             }
@@ -215,6 +220,8 @@ export function allocationCommand(replace: boolean, releasedWork?: { prepare(ctx
                 await markOrder(ctx, o.id, shortage);
                 const result = await orderWithEligibility(ctx, o.id);
                 await ctx.audit({ entityType: 'order', entityId: o.id, action: 'order.held', before, after: result });
+                // Demand trigger (REP-02/REP-04): unserved pick-face demand plans replenishment at once.
+                await autoPlan(ctx, demand.map(x => x.skuId), 'ORDER_HELD');
                 return { outcome: 'HELD', result };
             }
             for (const d of demand)
@@ -231,6 +238,8 @@ export function allocationCommand(replace: boolean, releasedWork?: { prepare(ctx
             if (before.lifecycle === 'RELEASED') await releasedWork!.complete(ctx, await orderWithEligibility(ctx,o.id));
             const result = await orderWithEligibility(ctx, o.id);
             await ctx.audit({ entityType: 'order', entityId: o.id, action: replace ? 'order.reallocate' : 'order.reserve', before, after: result });
+            // Min-max trigger (REP-02/REP-04): new backing lowers the free stock of a pick face.
+            await autoPlan(ctx, demand.map(x => x.skuId), 'ORDER_RESERVED');
             return { outcome: 'APPLIED', result };
         } };
 }

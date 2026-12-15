@@ -130,6 +130,7 @@ export const taskAuditState = (task: TaskRecord) => ({
 export const TASK_DTO_SQL = `
   SELECT t.id, t.type, t.status, t.assignee_user_id, au.display_name AS assignee_name,
          oo.id AS outbound_order_id,oo.code AS outbound_order_code,oo.lifecycle AS outbound_lifecycle,oo.reserve_failed_reason AS outbound_hold,EXISTS(SELECT FROM wms.exceptions ack WHERE ack.task_id=t.id AND ack.status='OPEN' AND ack.observed->>'stopAcknowledgedBy'=t.assignee_user_id::text) AS stop_acknowledged,pkg.code AS package_code,pkg.status AS package_status,t.recovery_purpose,t.recovery_condition,
+         t.replenishment_policy_id, t.replenishment_trigger, t.replenishment_basis,
          t.sku_id, s.code AS sku_code, s.name AS sku_name, s.batch_tracked, s.expiry_tracked,
          t.lot_id, lt.batch_code, lt.expiry_date,
          t.source_balance_id, sb.location_id AS source_location_id, sl.code AS source_location_code,
@@ -159,6 +160,7 @@ export const TASK_DTO_SQL = `
 
 export interface TaskDtoRow {
   outbound_lifecycle: string; outbound_hold: string|null; stop_acknowledged: boolean; outbound_order_id: string|null; outbound_order_code: string|null; package_code: string|null; package_status: string|null; recovery_purpose: string|null; recovery_condition: string|null;
+  replenishment_policy_id: string | null; replenishment_trigger: 'MIN_MAX' | 'DEMAND' | 'MIN_MAX_AND_DEMAND' | null; replenishment_basis: Record<string, unknown> | null;
   id: string;
   type: TaskType;
   status: TaskStatus;
@@ -237,6 +239,9 @@ export function toTaskDto(row: TaskDtoRow): Task {
             closedShort: row.line_closed_short ?? 0,
           }
         : null,
+    replenishment: row.replenishment_policy_id && row.replenishment_trigger
+      ? { policyId: row.replenishment_policy_id, trigger: row.replenishment_trigger, basis: row.replenishment_basis ?? {} }
+      : null,
     outbound: row.outbound_order_id ? { orderId: row.outbound_order_id, orderCode: row.outbound_order_code!, packageCode: row.package_code, packageStatus: row.package_status, recoveryPurpose: row.recovery_purpose, recoveryCondition: row.recovery_condition, lifecycle: row.outbound_lifecycle, holdReason: row.outbound_hold, stopAcknowledged: row.stop_acknowledged } : null,
     planned: row.planned,
     confirmed: row.confirmed,

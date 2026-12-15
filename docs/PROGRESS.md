@@ -7,6 +7,14 @@
 - **Owner-verified on the hosted application:** the full inbound-to-outbound lifecycle; identified inventory reconciled to exactly 98 units, milk to exactly 26; camera scanning on the owner's smartphone; visual approval of the control tower and the 3D view.
 - **Not done:** RV-02 is unresolved; independent functional acceptance is incomplete; UX-01 to UX-03 are not independently reviewed. **Not production-ready.**
 
+## Experimental extension — dedicated replenishment (Claude Code, 2026-12-16)
+
+- **Branch** `claude/replenishment` (worktree `wms-replenishment`), from the frozen tag `v1.0.0-assessment` (`f4fbd7d`). **Not part of the submission**; nothing merged or deployed; hosted staging not migrated.
+- **Done:** REP-01 configuration (`f46785f`), REP-02 planning (`5acfb00`), REP-03 worker execution (`5bbfa1a`), REP-04 outbound dependencies (`7a584be`), REP-05 manager and worker interface (`6f6590c`), isolated demo fixture and documentation.
+- **Results:** 370 integration tests (336 baseline + 34 new) and 78 browser tests (76 + 2 new, fresh database) pass, as do unit tests, lint, typecheck and build. The assessment demo walkthrough still passes with the fixture alongside. Details and the full browser run: [TEST_PLAN](TEST_PLAN.md) §8 REPLENISHMENT.
+- **Proposed, awaiting the owner:** D-050 to D-054.
+- **Next:** independent review; integration with Codex's automatic assignment (`codex/auto-assignment`) per [REPLENISHMENT_HANDOFF](REPLENISHMENT_HANDOFF.md) §2. Automatic assignment (AUTO-01/02) is not on this branch.
+
 ## Final visual acceptance — Codex, 2026-12-15
 
 Review-only assessment of application `c2260222741a182ebdd13d91cd148ee7cc3e707e` (published docs HEAD `ce20062171af36a48ddc8ae9567638df15305e4b`): **PASS WITH LIMITATIONS for the visual implementation**. VQ-01–05 verified in the running app; build/typecheck, 36 focused unit tests, standard demo and 23 independent browser/SQL scenario groups passed. Tile borders miss the proposed 3:1 target; large-plan/quantity-label limits remain. FR-030/D-039 approval recommended with limitations. [Report/evidence](reviews/FINAL_VISUAL_ACCEPTANCE_CODEX.md).

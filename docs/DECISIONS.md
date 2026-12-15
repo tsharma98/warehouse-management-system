@@ -565,3 +565,54 @@ The amendments D-010–D-012 supersede conflicting earlier scope exclusions only
 - **Context:** The submitted application `c0e8b48` was on `claude/visual-wms` and `claude/visual-wms-3d`, and five open PRs (#4 to #8) held earlier states of it. `main` holds only PRs #1 to #3. An evaluator had no single place to start.
 - **Decision:** `assessment/final`, created from `c0e8b48`, holds the submission; its later commits change documentation only. Proposed tag `v1.0.0-assessment` on its final head. Recommended: make it the default branch for the assessment, and close PRs #4 to #8 as superseded without deleting branches. `main` is not merged into; RV-02 and incomplete independent acceptance keep that decision for later.
 - **Consequences:** No history is rewritten or deleted. Every branch except `codex/engineering-standards` is contained in it; that branch's unadopted formatter configuration stays there. Details: [SUBMISSION](SUBMISSION.md).
+
+---
+
+## Experimental extension — dedicated replenishment (`claude/replenishment`, 2026-12-16)
+
+> **Not part of the assessment submission** (`v1.0.0-assessment`, D-047). The owner authorized this optional phase on 2026-12-16 and split it: Claude Code implements REP-01 to REP-05; Codex implements automatic assignment (AUTO-01/02) on `codex/auto-assignment` and records D-048 (possibly D-049). D-050 to D-054 are therefore used here; reconcile at integration. All five are **Proposed**: the owner accepts or rejects them.
+
+### D-050 — Picking strategy and storage roles
+- **Status:** Proposed (Claude Code, REP-01, 2026-12-16)
+- **Context:** FR-007 (Approved P1) asks for dedicated replenishment while P0 picks directly from eligible storage. The extension must not change the assessment behaviour by default.
+- **Decision:** a warehouse setting `picking_strategy`, `DIRECT` (default, the assessment behaviour) or `DEDICATED`, versioned by `replenishment_version`. A boolean `locations.forward_pick`, allowed only on `STORAGE` (CHECK), marks a pick face; every other `STORAGE` location is reserve. No new location type, so every existing rule (capabilities, homogeneous single-SKU storage, capacity and weight, blocked/inactive) applies unchanged. A pick face cannot change type (catalog 409 `IN_USE`), and cannot return to reserve while an enabled policy or active replenishment work uses it.
+- **Rationale:** the smallest change that keeps DIRECT warehouses byte-for-byte on the old code path and reuses the placement rules.
+- **Consequences:** migration `Replenishment1797897600000`; switching strategy affects new allocations only (existing commitments keep their stock).
+
+### D-051 — Replenishment policies and the REPLENISHMENT task and movement
+- **Status:** Proposed (Claude Code, REP-01/REP-03, 2026-12-16)
+- **Decision:** `wms.replenishment_policies`: one per pick face (UNIQUE warehouse, location), with SKU, `min_quantity` ≥ 0 < `max_quantity`, `enabled`, `threshold_enabled`, `demand_enabled`, `version`. Creation and update validate: active SKU; active forward-pick STORAGE (a temporarily blocked face is accepted, and planning reports it BLOCKED); compatible capabilities; the face holds no other SKU (homogeneous); max ≤ unit capacity; with a weight limit, max × unit weight within it, failing closed when the weight is unknown. New task type `REPLENISHMENT` (one source balance, lot, SKU, destination pick face, planned quantity, no order or commitment; policy, trigger and planning basis stored on the task under a shape CHECK) and new internal movement type `REPLENISHMENT`. Execution uses the generic task lifecycle and one registered confirm handler.
+- **Rationale:** the task model already expresses a claimed single-line move (PUTAWAY); a distinct type keeps reports, invariants and the assignment contract explicit.
+- **Consequences:** source claims and destination incoming are the existing task-derived claims; no new claim mechanism.
+
+### D-052 — Deterministic planning
+- **Status:** Proposed (Claude Code, REP-02, 2026-12-16)
+- **Decision:** per enabled policy in a DEDICATED warehouse:
+  - level = pick-face available (eligible, not reserved or claimed) + incoming (remaining of active REPLENISHMENT tasks to the face).
+  - MIN_MAX fires when level < min and asks for max − level.
+  - DEMAND fires when shortfall = demand − pick-face available − incoming > 0, where demand = OPEN order lines + deficits (D) of RESERVED/RELEASED orders for the SKU. The shortfall is shared across the SKU's faces in policy order.
+  - One need per policy: the larger of the two. It is bounded by room = min(max, unit capacity, weight limit) net of all physical stock and pending incoming.
+  - Sources: eligible ACCEPTED reserve balances (not forward-pick) in the allocation order (FEFO, then FIFO), net of claims; one task per source balance.
+  - A need with no room is NO_ROOM, with no source SHORTAGE, partly covered PARTIAL; each is reported with an explanation, never planned as impossible work.
+  - Planning creates claims only; stock moves only on a worker's scanned confirmation.
+  - Duplicates are prevented because incoming counts toward the level and the command runs under the warehouse lock.
+- **Triggers:** the manager command `replenishment.plan`, and automatically (same transaction, audited `automatic: true`) after a held reservation (`ORDER_HELD`), an applied reservation (`ORDER_RESERVED`), a PICK confirmation (`PICK_CONFIRMED`) and a REPLENISHMENT confirmation (`REPLENISHMENT_CONFIRMED`).
+- **Rationale:** simple, explainable rules over AI optimisation, as the task required; one evaluation serves preview and command, so what the manager sees is what is created.
+
+### D-053 — Outbound dependency: pick faces only, orders wait for replenishment
+- **Status:** Proposed (Claude Code, REP-04, 2026-12-16)
+- **Context:** dependent picking must be executable only when stock has arrived, without dependency cycles or permanently blocked work, and without changing the accepted commitment semantics (Q = S + F + D + H + R).
+- **Decision:**
+  - In a DEDICATED warehouse, allocation of a SKU with an enabled policy uses only eligible stock at forward-pick locations. Other SKUs, and DIRECT warehouses, allocate as before.
+  - A reservation that does not fit is HELD (whole order, unchanged) with the reason `Waiting for replenishment: <SKU> needs <n> at its pick faces; <m> available there.`, and demand planning runs at once.
+  - The order stays OPEN with no commitments, so no pick task exists until the stock is at the face.
+  - Each REPLENISHMENT confirmation re-reserves waiting OPEN orders of that SKU, in the worker's transaction, with the manager's own allocation command. The queue is strictly FIFO per SKU: the first order whose demand is above the face's stock stops it.
+  - Two kinds of order are passed over instead of blocking the queue: one larger than all its pick-face maxima together (flagged `exceedsPickFaceCapacity`, needs a manager) and one held by another SKU.
+  - Release, which creates pick tasks, stays an explicit manager command (FR-008).
+- **Alternatives rejected:** reserving against reserve stock and transferring the commitment on arrival, because it changes frozen commitment semantics; automatic release, because it changes FR-008.
+- **Consequences:** an automatic reservation is audited `order.reserve-after-replenishment` under the worker's operation. An order whose single line exceeds the pick-face maxima can never be reserved whole under dedicated picking: this is reported, not solved.
+
+### D-054 — Integration contract for automatic assignment
+- **Status:** Proposed (Claude Code, REP-03, 2026-12-16)
+- **Decision:** replenishment does not assign work. Tasks are created OPEN and unassigned and are assigned with the existing `task.assign`. For a generic assigner (AUTO-01), `replenishmentExecutability(db, warehouseId, taskId, businessDate)` is read-only and returns `{ executable, reasons }`. Eligibility data: the SKU's required capabilities, the source and destination zones, any active member. Every creation point is `applyPlan`. Details: [REPLENISHMENT_HANDOFF](REPLENISHMENT_HANDOFF.md) §2.
+- **Rationale:** keeps the branches independent; replenishment works with manual assignment before integration.

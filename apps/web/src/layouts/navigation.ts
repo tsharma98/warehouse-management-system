@@ -27,6 +27,7 @@ export const NAVIGATION: NavSection[] = [
       { to: '/manager/inbound', label: 'Inbound', icon: 'inbound' },
       { to: '/manager/orders', label: 'Orders', icon: 'orders' },
       { to: '/manager/tasks', label: 'Tasks', icon: 'tasks' },
+      { to: '/manager/replenishment', label: 'Replenishment', icon: 'replenish' },
       { to: '/manager/my-tasks', label: 'My tasks', icon: 'user' },
       { to: '/manager/exceptions', label: 'Exceptions', icon: 'alert' },
     ],

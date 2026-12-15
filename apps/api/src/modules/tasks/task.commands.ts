@@ -1,5 +1,6 @@
 import { outboundStart, outboundReport, taskOrder, invalid } from '../outbound/outbound.service.js';
 import { afterOutboundConfirmation } from '../recovery/recovery.commands.js';
+import { afterTaskConfirmation, requireReplenishmentSource } from '../replenishment/replenishment.execution.js';
 import type {
   AssignTaskRequest,
   ConfirmTaskRequest,
@@ -96,6 +97,7 @@ export const startTaskCommand: CommandDefinition<Record<string, never>, Task> = 
     if (!(await outboundStart(ctx,task))) return { outcome: 'HELD', result: await requireTaskDto(ctx.manager,ctx.warehouse.id,task.id) };
     if (task.sourceBalanceId && task.type !== 'RECOVERY') {
       if (task.type === 'QC' || task.type === 'PUTAWAY') await requireInboundSource(ctx, task.sourceBalanceId);
+      if (task.type === 'REPLENISHMENT') await requireReplenishmentSource(ctx, task);
       const [source] = await ctx.manager.query<{ location_id: string }[]>(
         `SELECT location_id FROM wms.inventory_balances WHERE warehouse_id = $1 AND id = $2`,
         [ctx.warehouse.id, task.sourceBalanceId],
@@ -169,6 +171,8 @@ export function confirmTaskCommand(handlers: TaskConfirmHandlers): CommandDefini
       if (!(await outboundStart(ctx,task))) return { outcome: 'HELD', result: { task: await requireTaskDto(ctx.manager,ctx.warehouse.id,task.id), movementIds: [], lotId: null } };
       const effects = await handler(ctx, task, payload);
       await afterOutboundConfirmation(ctx,task);
+      // Dedicated picking (D-053): arrived stock completes held reservations; the SKU is planned again.
+      await afterTaskConfirmation(ctx, task);
       return {
         outcome: 'APPLIED',
         result: { task: await requireTaskDto(ctx.manager, ctx.warehouse.id, task.id), movementIds: effects.movementIds, lotId: effects.lotId },

@@ -619,3 +619,24 @@ _Numbered J-029 on `codex/ux-review`; renumbered here because J-029 and J-030 we
 - Result: [SUBMISSION](SUBMISSION.md), [INDEX](INDEX.md), D-047 (proposed), updated README, PROGRESS, TEST_PLAN, case study.
 - Reflection: the author audited its own documents. The owner decides on publication, the tag, the default branch and the PRs.
 
+
+### J-049 — Experimental dedicated replenishment (2026-12-16, `claude/replenishment`)
+- Tool / model: Claude Code (Claude Opus 5.5), owner-assigned optional phase, REP-01 to REP-05 only. Codex works on automatic assignment in parallel and may also record a J-049; renumber at integration. The session ran out of context once and continued from a summary.
+- Goal: dedicated pick faces, min-max and demand replenishment, worker execution and outbound dependencies, built on the frozen submission without changing it, with an isolated database, ports and demo.
+- Approach:
+  - Read the architecture first. Chose to reuse the task, claim, placement, ledger and kernel primitives, adding a task type and one movement type rather than a new mechanism.
+  - Chose "orders wait for replenishment, and are reserved automatically on arrival" (D-053) over transferring a commitment from reserve to the pick face, which would have changed frozen commitment semantics.
+  - One evaluation serves the preview and the command, so what the manager sees is what gets created.
+  - Committed and validated one increment at a time.
+- What was learned / corrected:
+  - A commit included a lint error because `eslint … | tail` hid the exit code. Since then, exit codes are checked directly. The commit was amended before it was pushed.
+  - The first concurrency test awaited tracking wrappers and released the lock barrier without a mode. It failed, and left a lock that caused a deadlock in the next test. Rewritten on the existing barrier pattern.
+  - Three test assertions assumed creation order under the fixed test clock, where every row has the same timestamp. They now compare as sets, or select by a property.
+  - The first queue of waiting orders served whatever fitted, so a later, smaller order could overtake an earlier one indefinitely. Changed to strict FIFO per SKU. Orders that can never fit, or are held by another SKU, are passed over so nothing blocks for good.
+  - The new browser spec passed alone but failed in the full suite: it read the strategy button before the page had loaded. Fixed by waiting for the page. A second full run on the reused database then failed three older specs whose fixtures had fallen off the first page of lists. A fresh database gave 78/78. All three runs are recorded.
+  - Planning initially ran only after a held reservation and after confirmations. An applied reservation also lowers a pick face's free stock, so it now plans too (`ORDER_RESERVED`).
+- Validation (actual): see [TEST_PLAN](TEST_PLAN.md) §8 REPLENISHMENT.
+  - 370 integration tests (336 + 34 new) and 78/78 browser tests on a fresh database.
+  - Unit tests, lint, typecheck and build.
+  - The fixture `pnpm demo:replenishment` on the isolated demo database, after which the assessment's own walkthrough still passed with dedicated picking enabled.
+- Reflection: the same agent designed, built and tested this; D-050 to D-054 are proposals for the owner, and nothing is independently reviewed.
