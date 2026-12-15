@@ -4,6 +4,11 @@ For the owner. Claude Code, 2026-12-15, the day before submission. Documentation
 
 **Updated the same day with the owner's decisions (§3) and Codex's independent visual verdict on `c226022`: PASS WITH LIMITATIONS ([report](reviews/FINAL_VISUAL_ACCEPTANCE_CODEX.md)).** VQ-01 to VQ-05 passed, and FVA-01 to FVA-03 are open. This accepts the visual interface only. It is not overall release acceptance and not full accessibility compliance. The application is unchanged: no file in `apps`, `packages`, `infra`, the Dockerfile, the lockfile or `package.json` differs from `c226022`.
 
+**Updated again later the same day (RELEASE-SAFETY-01, documentation only).**
+- **Assessment staging is deployed (owner-reported).** Railway runs the frontend and the backend. Supabase PostgreSQL holds the data, and its provisioning succeeded. The deployment uses branch `claude/visual-wms` with application baseline `c226022`, and holds **synthetic assessment data only**. Claude Code did not deploy, provision or access it. Which individual hosted checks were run (§2, §7) is not recorded here.
+- **This is an assessment staging environment, not a release.** It deviates from the plan in §5 and §7, which expected a deployment from `main` after RV-02 closed and the merge. It is not production-ready, and must not hold real warehouse data.
+- **Handling of uncertain operations assessed** ([RELEASE-SAFETY-01](RELEASE_SAFETY_01_ASSESSMENT.md)). D-042 is accepted in principle with implementation deferred. D-043 is approved as a direction and is not implemented. The server-side void is deferred. NFR-009 is recorded as proposed. **No application change. RV-02 stays open.**
+
 ## 1. Git status (verified 2026-12-15)
 
 | | |
@@ -27,10 +32,11 @@ Nothing valuable is unpublished by Claude Code.
 | **Already satisfied** | Lint, type check and build pass. Tests pass: 253 unit, 336 integration and 65 browser. On-screen figures match SQL with 0 differences. The demo rehearsal passes. Provisioning simulation passes 100 of 100. The image rehearsal with TLS passes. CI is green. The candidate contains PRs #4–#8. API, migrations, contracts and Dockerfile are unchanged from PR #8 |
 | **Independent visual review** | Done: Codex, PASS WITH LIMITATIONS ([report](reviews/FINAL_VISUAL_ACCEPTANCE_CODEX.md)). Open limitations: FVA-01 (floor-plan tile-border contrast), FVA-02 (ambiguous zone capacity numerator labels), FVA-03 (usability of a large floor plan) |
 | **Owner decisions recorded** | FR-030 and D-040 approved. D-037 approved, subject to hosted validation. FR-001 and D-036 accepted as submission limitations |
-| **Needs owner approval** | D-038 (pending), D-032 (provisional until hosting), the merge of PR #8, and the deployment itself |
+| **Needs owner approval** | D-038 (pending), D-032 (provisional until its hosted checks are recorded), the merge of PR #8, and any deployment beyond assessment staging. The implementation of D-042 and D-043, and the design of the deferred void (C2) |
 | **Needs independent review** | (1) **RV-02**, by Codex. (2) Functional acceptance of the UX-01–04 and RV-01–04 corrections ([checklist](CODEX_ACCEPTANCE_CHECKLIST.md)) |
 | **Unresolved release blocker** | **RV-02:** a retried command could be applied again after another manager signs in. The code contains the author's correction, and the author's tests pass. **Those tests do not close RV-02.** The owner reports that Codex's check ended in FAIL. Claude Code has not investigated further |
-| **Hosted validation (never done)** | On Supabase: the managed role recipe, the verifier after migration, the pooler in session mode, TLS `verify-full` with the CA, and `DATABASE_POOL_MAX=5` (D-032). On Railway: the root Dockerfile build, the health check and `TRUST_PROXY=1` behind its proxy (D-037). Then the smoke test ([DEPLOYMENT §4](DEPLOYMENT.md)) and the first backup |
+| **Assessment staging (owner-reported, 2026-12-15)** | Deployed on Railway from `claude/visual-wms` (`c226022`), with Supabase PostgreSQL. Supabase provisioning succeeded. Synthetic data only. Results of the individual checks below are not recorded in the repository yet; record them in [TEST_PLAN](TEST_PLAN.md) §8 |
+| **Hosted checks to record** | On Supabase: the managed role recipe, the verifier after migration, the pooler in session mode, TLS `verify-full` with the CA, and `DATABASE_POOL_MAX=5` (D-032). On Railway: the root Dockerfile build, the health check and `TRUST_PROXY=1` behind its proxy (D-037). Then the smoke test ([DEPLOYMENT §4](DEPLOYMENT.md)) and the first backup |
 
 ## 3. Owner decisions
 
@@ -42,6 +48,12 @@ Nothing valuable is unpublished by Claude Code.
 - **D-038:** pending.
 - **D-032:** provisional until hosted validation.
 - **D-041 (added later the same day):** manual reconciliation of uncertain inventory operations is approved as a design direction. It is not implemented or validated, and RV-02 stays open.
+- **RELEASE-SAFETY-01 (later the same day):**
+  - **D-042:** a command key is applied at most once per warehouse. Accepted in principle, implementation deferred.
+  - **D-043:** no browser-only discard of an uncertain command. Approved as a product direction, not implemented.
+  - **C2:** the server-side void is deferred.
+  - **NFR-009:** recorded as proposed.
+  - None of these resolves RV-02 ([assessment](RELEASE_SAFETY_01_ASSESSMENT.md)).
 
 The table below is the briefing as prepared before the decisions, kept as written.
 
@@ -82,7 +94,7 @@ The table below is the briefing as prepared before the decisions, kept as writte
 1. Merge nothing, deploy nothing and close no PRs.
 2. Submit the published candidate: `claude/visual-wms` with application `c226022`, PR #8 and this document.
 3. Show the local demo ([DEMO.md](DEMO.md), rehearsed on `c226022`).
-4. State plainly: "Release candidate. Functionally author-validated and **not independently accepted**. The visual interface passed an independent review with limitations (FVA-01–03). RV-02 is an open release blocker. Never hosted." Link [FINAL_DELIVERY §3](FINAL_DELIVERY.md) for the full list of limitations.
+4. State plainly: "Release candidate. Functionally author-validated and **not independently accepted**. The visual interface passed an independent review with limitations (FVA-01–03). RV-02 is an open release blocker. Deployed only as an assessment staging environment with synthetic data." Link [FINAL_DELIVERY §3](FINAL_DELIVERY.md) for the full list of limitations.
 
 ## 6. Next actions, in order
 
@@ -93,7 +105,7 @@ The table below is the briefing as prepared before the decisions, kept as writte
 
 ## 7. Railway and Supabase configuration checklist
 
-Prepared, **not executed**. Nothing is provisioned or deployed while RV-02 is open and the release is not on `main`. Commands and details: [DEPLOYMENT](DEPLOYMENT.md#checklist).
+Prepared before the deployment, and kept as written. **Update (owner-reported, 2026-12-15):** the owner deployed assessment staging from `claude/visual-wms` (`c226022`), not from `main`, while RV-02 is open. Supabase provisioning succeeded. Which boxes below were completed is not recorded here. The boxes are left unticked rather than guessed. Commands and details: [DEPLOYMENT](DEPLOYMENT.md#checklist).
 
 **Supabase (database)**
 - [ ] Project on PostgreSQL 17, in a region near the Railway service. Note the project ref and the pooler host in **session** mode (port 5432).

@@ -492,3 +492,18 @@ The amendments D-010–D-012 supersede conflicting earlier scope exclusions only
   - Current behaviour is unchanged. D-038 is still pending, and D-036 is still open for its final policy.
   - **RV-02 stays an open release blocker.** This direction neither closes it nor shows how it will be closed.
   - Implementing it needs an approved requirement and design, then tests and an independent review.
+
+### D-042 — A command key is applied at most once per warehouse
+- **Status:** **Accepted in principle** (owner, 2026-12-15). **Implementation deferred. Not implemented and not validated.** Current behaviour (keys unique per user, D-024, ARCHITECTURE §4) is unchanged until an implementation is approved, reviewed and merged.
+- **Date:** 2026-12-15
+- **Context:** The server looks a key up for its own user only, so a saved command sent under another user's session runs as a new command. That is the structural cause of RV-02. Only a browser check prevents it today ([assessment](RELEASE_SAFETY_01_ASSESSMENT.md), G1, C1).
+- **Invariant:** In one warehouse, a key is applied at most once, whoever sends it. When the key already exists under another user, the command is refused with the existing `IDEMPOTENCY_CONFLICT` and nothing is executed. The refusal keeps the browser's command Uncertain; a new error code would let the browser treat it as proof that nothing was recorded.
+- **Consequences:** When implemented, it narrows ARCHITECTURE §4's lookup rule and supplements D-024 without changing replay. It needs integration tests, including parallel use of one key by two users, and an independent review. It prevents double application, not wrong attribution. **RV-02 stays open.**
+
+### D-043 — No browser-only discard of an uncertain command
+- **Status:** **Approved as a product direction** (owner, 2026-12-15). **Not implemented.** The *Discard* button in `c226022` remains until an implementation is approved.
+- **Date:** 2026-12-15
+- **Context:** After a lost answer, the browser offers *Discard* once the status check finds no record. The server states that this is not proof of failure, the original may still be applied later, and the decision is not audited ([assessment](RELEASE_SAFETY_01_ASSESSMENT.md), G2, C3). This applies D-041.
+- **Direction:** The screen distinguishes Confirmed, Rejected and Uncertain. An Uncertain command is never settled by the browser alone. It is settled by a stored outcome, by a refusal that proves nothing was recorded, or by authorized manual reconciliation.
+- **Deferred with it:** an audited server-side void of an uncertain request (C2). It needs business requirements and design validation.
+- **Open (owner):** without C2 or an interim manager-authorized path, a command that never reached the server cannot be closed and stays pending in that browser. Implementation of this direction waits for that decision.

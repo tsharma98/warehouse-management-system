@@ -4,6 +4,8 @@
 
 > **Owner decisions, 2026-12-15:** FR-030 added and approved. FR-001 is accepted for the submission with installation-only warehouse settings as an explicit limitation ([audit](REQUIREMENTS_AUDIT.md)); its text below is unchanged.
 
+> **Proposed, 2026-12-15:** NFR-009 (uncertain-operation handling) is recorded as a proposal, with D-042 accepted in principle and D-043 approved as a direction. It is not implemented and not binding as a requirement. RV-02 remains open.
+
 > Status: Approved product baseline, 2026-12-13. Implementation and verification pending. Owner-approved P0 is binding; P1 conditional on validated P0; P2 excluded from assessment. Baseline ffacf68 (owner-verified).
 
 ## Conventions
@@ -58,6 +60,7 @@ DOC-01 — parallel targeted benchmarking of Fynd, SAP EWM, Oracle WMS, Manhatta
 | NFR-006 | Reproducible setup, seeded demo, usable manager/worker flows, clear errors, documented limitations and actual validation results. | P0 | Approved | C-N06; Milestone 03 | AT-20 |
 | NFR-007 | Formal performance targets and representative benchmarks. | P1 | Approved | C-N07; Milestone 03 | P1-T06 |
 | NFR-008 | Enhanced resilience, monitoring and accessibility; full offline sync outside P0. | P1 | Approved | C-N08; Milestone 03 | P1-T07 |
+| NFR-009 | Uncertain-operation handling. **Proposed behaviour, not implemented:** a command whose outcome is unknown is shown as Uncertain, distinct from Confirmed (stored by the server) and Rejected (proven not recorded); it is never settled by the browser alone, only by a stored outcome, a refusal that proves nothing was recorded, or authorized manual reconciliation (D-041, D-043); a key is applied at most once per warehouse, whoever sends it (D-042). **Implemented today (`c226022`):** saved key and exact request, Retry and Check status only, conflicting actions blocked, sending only as the author; keys unique per user; a browser-only *Discard* after a "no record" answer. Server-side void (C2): deferred. Acceptance criteria: [assessment](RELEASE_SAFETY_01_ASSESSMENT.md) §8 | Not set by the owner | **Proposed.** Directions approved: D-043; D-042 in principle, implementation deferred | D-041; [RELEASE-SAFETY-01](RELEASE_SAFETY_01_ASSESSMENT.md) | None yet. RV-02 open |
 
 ## 3. Business rules and invariants
 - INV-01 Physical recorded balances nonnegative per supported identity.

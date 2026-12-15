@@ -13,7 +13,7 @@ This README is the single entry point for the assessment.
 | Visual interface | Independently reviewed by Codex: **PASS WITH LIMITATIONS** ([report](docs/reviews/FINAL_VISUAL_ACCEPTANCE_CODEX.md)). This is not full accessibility compliance |
 | Scope | All P0 requirements are built. The warehouse's name and time zone are set at installation only (FR-001, accepted limitation) |
 | Tests (author) | 253 unit, 336 integration and 65 browser tests pass. All 24 approved acceptance tests pass |
-| Hosting | **Not deployed.** The app runs locally. The production image has been tested locally |
+| Hosting | **Assessment staging only** (owner-reported, 2026-12-15): frontend and backend on Railway, database on Supabase PostgreSQL, from `claude/visual-wms` at `c226022`, with **synthetic data only**. Not a production release. See [Deployment](#deployment) |
 
 1. **Set up and run:** [Run the demo](#run-the-demo). Check out the candidate's branch (`git checkout claude/visual-wms`). One command resets a separate `*_demo` database, loads synthetic data and serves the app at http://localhost:3200.
 2. **Sign in:** the manager app is at `/manager`, the worker app at `/worker`. The users are `manager` and `worker`. Their passwords are whatever you set as `SEED_MANAGER_PASSWORD` and `SEED_WORKER_PASSWORD` in your local `.env` before `pnpm demo` (copied from `.env.example`; choose your own). No credentials are published here. Use two browser profiles, or a private window, so both stay signed in.
@@ -124,6 +124,10 @@ The tests were written and run by the agents that built the system. Reviews by t
 - The owner approved the floor plan (FR-030) and the visual direction (D-040, first proposed as "D-039") on 2026-12-15.
 - If goods leave incompletely or cannot be identified, the order stays blocked. The owner accepted this as a submission limitation. How such an order should end is still undecided ([D-036](docs/DECISIONS.md)).
 - The owner chose manual reconciliation of uncertain inventory operations as the design direction ([D-041](docs/DECISIONS.md)). It is **not implemented**, and it does not resolve RV-02.
+- The follow-up [assessment](docs/RELEASE_SAFETY_01_ASSESSMENT.md) is a proposal only. Nothing in it is implemented:
+  - **D-042:** a command key is applied at most once per warehouse. Accepted in principle, implementation deferred.
+  - **D-043:** no browser-only *Discard* of an uncertain command. Approved as a direction. The *Discard* button is still in the app.
+  - The requirement for this behaviour (NFR-009) is recorded as **proposed**.
 
 **By design in this release**
 - Workers pick directly from storage. There is no replenishment, partial shipment, cycle count or minimum shelf life.
@@ -138,11 +142,16 @@ The tests were written and run by the agents that built the system. Reviews by t
 - Adjustment times are entered in the time zone of the device, not of the warehouse.
 - Reservation slows as the order history grows, and the order list makes several queries per order.
 
-**Never tested:** real hosting, scanner hardware, screen readers, browsers other than Chromium, load, and use by warehouse staff. A written comparison with commercial products was planned but not done.
+**Never tested:** production hosting with real data (only the assessment staging exists, and its hosted checks are not yet recorded in the repository), scanner hardware, screen readers, browsers other than Chromium, load, and use by warehouse staff. A written comparison with commercial products was planned but not done.
 
 ## Deployment
 
-**Nothing is deployed, and no hosted check has been run.** The approved targets are Railway for the app and Supabase for PostgreSQL. The image, the database setup, and a dump and restore were rehearsed locally.
+**Assessment staging only (owner-reported, 2026-12-15).**
+- **Where it runs:** the frontend and backend run on Railway. The database is Supabase PostgreSQL, and its provisioning succeeded.
+- **What it runs:** branch `claude/visual-wms` with application baseline `c226022`, and **synthetic assessment data only**. No hosted URL or credentials are published here.
+- **Not a release.** RV-02 is open, nothing is merged into `main`, and real warehouse data must not be used.
+- **Not yet recorded:** the results of the individual hosted checks (smoke test, TLS, proxy, backup).
+- **Locally:** the image, the database setup, and a dump and restore were rehearsed. See the [release gate](docs/RELEASE_GATE.md) §2 and §7.
 
 - [Deployment guide](docs/DEPLOYMENT.md): a checklist, the steps, and the checks to run afterwards.
 - [Readiness audit](docs/DEPLOYMENT_READINESS.md): ready for a first demo deployment by a careful operator, **not for real warehouse data**.

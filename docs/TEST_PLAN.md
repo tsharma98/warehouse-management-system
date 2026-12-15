@@ -624,3 +624,13 @@ Claude Code. A startup check, not a regression run: the application is unchanged
 | Chromium sign-in: manager at 1440 px, worker at 390 px, both addresses | *Control tower* and *My tasks* render. The overview shows 72 / 62 / 10 / 3, as in [DEMO.md](DEMO.md) |
 
 **Not tested:** access from a second physical device, so the macOS firewall's effect is unknown. RV-02 was not investigated.
+
+### ASSESSMENT-STAGING and RELEASE-SAFETY-01 (2026-12-15)
+
+**Owner-reported, not run by Claude Code:**
+- The assessment staging is deployed: frontend and backend on Railway, Supabase PostgreSQL, from `claude/visual-wms` at `c226022`, with synthetic data only.
+- Supabase provisioning succeeded.
+- No result of the individual hosted checks (verifier after migration, pooler, TLS `verify-full`, `TRUST_PROXY`, smoke test, first backup) has been reported to the repository. They stay unrecorded here rather than assumed.
+
+**RELEASE-SAFETY-01** is a documentation-only design assessment ([report](RELEASE_SAFETY_01_ASSESSMENT.md)). It ran no tests and changed no application code. Its acceptance criteria (§8 of the report) apply to a future implementation. RV-02 was not investigated.
+

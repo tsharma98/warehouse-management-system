@@ -478,3 +478,15 @@ _Numbered J-029 on `codex/ux-review`; renumbered here because J-029 and J-030 we
   - The deployment guide assumed `psql`. The machine used here does not have it, so a Docker alternative was rehearsed and added.
 - Validation: [TEST_PLAN.md](TEST_PLAN.md) §8. The new browser tests were run on the old screens and failed there.
 - Reflection: For the third time, the same agent built and checked the work. RV-02 and the independent review stay open.
+
+### J-042 — Handling of uncertain inventory operations (2026-12-15)
+- Tool / model: Claude Code (Claude Opus 5.5), owner-assigned, documentation only, branch `claude/visual-wms`.
+- Goal: Assess conservative, fail-closed handling of uncertain inventory operations under D-041, then record the owner's decisions.
+- Approach: Read D-024, D-036, D-038, D-041, ARCHITECTURE §4, the published RV findings and the command code of `c226022`. Codex's unpublished RV-02 evidence was deliberately not opened.
+- Result: [assessment](RELEASE_SAFETY_01_ASSESSMENT.md); D-042 and D-043; NFR-009 as a proposal; the owner-reported assessment staging recorded.
+- What was learned / corrected:
+  - Keys are unique per user, not per warehouse. That is the structural root of RV-02, and today only the browser guards it.
+  - A new error code for the cross-user refusal would have reopened RV-01: the browser treats an unknown 409 after a lost answer as proof that nothing was recorded.
+  - Removing the browser's *Discard* without a server-side void leaves commands that never reached the server with no way to close. This was raised to the owner, not decided.
+- Validation: none. No tests were run, and none were needed for documentation.
+- Reflection: The assessing agent also wrote the code assessed. RV-02 stays open until Codex validates a correction.
