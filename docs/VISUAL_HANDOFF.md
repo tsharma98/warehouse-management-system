@@ -56,7 +56,7 @@ Two existing tests changed: one expects the new heading "Control tower", one als
 ## 4. Known limits
 
 - **Scope:** the owner approved FR-030 (2D floor plan) and the visual direction (D-040, first proposed here as "D-039") on 2026-12-15.
-- **Independent visual review:** Codex reviewed `c226022` independently: visual verdict **PASS WITH LIMITATIONS** (owner-reported), VQ-01 to VQ-05 passed, FVA-01 to FVA-03 open. FVA-01 is insufficient tile-border contrast on the floor plan, FVA-02 is ambiguous zone capacity numerator labels, and FVA-03 is usability limits of a large floor plan.
+- **Independent visual review:** Codex reviewed `c226022` independently: visual verdict **PASS WITH LIMITATIONS** ([report](reviews/FINAL_VISUAL_ACCEPTANCE_CODEX.md)), VQ-01 to VQ-05 passed, FVA-01 to FVA-03 open. FVA-01 is insufficient tile-border contrast on the floor plan, FVA-02 is ambiguous zone capacity numerator labels, and FVA-03 is usability limits of a large floor plan.
 - **The plan is a schematic.** It is sorted by zone, aisle and rack. Distances and sizes are not real, and it says so.
 - **Large warehouses:** the plan reads at most 2,000 entries per list and says when more exist. VQ-01 to VQ-03 are corrected in `c226022`.
 - **Packing and dispatch tasks have no recorded place.** The plan counts them in a note. Showing them needs an API change.

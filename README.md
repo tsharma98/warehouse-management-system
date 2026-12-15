@@ -2,17 +2,24 @@
 
 A working warehouse management system, from expected delivery to dispatched order. It was built with AI tools as an engineering assessment, by a backend engineer who had never worked in warehousing.
 
-| Status on 2026-12-15 | |
+## Start here (assessment, 16 December 2026)
+
+This README is the single entry point for the assessment.
+
+| | |
 |---|---|
-| First-release scope (P0) | Built, with one gap: there is no screen to edit the warehouse's own name and time zone |
-| Tests | 253 unit, 336 integration and 65 browser tests pass. All 24 approved acceptance tests pass |
-| Independent review | **Not finished, with one open release blocker (RV-02).** The visual interface and the last corrections have been tested by their author only |
+| **Application candidate** | **`c2260222741a182ebdd13d91cd148ee7cc3e707e`** on branch `claude/visual-wms`. Later commits on that branch change only documents. It is **not merged** into `main` (PR #8 is open) |
+| Release status | **Not accepted for release.** RV-02 is an open release blocker; the functional corrections have no independent acceptance yet. **Not production-ready** |
+| Visual interface | Independently reviewed by Codex: **PASS WITH LIMITATIONS** ([report](docs/reviews/FINAL_VISUAL_ACCEPTANCE_CODEX.md)). This is not full accessibility compliance |
+| Scope | All P0 requirements are built. The warehouse's name and time zone are set at installation only (FR-001, accepted limitation) |
+| Tests (author) | 253 unit, 336 integration and 65 browser tests pass. All 24 approved acceptance tests pass |
 | Hosting | **Not deployed.** The app runs locally. The production image has been tested locally |
 
-
-Blockers, limits and next steps in one page: [final delivery](docs/FINAL_DELIVERY.md).
-
-**Short on time?** Read this page, run the [demo](#run-the-demo), then read the [AI case study](docs/AI_CASE_STUDY.md).
+1. **Set up and run:** [Run the demo](#run-the-demo). Check out the candidate's branch (`git checkout claude/visual-wms`). One command resets a separate `*_demo` database, loads synthetic data and serves the app at http://localhost:3200.
+2. **Sign in:** the manager app is at `/manager`, the worker app at `/worker`. The users are `manager` and `worker`. Their passwords are whatever you set as `SEED_MANAGER_PASSWORD` and `SEED_WORKER_PASSWORD` in your local `.env` before `pnpm demo` (copied from `.env.example`; choose your own). No credentials are published here. Use two browser profiles, or a private window, so both stay signed in.
+3. **What to try:** the [workflows](#workflows) below, guided step by step in the [15-minute demo](docs/DEMO.md) or the [12-minute visual tour](docs/VISUAL_DEMO.md).
+4. **What does not work yet:** [known limitations](#known-limitations). Blockers, decisions and next steps: [final delivery](docs/FINAL_DELIVERY.md) and [release gate](docs/RELEASE_GATE.md).
+5. **How AI was used:** [AI case study](docs/AI_CASE_STUDY.md).
 
 [Product](#product) · [Run the demo](#run-the-demo) · [Architecture](#architecture) · [Testing](#testing) · [Limitations](#known-limitations) · [Deployment](#deployment) · [Development](#development) · [Documents](#documents)
 
@@ -113,9 +120,10 @@ The tests were written and run by the agents that built the system. Reviews by t
 **Open**
 - **RV-02 blocks the release:** a command retried after another manager signed in could be applied twice. The author's correction and its tests are in the code, but the independent check has not accepted it.
 - The corrections UX-01 to UX-04 and RV-01 to RV-04 wait for that check ([checklist](docs/CODEX_ACCEPTANCE_CHECKLIST.md), [details](docs/RELEASE_INTEGRATION_HANDOFF.md#review-findings)).
-- The visual interface passed Codex's independent visual review **with limitations** (owner-reported). Still open: floor-plan tile borders have too little contrast (FVA-01), the zone capacity labels are ambiguous (FVA-02), and a large floor plan is hard to use (FVA-03). This is not a claim of full accessibility compliance.
+- The visual interface passed Codex's independent visual review **with limitations** ([report](docs/reviews/FINAL_VISUAL_ACCEPTANCE_CODEX.md)). Still open: floor-plan tile borders have too little contrast (FVA-01), the zone capacity labels are ambiguous (FVA-02), and a large floor plan is hard to use (FVA-03). This is not a claim of full accessibility compliance.
 - The owner approved the floor plan (FR-030) and the visual direction (D-040, first proposed as "D-039") on 2026-12-15.
 - If goods leave incompletely or cannot be identified, the order stays blocked. The owner accepted this as a submission limitation. How such an order should end is still undecided ([D-036](docs/DECISIONS.md)).
+- The owner chose manual reconciliation of uncertain inventory operations as the design direction ([D-041](docs/DECISIONS.md)). It is **not implemented**, and it does not resolve RV-02.
 
 **By design in this release**
 - Workers pick directly from storage. There is no replenishment, partial shipment, cycle count or minimum shelf life.

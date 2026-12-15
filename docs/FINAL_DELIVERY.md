@@ -4,7 +4,7 @@ For the owner. Claude Code, 2026-12-15. **The author's own report, not an indepe
 
 **Verdict: the product is complete and stable in the author's tests. It is not ready to merge or deploy, because RV-02 is still open.**
 
-**Update, 2026-12-15 (owner decisions):** Codex reviewed `c226022` independently. The owner reports a **visual** verdict of **PASS WITH LIMITATIONS**: VQ-01 to VQ-05 passed, and FVA-01 to FVA-03 stay open. This is independent acceptance of the visual interface only. It is not overall release acceptance and not full accessibility compliance. The owner's decisions are in §4.
+**Update, 2026-12-15 (owner decisions):** Codex reviewed `c226022` independently: **visual** verdict **PASS WITH LIMITATIONS** ([report](reviews/FINAL_VISUAL_ACCEPTANCE_CODEX.md)): VQ-01 to VQ-05 passed, and FVA-01 to FVA-03 stay open. This is independent acceptance of the visual interface only. It is not overall release acceptance and not full accessibility compliance. The owner's decisions are in §4.
 
 | | |
 |---|---|
@@ -81,6 +81,7 @@ Recorded on 2026-12-15 from the owner's explicit decisions ([DECISIONS](DECISION
 | D-036 | Fail-closed behaviour **accepted as a submission limitation**. The final policy is unresolved |
 | D-038 (recovery of an unfinished command) | **Pending** |
 | D-032 (database setup) | **Provisional** until hosted validation |
+| D-041 (manual reconciliation of uncertain inventory operations) | **Approved as a design direction**. Not implemented or validated. RV-02 stays open |
 
 ## 5. Git integration
 

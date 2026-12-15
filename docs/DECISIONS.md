@@ -476,9 +476,19 @@ The amendments D-010–D-012 supersede conflicting earlier scope exclusions only
 - **Decision:** The rules of [VISUAL_DESIGN_SPEC](VISUAL_DESIGN_SPEC.md) sections 3 to 6 are the visual direction. The tighter limit decides the colour. There is no health score. There are three kinds of figures. There is no step line for cancellations.
 - **Consequences:**
   - No business rule, contract or dependency changes.
-  - Codex reviewed application `c226022` independently, and the owner reports a visual verdict of **PASS WITH LIMITATIONS**. All five corrections VQ-01 to VQ-05 passed. The review report itself is not published in this repository at this checkpoint.
+  - Codex reviewed application `c226022` independently: visual verdict **PASS WITH LIMITATIONS** ([report](reviews/FINAL_VISUAL_ACCEPTANCE_CODEX.md), merged unchanged from `codex/ux-review` `cfc4c4e`). All five corrections VQ-01 to VQ-05 passed.
   - The independently reported limitations stay open:
     - **FVA-01:** the contrast of floor-plan tile borders is insufficient.
     - **FVA-02:** the labels of the numerator of zone capacity are ambiguous.
     - **FVA-03:** a large floor plan has usability limits.
   - This is not a claim of full accessibility compliance (NFR-008 stays deferred), and not overall release acceptance.
+
+### D-041 — Manual reconciliation of uncertain inventory operations
+- **Status:** **Approved as a design direction** (owner, 2026-12-15). **Not implemented and not validated.** It corrects nothing in the application candidate `c226022`.
+- **Date:** 2026-12-15
+- **Context:** In several places the system cannot be certain whether, or how, an inventory operation took effect: a command whose answer was lost (D-038, RV-02), and an incomplete or identity-uncertain departure (D-036).
+- **Direction:** The owner prefers **manual reconciliation** of uncertain inventory operations, with a person settling them, over automatic resolution. No mechanism, screen, role, permission or business rule is defined by this entry.
+- **Consequences:**
+  - Current behaviour is unchanged. D-038 is still pending, and D-036 is still open for its final policy.
+  - **RV-02 stays an open release blocker.** This direction neither closes it nor shows how it will be closed.
+  - Implementing it needs an approved requirement and design, then tests and an independent review.

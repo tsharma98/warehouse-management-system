@@ -6,7 +6,7 @@ For the person who brings `claude/visual-wms` into the release, and for the inde
 
 - [ ] The owner has decided on PR #8. The owner reports that Codex gave the functional release candidate a **FAIL**. RV-02 is an unresolved release blocker. That investigation belongs to Codex, and this branch was not used to examine it.
 - [x] The owner has approved FR-030 (floor plan) and the visual direction (D-040, first proposed as "D-039"), 2026-12-15.
-- [x] Independent **visual** review of `c226022`: Codex, PASS WITH LIMITATIONS (owner-reported). FVA-01 to FVA-03 are open.
+- [x] Independent **visual** review of `c226022`: Codex, PASS WITH LIMITATIONS ([report](reviews/FINAL_VISUAL_ACCEPTANCE_CODEX.md)). FVA-01 to FVA-03 are open.
 - [ ] Independent functional acceptance, including RV-02.
 - [x] The owner has decided which findings must be fixed first: VQ-01 to VQ-05, corrected in `c226022`.
 

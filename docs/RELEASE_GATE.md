@@ -2,7 +2,7 @@
 
 For the owner. Claude Code, 2026-12-15, the day before submission. Documentation and read-only checks only. **This is the author's report, not an acceptance.** The candidate is **not accepted and not production-ready.**
 
-**Updated the same day with the owner's decisions (§3) and Codex's independent visual verdict on `c226022`, reported by the owner: PASS WITH LIMITATIONS.** VQ-01 to VQ-05 passed, and FVA-01 to FVA-03 are open. This accepts the visual interface only. It is not overall release acceptance and not full accessibility compliance. The application is unchanged: no file in `apps`, `packages`, `infra`, the Dockerfile, the lockfile or `package.json` differs from `c226022`.
+**Updated the same day with the owner's decisions (§3) and Codex's independent visual verdict on `c226022`: PASS WITH LIMITATIONS ([report](reviews/FINAL_VISUAL_ACCEPTANCE_CODEX.md)).** VQ-01 to VQ-05 passed, and FVA-01 to FVA-03 are open. This accepts the visual interface only. It is not overall release acceptance and not full accessibility compliance. The application is unchanged: no file in `apps`, `packages`, `infra`, the Dockerfile, the lockfile or `package.json` differs from `c226022`.
 
 ## 1. Git status (verified 2026-12-15)
 
@@ -25,7 +25,7 @@ Nothing valuable is unpublished by Claude Code.
 | Gate | State |
 |---|---|
 | **Already satisfied** | Lint, type check and build pass. Tests pass: 253 unit, 336 integration and 65 browser. On-screen figures match SQL with 0 differences. The demo rehearsal passes. Provisioning simulation passes 100 of 100. The image rehearsal with TLS passes. CI is green. The candidate contains PRs #4–#8. API, migrations, contracts and Dockerfile are unchanged from PR #8 |
-| **Independent visual review** | Done: Codex, PASS WITH LIMITATIONS (owner-reported). Open limitations: FVA-01 (floor-plan tile-border contrast), FVA-02 (ambiguous zone capacity numerator labels), FVA-03 (usability of a large floor plan) |
+| **Independent visual review** | Done: Codex, PASS WITH LIMITATIONS ([report](reviews/FINAL_VISUAL_ACCEPTANCE_CODEX.md)). Open limitations: FVA-01 (floor-plan tile-border contrast), FVA-02 (ambiguous zone capacity numerator labels), FVA-03 (usability of a large floor plan) |
 | **Owner decisions recorded** | FR-030 and D-040 approved. D-037 approved, subject to hosted validation. FR-001 and D-036 accepted as submission limitations |
 | **Needs owner approval** | D-038 (pending), D-032 (provisional until hosting), the merge of PR #8, and the deployment itself |
 | **Needs independent review** | (1) **RV-02**, by Codex. (2) Functional acceptance of the UX-01–04 and RV-01–04 corrections ([checklist](CODEX_ACCEPTANCE_CHECKLIST.md)) |
@@ -41,6 +41,7 @@ Nothing valuable is unpublished by Claude Code.
 - **FR-001** and **D-036:** accepted as submission limitations. The departure reconciliation policy of D-036 is unresolved.
 - **D-038:** pending.
 - **D-032:** provisional until hosted validation.
+- **D-041 (added later the same day):** manual reconciliation of uncertain inventory operations is approved as a design direction. It is not implemented or validated, and RV-02 stays open.
 
 The table below is the briefing as prepared before the decisions, kept as written.
 
@@ -89,3 +90,25 @@ The table below is the briefing as prepared before the decisions, kept as writte
 2. Owner: decide D-038 after item 1. D-032 waits for hosting. The other decisions are recorded.
 3. Owner: complete the safe preparations in §4.
 4. If item 1 passes, follow procedure A. If it has not passed by the submission cut-off on 16 December, follow procedure B.
+
+## 7. Railway and Supabase configuration checklist
+
+Prepared, **not executed**. Nothing is provisioned or deployed while RV-02 is open and the release is not on `main`. Commands and details: [DEPLOYMENT](DEPLOYMENT.md#checklist).
+
+**Supabase (database)**
+- [ ] Project on PostgreSQL 17, in a region near the Railway service. Note the project ref and the pooler host in **session** mode (port 5432).
+- [ ] Database password: one of the five secrets, kept in a password manager.
+- [ ] Check statement logging first. The role recipe sends passwords as SQL literals (D-032).
+- [ ] As `postgres`, run `provision-managed.sql`. It must end with "verification passed".
+- [ ] `pnpm db:migrate` as `wms_migrator`: eight migrations, then "no pending migrations" on a second run. Then run `verify-provisioning.sql` again.
+- [ ] Seed one warehouse, a manager and a worker, with **new** `SEED_*` passwords, not the local demo ones.
+- [ ] Download the CA certificate, for `DATABASE_SSL_CA`.
+- [ ] Take the first backup with `pg_dump` (or `wpsql`/Docker; this Mac has no `psql`).
+
+**Railway (application)**
+- [ ] Service from GitHub, branch `main`, **after** the release is merged. Automatic deployments **off**.
+- [ ] Builder: the root `Dockerfile` (D-037, approved subject to this validation).
+- [ ] Health check `/api/v1/health` with a 120 s timeout, restart on failure, one replica, and a public domain.
+- [ ] Variables: `DATABASE_URL` (runtime role, pooler), `DATABASE_SSL=verify-full`, `DATABASE_SSL_CA`, `APP_ORIGINS=https://<domain>`, `TRUST_PROXY=1` (check it as described in DEPLOYMENT §3), and `DATABASE_POOL_MAX=5`. **Never** `MIGRATION_DATABASE_URL` or `SEED_*`.
+- [ ] Deploy, open `/api/v1/health`, run the smoke test (DEPLOYMENT §4), and record the results in TEST_PLAN §8. Demo data only.
+

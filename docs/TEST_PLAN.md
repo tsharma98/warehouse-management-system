@@ -611,3 +611,16 @@ Application code `c226022`. macOS, Node 24.24.0, Chromium, disposable PostgreSQL
 **Earlier runs and failures:** 13 passed and 1 failed in the first run of `visual.spec.ts`: the new test read the lines of a delivery from the wrong answer. The test was corrected, not the application. One script run compared with the wrong demo server and was repeated.
 
 **Not tested:** hosting, scanner hardware, screen readers, browsers other than Chromium, load, real users. RV-02 was not investigated.
+
+### ASSESSMENT-DELIVERY — local assessment instance (2026-12-15)
+
+Claude Code. A startup check, not a regression run: the application is unchanged from `c226022`.
+
+| Check | Actual result |
+|---|---|
+| `pnpm build` on a tree whose `apps`, `packages` and `infra` equal `c226022` | Pass |
+| New PostgreSQL 17.12 container, loopback only, its own volume; `pnpm demo` against its `wms_demo` | 8 migrations, seeded, "Demo ready". No existing database was reset |
+| Sign-in through the API as `manager` and as `worker`, from `localhost` and from the machine's network address (that origin added to `APP_ORIGINS`) | 200, and `/auth/me` names Demo Manager and Demo Worker |
+| Chromium sign-in: manager at 1440 px, worker at 390 px, both addresses | *Control tower* and *My tasks* render. The overview shows 72 / 62 / 10 / 3, as in [DEMO.md](DEMO.md) |
+
+**Not tested:** access from a second physical device, so the macOS firewall's effect is unknown. RV-02 was not investigated.

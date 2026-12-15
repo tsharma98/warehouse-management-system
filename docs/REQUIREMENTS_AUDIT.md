@@ -36,7 +36,7 @@ Every P0 requirement has working code and passing tests. No P1 feature is claime
 | FR-009 Packing, dispatch | With limitations | Both | An incomplete or unidentified departure is recorded and blocks the order. The owner accepted this fail-closed behaviour as a submission limitation (2026-12-15). How it ends is still unresolved (D-036) |
 | FR-010 Adjustments | With limitations | Claude Code | A second tab could record a gain again after a lost answer (RV-04). Corrected and tested by the author; Codex has not checked it |
 | FR-011 Cancellation | With limitations | Both | Same limitation, D-036. The corrected cancellation text (UX-03) has not been rechecked |
-| FR-012 Manager and worker screens | With limitations | Codex: FAIL on `8d80cc0` | UX-01 to UX-04 and RV-01 to RV-04 are corrected but not accepted. The visual interface (control tower, floor plan, worker messages): Codex reviewed `c226022` independently: visual verdict **PASS WITH LIMITATIONS** (owner-reported), VQ-01 to VQ-05 passed, FVA-01 to FVA-03 open. The author's own checks are in the [report](VISUAL_QA_REPORT.md). Functional acceptance remains outstanding. Not tried by real users or with a scanner |
+| FR-012 Manager and worker screens | With limitations | Codex: FAIL on `8d80cc0` | UX-01 to UX-04 and RV-01 to RV-04 are corrected but not accepted. The visual interface (control tower, floor plan, worker messages): Codex reviewed `c226022` independently: visual verdict **PASS WITH LIMITATIONS** ([report](reviews/FINAL_VISUAL_ACCEPTANCE_CODEX.md)), VQ-01 to VQ-05 passed, FVA-01 to FVA-03 open. The author's own checks are in the [report](VISUAL_QA_REPORT.md). Functional acceptance remains outstanding. Not tried by real users or with a scanner |
 | FR-013 Batch and expiry | Validated | Claude Code | — |
 | FR-019 Forecast | Validated | Claude Code | One uplift for all products |
 | FR-020 Labour | Validated | Claude Code | — |
@@ -64,7 +64,7 @@ Every P0 requirement has working code and passing tests. No P1 feature is claime
 
 | Item | State |
 |---|---|
-| FR-030 Floor plan in two dimensions, D-040 visual direction (first proposed as "D-039") | Approved by the owner, 2026-12-15. Built on `claude/visual-wms`, only reads data. Codex reviewed `c226022` independently: visual verdict **PASS WITH LIMITATIONS** (owner-reported), VQ-01 to VQ-05 passed, FVA-01 to FVA-03 open: insufficient floor-plan tile-border contrast (FVA-01), ambiguous zone capacity numerator labels (FVA-02), usability limits of a large floor plan (FVA-03). Not a claim of full accessibility compliance |
+| FR-030 Floor plan in two dimensions, D-040 visual direction (first proposed as "D-039") | Approved by the owner, 2026-12-15. Built on `claude/visual-wms`, only reads data. Codex reviewed `c226022` independently: visual verdict **PASS WITH LIMITATIONS** ([report](reviews/FINAL_VISUAL_ACCEPTANCE_CODEX.md)), VQ-01 to VQ-05 passed, FVA-01 to FVA-03 open: insufficient floor-plan tile-border contrast (FVA-01), ambiguous zone capacity numerator labels (FVA-02), usability limits of a large floor plan (FVA-03). Not a claim of full accessibility compliance |
 
 ## P1, P2 and research
 
