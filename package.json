@@ -22,6 +22,7 @@
     "demo:setup": "pnpm --filter @wms/api demo:setup",
     "demo:walkthrough": "pnpm --filter @wms/api demo:walkthrough",
     "demo:replenishment": "pnpm --filter @wms/api demo:replenishment",
+    "demo:automation": "pnpm --filter @wms/api demo:automation",
     "demo:labels": "pnpm --filter @wms/api exec tsx ../web/scripts/demo-labels.ts",
     "smoke": "pnpm --filter @wms/api smoke",
     "test:image": "bash infra/image-rehearsal.sh"

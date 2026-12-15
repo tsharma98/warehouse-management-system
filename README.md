@@ -2,7 +2,7 @@
 
 A working warehouse management system, from expected delivery to dispatched order, with a manager control tower, an interactive 3D floor plan and camera scanning on the worker's phone. It was built with AI tools as an engineering assessment, by a backend engineer who had never worked in warehousing.
 
-> **Experimental branch `claude/replenishment` — not the assessment submission.** This branch adds dedicated picking and replenishment (REP-01 to REP-05) on top of the frozen submission `v1.0.0-assessment` (`f4fbd7d`). The submission, its tag and the hosted application are unchanged and remain the reference; nothing here is merged or deployed. With the default **direct picking** the application behaves as submitted. What it adds, how to demonstrate it locally (`pnpm demo` then `pnpm demo:replenishment`), its tests and limitations: [Replenishment handoff](docs/REPLENISHMENT_HANDOFF.md). The rest of this README describes the submission.
+> **Integration branch `feature/operational-automation` — not the assessment submission.** It combines dedicated picking and replenishment (REP-01 to REP-05, Claude Code) with automatic task assignment (AUTO-01/02, Codex) on top of the frozen submission `v1.0.0-assessment` (`f4fbd7d`). The submission, its tag and the hosted application are unchanged and remain the reference; nothing here is merged or deployed. With the defaults (**direct picking, manual assignment**) the application behaves as submitted. What it adds, how to demonstrate it locally (`pnpm demo` then `pnpm demo:automation`), its tests, limitations and the decisions awaiting the owner: [Operational automation handoff](docs/OPERATIONAL_AUTOMATION_HANDOFF.md). The rest of this README describes the submission.
 
 ## Start here (assessment, 16 December 2026)
 

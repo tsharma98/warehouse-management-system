@@ -152,3 +152,16 @@ FRV remediation (author-validated checkpoint, not independent acceptance) implem
 ## AUTO-01/02 experimental assignment
 
 Owner-authorized extension, separate from the frozen assessment. `modules/auto-assignment` owns configuration, availability, read-only executable checks, ranking and allocation. It invokes the existing `assignTaskCommand.execute` inside the existing transaction; the optional kernel after-execute callback is composed in `app.ts`, runs before operation persistence and never runs on replay. Every mutation still locks warehouse → actor; candidate user rows are protected against concurrent deactivation. Manager overrides skip the callback. See D-048 and [handoff](AUTO_ASSIGNMENT_HANDOFF.md).
+
+## INT-01 operational automation (integration of the two extensions)
+
+`feature/operational-automation` only; D-056 proposed, D-055 records the owner's directions.
+- **Wiring:** the REPLENISHMENT entry of the assignment engine's provider map is `replenishmentExecutionReason` (`modules/replenishment/replenishment.execution.ts`), registered in `modules/auto-assignment/assignment.service.ts`.
+- **Order inside one command transaction:**
+  1. The handler runs: for example `replenishment.plan`, `order.reserve`, `order.release`, or `task.confirm` with its replenishment hooks (automatic planning, waiting-order reservation).
+  2. The assignment pass (`afterExecute`) runs.
+  3. The operation row is stored.
+
+  Replay returns the stored result and runs neither step 1 nor step 2.
+- **The integration itself adds** no tables, locks or background processes. Both features keep their own switches: assignment mode and picking strategy, defaulting to MANUAL and DIRECT.
+- Details: [OPERATIONAL_AUTOMATION_HANDOFF](OPERATIONAL_AUTOMATION_HANDOFF.md).

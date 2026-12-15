@@ -56,6 +56,7 @@ For any claim, the evidence words mean:
 | [RELEASE_GATE](RELEASE_GATE.md) | Open blockers and owner decisions on 15 December | Current for open findings; superseded for commits by SUBMISSION |
 | [RELEASE_SAFETY_01_ASSESSMENT](RELEASE_SAFETY_01_ASSESSMENT.md) | Design assessment of uncertain operations (the class of RV-02) | Proposed; not implemented |
 | [FINAL_DELIVERY](FINAL_DELIVERY.md) | Author's delivery report for `c226022` | Historical |
+| [OPERATIONAL_AUTOMATION_HANDOFF](OPERATIONAL_AUTOMATION_HANDOFF.md), [REPLENISHMENT_HANDOFF](REPLENISHMENT_HANDOFF.md), [AUTO_ASSIGNMENT_HANDOFF](AUTO_ASSIGNMENT_HANDOFF.md) | Experimental extensions after the submission: INT-01 integration, REP-01 to REP-05 (Claude Code), AUTO-01/02 (Codex) | Not part of the submission; decisions proposed |
 | [FINAL_HANDOFF](FINAL_HANDOFF.md) | `claude/final-acceptance` handoff | Historical |
 | [FINAL_ACCEPTANCE_REMEDIATION](FINAL_ACCEPTANCE_REMEDIATION.md) | Fixes after the author's review of `2e0b7db` | Historical |
 | [FINAL_REVIEW_REMEDIATION_HANDOFF](FINAL_REVIEW_REMEDIATION_HANDOFF.md) | FRV-01 to FRV-03 fixes (Codex) | Historical; independently reviewed |

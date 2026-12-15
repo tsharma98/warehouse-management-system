@@ -210,7 +210,7 @@ See ARCHITECTURE.md for detailed contracts. Unresolved abnormal partial actual d
 - A single order line above the sum of the SKU's pick-face maxima can never be reserved whole under dedicated picking. It is flagged, not solved.
 - Switching to DEDICATED does not move existing commitments.
 - Release stays manual (FR-008).
-- No automatic assignment on this branch.
+- No automatic assignment on `claude/replenishment`; it is integrated on `feature/operational-automation` (INT-01 below).
 
 ## AUTO-01/02 — experimental extension (owner authorized, 2026-12-16)
 
@@ -222,3 +222,19 @@ See ARCHITECTURE.md for detailed contracts. Unresolved abnormal partial actual d
 - Audit decisions and manager configuration/availability changes through the command kernel. Expose configuration, availability, unassigned reasons and a manager allocation action on Tasks.
 - Evaluate after successful lifecycle commands in automatic mode; manager action handles time-only/external changes. Generic executable/worker eligibility providers support future integrated task types; unknown types fail closed. No replenishment/inventory policy implementation.
 - Acceptance: the eleven scenarios in the owner's prompt; evidence in TEST_PLAN and AUTO_ASSIGNMENT_HANDOFF.
+
+## INT-01 — Operational automation integration (owner authorized, 2026-12-16)
+
+**Status:** the owner's operational directions are recorded as D-055 (Accepted). The integration design is D-056 (Proposed). Implemented and author-validated on `feature/operational-automation`; not independently reviewed, merged or deployed. Handoff: [OPERATIONAL_AUTOMATION_HANDOFF](OPERATIONAL_AUTOMATION_HANDOFF.md).
+
+| ID | Requirement | Source | Verified by |
+|---|---|---|---|
+| INT-01a | With automatic assignment enabled and eligible members available, executable REPLENISHMENT tasks (threshold or demand) and PICK, PACK, STAGE and DISPATCH tasks created without an assignee are assigned automatically, in the creating transaction. | D-055, D-056 | `operational-automation.int.test.ts` (full flow) |
+| INT-01b | Unusable replenishment work (expired, frozen or short reserve stock; blocked or inactive locations) is not assigned and shows the reason. | D-056 | `operational-automation.int.test.ts` (provider) |
+| INT-01c | With no eligible member, the work stays unassigned with a reason, and manual assignment still works. | D-055 | `operational-automation.int.test.ts` (no eligible worker) |
+| INT-01d | Waiting orders are reserved automatically after replenishment; release stays an explicit manager command. | D-055, D-053 | `operational-automation.int.test.ts` (full flow) |
+| INT-01e | MANUAL mode and DIRECT picking (the defaults) behave as submitted. | D-055 | `operational-automation.int.test.ts` (manual), the assessment demo walkthrough, the full regression suites |
+| INT-01f | Migrations install cleanly and upgrade an assessment-schema database without changing its data. | D-056 | `migrations.int.test.ts`, local upgrade check (TEST_PLAN INT-01) |
+
+**Known limitation (preserved):** demand above the combined pick-face maxima of a SKU cannot be reserved whole under dedicated picking (D-053).
+

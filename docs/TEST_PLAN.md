@@ -785,3 +785,47 @@ Coverage maps the owner's scenarios: manual defaults/override (1,9), creation an
 Development failures were real and corrected: an overbroad location-update test payload (19/20 initial focus pass), an invalid synthetic hash in the new upgrade fixture (359 passed/1 failed initial full run), and a server-controlled asynchronous checkbox (1/2 initial browser pass). Final full runs above passed after corrections; the availability control now uses a confirmed-state toggle. No prior branch's results are counted as this branch's execution.
 
 Not executed: integrated replenishment, hosted deployment/database checks, physical scanner hardware, independent review, load tests or non-Chromium browsers. Assessment RV-02 status is unchanged despite existing browser regressions passing.
+
+## INT-01 — Operational automation integration (Claude Code, 2026-12-16, actual local executions)
+
+> Branch `feature/operational-automation`: `f4fbd7d` + `claude/replenishment` `d1144a0` + `codex/auto-assignment` `cbae9b2` + the INT-01 commits. **Not the submission.** Isolated environment: docker project `wms-operational-automation`, PostgreSQL 17 on 55561 (`wms`, `wms_test`, `wms_e2e`, `wms_demo` and the isolation databases), API 33840, demo 33841, browser server 33842. Fresh local credentials in an ignored `.env`. No hosted system accessed.
+
+| Check | Result |
+|---|---|
+| Typecheck (`pnpm typecheck`, including `tests/e2e`) and lint (`pnpm lint`) after the merges | exit 0, without code changes beyond the conflict resolution |
+| Unit (`pnpm test`) | contracts **61**, api **91**, web **185**: all passed |
+| Integration, after the merges | 27 files, **395 passed**: 336 baseline + 34 replenishment + 25 automatic assignment |
+| Integration, final | 28 files, **399 passed**, 0 failed (+4 in `operational-automation.int.test.ts`) |
+| Mutation check | With the `REPLENISHMENT` provider registration removed, the new file fails **3 of 4**. Only the MANUAL-mode test passes, as it should. The registration was restored. |
+| Browser (`pnpm test:e2e`, production build, fresh `wms_e2e`) | **80 passed** (2.7 min): 76 baseline + 2 replenishment + 2 automatic assignment |
+| Production build (`pnpm build`) | exit 0. The existing Vite chunk-size warning is unchanged. |
+| Provisioning simulation (`pnpm test:provisioning`) | **All 100 checks passed**, including `db:migrate` with the provisioned roles. Simulation only, not a hosted validation. |
+| Clean install | `migrations.int.test.ts` (empty schema, all 10 migrations, rerun no-op, tables, grants, revert/reapply of each feature). `pnpm demo` reset applies 10. |
+| Assessment walkthrough, default MANUAL/DIRECT | `pnpm demo` then `pnpm demo:walkthrough` on the integrated build: **Walkthrough passed** |
+| Integrated demo | `pnpm demo` then `pnpm demo:automation`, then a scripted walkthrough through the HTTP API (handoff §6 steps 1–7, 20 checks). **20/20 ok.** The first two script runs failed on the script's own wrong expectations (J-050), not on the application. |
+| Upgrade from the assessment schema | Steps below. |
+
+**Upgrade steps**
+1. `wms_demo` built by a temporary detached worktree at `f4fbd7d`: 8 migrations, `pnpm demo`, then its `pnpm demo:walkthrough` (passed).
+2. The integrated `pnpm db:migrate` applied exactly `AutoAssignment1797811200001` and `Replenishment1797897600000`. A rerun applied none.
+3. Row counts of 15 tables, total units (153) and MD5 checksums of balances, orders, tasks and audit events were **identical** before and after.
+4. The upgraded defaults: MANUAL / DIRECT, members unavailable, no policies or forward-pick locations.
+5. `demo --keep` changed nothing.
+6. `pnpm demo:automation` and the 20-check walkthrough then passed **20/20** on the upgraded data. The pre-existing assessment balances, orders and tasks were still byte-identical.
+
+Coverage of the owner's INT-01 acceptance list:
+
+| Item | Where |
+|---|---|
+| Dedicated reserve and pick-face locations; min and max | acceptance "threshold and demand…"; demo fixture |
+| Automatic assignment enabled; two eligible available workers | acceptance "threshold and demand…" (the work is split between both workers); demo |
+| Low-stock threshold scenario; separate demand scenario | acceptance (RICE MIN_MAX 45; OIL DEMAND 25); demo (RPL-RICE, RPL-OIL) |
+| Order waiting for replenishment | acceptance (hold reason asserted); demo RPL-O-3 |
+| Automatically assigned replenishment work | acceptance (`task.auto-assign` with triggers `replenishment.plan` and `order.reserve`); demo |
+| Worker execution through the scanner workflow | acceptance and demo (start + scanned confirmation by the assignee) |
+| Automatic reservation after arrival | acceptance (`order.reserve-after-replenishment` by the worker); demo |
+| Manual picking release; automatically assigned picking | acceptance (release with no assignee, PICK auto-assigned, trigger `order.release`); demo |
+| Completion through the outbound workflow | acceptance and demo: pick, pack, stage and dispatch, each auto-assigned; order DISPATCHED |
+| No eligible worker | acceptance "no eligible worker…"; demo step 6 |
+| Manual and direct-picking mode | acceptance "manual assignment and direct picking are unchanged…"; assessment walkthrough; demo step 7; all regression suites |
+| Provider refuses unusable replenishment | acceptance "expired reserve stock is not assigned" |

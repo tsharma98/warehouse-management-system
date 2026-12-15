@@ -623,3 +623,36 @@ The amendments D-010–D-012 supersede conflicting earlier scope exclusions only
 - **Status:** Proposed (Claude Code, REP-03, 2026-12-16)
 - **Decision:** replenishment does not assign work. Tasks are created OPEN and unassigned and are assigned with the existing `task.assign`. For a generic assigner (AUTO-01), `replenishmentExecutability(db, warehouseId, taskId, businessDate)` is read-only and returns `{ executable, reasons }`. Eligibility data: the SKU's required capabilities, the source and destination zones, any active member. Every creation point is `applyPlan`. Details: [REPLENISHMENT_HANDOFF](REPLENISHMENT_HANDOFF.md) §2.
 - **Rationale:** keeps the branches independent; replenishment works with manual assignment before integration.
+
+---
+
+## Operational automation integration (`feature/operational-automation`, INT-01, 2026-12-16)
+
+> Integrates `claude/replenishment` (`d1144a0`) and `codex/auto-assignment` (`cbae9b2`) on the frozen baseline `f4fbd7d`. **Not part of the assessment submission**; not merged into `main`, not deployed. ID reconciliation: D-048 is Codex's; D-049 was reserved by Codex and is unused; D-050 to D-054 are Claude Code's. Handoff: [OPERATIONAL_AUTOMATION_HANDOFF](OPERATIONAL_AUTOMATION_HANDOFF.md).
+
+### D-055 — Owner-approved operational directions (INT-01)
+- **Status:** **Accepted** as owner direction. Source: the owner's INT-01 task, 2026-12-16; Claude Code only records it here.
+- **Decision (verbatim from the owner's task):**
+  - Direct picking remains the default.
+  - Dedicated picking is explicitly configurable.
+  - Waiting orders may be automatically reserved after successful replenishment.
+  - Picking release remains an explicit manager operation.
+  - Automatic assignment applies to executable replenishment and picking tasks when enabled.
+  - Manual assignment remains available.
+  - The known limitation for demand exceeding the combined configured pick-face maxima is preserved and documented.
+- **Scope:** these directions only. They are consistent with D-048 and D-050–D-054, but the design detail of those decisions (ranking, planning rules, FIFO queue, contracts, schema) is **not** approved by this entry; they stay Proposed until the owner reviews them.
+
+### D-056 — Integration of replenishment with automatic assignment
+- **Status:** Proposed (Claude Code, INT-01, 2026-12-16)
+- **Decision:**
+  - **Merge:** both branches are merged into `feature/operational-automation` with `--no-ff`, replenishment first, so both histories are kept.
+  - **Migration order:** `AutoAssignment1797811200001` then `Replenishment1797897600000`, by timestamp. They are independent.
+  - **Provider:** the REPLENISHMENT executable-state provider is the read-only `replenishmentExecutionReason`, registered in the assignment engine's provider map (`assignment.service.ts`). It runs after the engine's generic checks and adds the replenishment-specific refusals: expired, frozen, short or untraceable reserve stock; blocked or inactive source or pick face.
+  - **One transaction:** the assignment pass (`afterExecute`) runs after the command handler and therefore after replenishment's in-transaction effects (automatic planning, automatic reservation of waiting orders). Tasks those effects create are assigned in the same transaction and attributed to the initiating command.
+  - **Picking release:** `order.release` without an assignee leaves its PICK tasks to the pass.
+- **Rationale:** reuses both agents' accepted extension points without new mechanisms. Both features stay independently switchable (assignment mode; picking strategy), with the assessment defaults.
+- **Consequences:**
+  - A worker's replenishment confirmation can, in one transaction, reserve a waiting order, plan more work and assign it.
+  - Assignment ignores location and travel.
+  - Time-only changes (an expiry passing) need the manager's **Allocate**.
+  - Limitations: [OPERATIONAL_AUTOMATION_HANDOFF](OPERATIONAL_AUTOMATION_HANDOFF.md) §9.

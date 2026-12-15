@@ -7,13 +7,32 @@
 - **Owner-verified on the hosted application:** the full inbound-to-outbound lifecycle; identified inventory reconciled to exactly 98 units, milk to exactly 26; camera scanning on the owner's smartphone; visual approval of the control tower and the 3D view.
 - **Not done:** RV-02 is unresolved; independent functional acceptance is incomplete; UX-01 to UX-03 are not independently reviewed. **Not production-ready.**
 
+## Integration — operational automation, INT-01 (Claude Code, 2026-12-16)
+
+- **Branch** `feature/operational-automation` (worktree `wms-operational-automation`), from the frozen `f4fbd7d`. It merges `claude/replenishment` (`d1144a0`) and `codex/auto-assignment` (`cbae9b2`), keeping both histories.
+- **Not part of the submission:** nothing merged into `main`, not deployed; hosted data, `assessment/final` and the tag untouched.
+- **Done:**
+  - Conflicts resolved: [handoff](OPERATIONAL_AUTOMATION_HANDOFF.md) §2.
+  - The replenishment provider is registered with automatic assignment.
+  - Four acceptance tests: full flow to dispatch with two workers, no eligible worker, provider refusal, MANUAL/DIRECT unchanged.
+  - `pnpm demo:automation` covers the threshold and demand scenarios.
+  - Clean-install and upgrade checks run on an isolated copy of the assessment schema.
+- **Results:** [TEST_PLAN](TEST_PLAN.md) INT-01, with every suite passing locally.
+- **Decisions:**
+  - D-055 records the owner's operational directions (Accepted).
+  - **Proposed, awaiting the owner:** D-048, D-050 to D-054, D-056.
+- **Next:**
+  - Independent review of the integrated branch.
+  - The owner's decision on the proposals.
+  - Merge and deployment only on the owner's instruction (handoff §10).
+
 ## Experimental extension — dedicated replenishment (Claude Code, 2026-12-16)
 
 - **Branch** `claude/replenishment` (worktree `wms-replenishment`), from the frozen tag `v1.0.0-assessment` (`f4fbd7d`). **Not part of the submission**; nothing merged or deployed; hosted staging not migrated.
 - **Done:** REP-01 configuration (`f46785f`), REP-02 planning (`5acfb00`), REP-03 worker execution (`5bbfa1a`), REP-04 outbound dependencies (`7a584be`), REP-05 manager and worker interface (`6f6590c`), isolated demo fixture and documentation.
 - **Results:** 370 integration tests (336 baseline + 34 new) and 78 browser tests (76 + 2 new, fresh database) pass, as do unit tests, lint, typecheck and build. The assessment demo walkthrough still passes with the fixture alongside. Details and the full browser run: [TEST_PLAN](TEST_PLAN.md) §8 REPLENISHMENT.
 - **Proposed, awaiting the owner:** D-050 to D-054.
-- **Next:** independent review; integration with Codex's automatic assignment (`codex/auto-assignment`) per [REPLENISHMENT_HANDOFF](REPLENISHMENT_HANDOFF.md) §2. Automatic assignment (AUTO-01/02) is not on this branch.
+- **Next:** independent review. Integration with Codex's automatic assignment is done on `feature/operational-automation` (INT-01 above).
 
 ## Final visual acceptance — Codex, 2026-12-15
 

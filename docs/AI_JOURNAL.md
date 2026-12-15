@@ -644,3 +644,18 @@ _Numbered J-029 on `codex/ux-review`; renumbered here because J-029 and J-030 we
 ## 2026-12-16 — AUTO-01/02, Codex
 
 Owner-authorized experimental extension from verified assessment/final/tag `f4fbd7d`, matching Claude's replenishment baseline. Inspected docs, schema, task commands and planning data; found no per-worker shifts/skills/zone grants or stored task priority. Added explicit manager-maintained automatic availability, deterministic queue/workload ranking and read-only executability providers using existing guards, inside the existing command transaction. Added manager controls, policy/integration/browser tests and an existing-data migration test. New fixture failures (strict location payload and password-hash constraint) were corrected; browser testing prompted replacing an async checkbox with an explicit confirmed-state toggle. Actual results are in TEST_PLAN. No subagents, independent approval, hosted changes or replenishment implementation.
+
+### J-050 — Operational automation integration (2026-12-16, `feature/operational-automation`, INT-01)
+- **Tool / model:** Claude Code (Claude Opus 5.5), owner-assigned INT-01. It integrates Claude Code's replenishment (`d1144a0`) and Codex's automatic assignment (`cbae9b2`). Codex's journal entry above has no J-number, so J-049 needs no renumbering.
+- **Goal:** one branch with both features. Both histories and both agents' evidence are kept, the owner's operational directions (D-055) are met, and the submission and hosted application are untouched.
+- **Approach:**
+  - Two `--no-ff` merges on the frozen baseline. Eight conflicts were resolved by keeping both sides; the decisions are in [OPERATIONAL_AUTOMATION_HANDOFF](OPERATIONAL_AUTOMATION_HANDOFF.md) §2.
+  - The only behavioural integration change is a one-line registration of the replenishment provider that was built for this contract.
+  - Then focused acceptance tests, an `--automatic` variant of the demo fixture, and clean-install and upgrade checks on a fully isolated database.
+- **What was learned / corrected:**
+  - **Mutation check.** The new acceptance tests were checked against a mutation: removing the provider registration fails three of the four. Only the MANUAL-mode test, which should not depend on it, still passes.
+  - **First wrong expectation, in the scripted demo walkthrough.** It expected a refill to be planned right after a reservation emptied a full pick face's free stock. The planner correctly reports NO_ROOM, because reserved units stay on the face until they are picked (D-052). The script now releases and picks first, and the refill follows.
+  - **Second wrong expectation.** The script used the task status `DONE` instead of `COMPLETED`.
+  - Both errors were in the verification script, not in the application.
+- **Validation (actual):** see [TEST_PLAN](TEST_PLAN.md), INT-01.
+- **Reflection:** the integrator is also the author of one side, and D-056 is a proposal. Codex's side was integrated as delivered, without changing its code. Independent review of the integrated branch is still needed.

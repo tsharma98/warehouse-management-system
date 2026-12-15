@@ -72,7 +72,7 @@ pnpm demo:replenishment      # terminal 2: adds the RPL fixture (refuses to run 
 ```
 
 The fixture contains:
-- Zone `RPL`: dock `RPL-RCV`, reserve `RPL-RES-1` and `RPL-RES-2`, pick faces `RPL-PF-1` (RPL-RICE, min 20, max 60) and `RPL-PF-2` (RPL-OIL, min 10, max 40), and `RPL-PACK`.
+- Zone `RPL`: dock `RPL-RCV`, reserve `RPL-RES-1` and `RPL-RES-2`, pick faces `RPL-PF-1` (RPL-RICE, min 20, max 60) and `RPL-PF-2` (RPL-OIL, min 10, max 40), `RPL-PACK` and `RPL-STAGE` (added in INT-01).
 - RPL-RICE: 200 units in reserve and 15 on its pick face (low stock).
 - RPL-OIL: 120 units in reserve and none on its pick face.
 - Two workers with different workloads: `worker` has an open putaway; `worker-2` has none. Both use `SEED_WORKER_PASSWORD`.
