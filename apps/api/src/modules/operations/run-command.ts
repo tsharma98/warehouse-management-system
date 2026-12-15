@@ -95,6 +95,8 @@ export interface CommandRunnerOptions {
   dataSource: DataSource;
   clock?: Clock;
   lockTimeoutMs?: number;
+  /** Optional lifecycle effects, inside the transaction; never called on replay. */
+  afterExecute?: (ctx: CommandContext, commandName: string) => Promise<void>;
 }
 
 export interface OperationRow {
@@ -180,6 +182,7 @@ export function createCommandRunner({
   dataSource,
   clock = systemClock,
   lockTimeoutMs = DEFAULT_LOCK_TIMEOUT_MS,
+  afterExecute,
 }: CommandRunnerOptions): CommandRunner {
   if (!Number.isSafeInteger(lockTimeoutMs) || lockTimeoutMs < 1) {
     throw new RangeError('lockTimeoutMs must be a positive integer.');
@@ -259,6 +262,7 @@ export function createCommandRunner({
     };
 
     const outcome = await command.execute(ctx, request.payload);
+    await afterExecute?.(ctx, command.name);
 
     // JSON.stringify returns undefined (despite its type) for undefined, functions and symbols.
     const result = JSON.stringify(outcome.result) as string | undefined;

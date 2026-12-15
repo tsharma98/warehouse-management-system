@@ -15,3 +15,5 @@ export * from './outbound.js';
 export * from './planning.js';
 
 export * from './audit.js';
+
+export * from './auto-assignment.js';

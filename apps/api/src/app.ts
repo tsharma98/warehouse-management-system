@@ -1,3 +1,5 @@
+import { assignmentRouter } from './modules/auto-assignment/assignment.routes.js';
+import { assignmentEngine } from './modules/auto-assignment/assignment.service.js';
 import { planningRouter } from './modules/planning/planning.routes.js';
 import { ordersRouter } from './modules/orders/orders.routes.js';
 import { adjustmentsRouter } from './modules/adjustments/adjustments.routes.js';
@@ -53,7 +55,7 @@ export function createApp({ config, dataSource, clock = systemClock }: AppDepend
   );
 
   const auth = createAuthService(dataSource, config.session.ttlHours);
-  const runner = createCommandRunner({ dataSource, clock });
+  const runner = createCommandRunner({ dataSource, clock, afterExecute: assignmentEngine.afterExecute });
   const cookieName = config.session.cookieName;
   const api = express.Router();
   api.use(noStore);
@@ -67,6 +69,7 @@ export function createApp({ config, dataSource, clock = systemClock }: AppDepend
   api.use('/v1/warehouses/:warehouseId', catalogRouter(dataSource, auth, cookieName, runner));
   api.use('/v1/warehouses/:warehouseId', inventoryRouter(dataSource, auth, cookieName, clock));
   api.use('/v1/warehouses/:warehouseId', inboundRouter(dataSource, auth, cookieName, runner, clock));
+  api.use('/v1/warehouses/:warehouseId', assignmentRouter(dataSource, auth, cookieName, runner, clock));
   api.use('/v1/warehouses/:warehouseId', tasksRouter(dataSource, auth, cookieName, runner, { ...inboundConfirmHandlers, ...outboundConfirmHandlers }));
   api.use('/v1/warehouses/:warehouseId', outboundRouter(dataSource, auth, cookieName, runner));
   api.use('/v1/warehouses/:warehouseId', ordersRouter(dataSource, auth, cookieName, runner, clock));

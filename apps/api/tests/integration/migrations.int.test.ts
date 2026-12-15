@@ -1,3 +1,4 @@
+import { hashPassword } from '../../src/modules/auth/passwords.js';
 import type { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { MIGRATIONS } from '../../migrations/index.js';
@@ -55,6 +56,21 @@ describe('migrations', () => {
         (tablename) => ({ schemaname: 'wms', tablename }),
       ),
     );
+  });
+
+  it('automatic assignment upgrade preserves manual mode and availability defaults for existing members', async () => {
+    expect(await revertThrough('AutoAssignment1797811200001')).toEqual(namesFrom('AutoAssignment1797811200001').reverse());
+    try {
+      const [warehouse] = await owner.query<{ id: string }[]>("INSERT INTO wms.warehouses(code,name,timezone) VALUES('AUTO-UPGRADE','Existing warehouse','UTC') RETURNING id");
+      const [user] = await owner.query<{ id: string }[]>("INSERT INTO wms.users(username,display_name,password_hash) VALUES('auto-upgrade','Existing member',$1) RETURNING id", [await hashPassword('synthetic-upgrade-password')]);
+      await owner.query("INSERT INTO wms.warehouse_memberships(warehouse_id,user_id,role) VALUES($1,$2,'WORKER')", [warehouse!.id, user!.id]);
+      expect(await runMigrations(owner)).toEqual(namesFrom('AutoAssignment1797811200001'));
+      expect(await owner.query('SELECT assignment_mode,assignment_version FROM wms.warehouses WHERE id=$1', [warehouse!.id])).toEqual([{ assignment_mode: 'MANUAL', assignment_version: 1 }]);
+      expect(await owner.query('SELECT auto_assignment_available,auto_assignment_version FROM wms.warehouse_memberships WHERE user_id=$1', [user!.id])).toEqual([{ auto_assignment_available: false, auto_assignment_version: 1 }]);
+      await owner.query('DELETE FROM wms.warehouse_memberships WHERE user_id=$1', [user!.id]);
+      await owner.query('DELETE FROM wms.users WHERE id=$1', [user!.id]);
+      await owner.query('DELETE FROM wms.warehouses WHERE id=$1', [warehouse!.id]);
+    } finally { await runMigrations(owner); }
   });
 
   /**
