@@ -108,6 +108,7 @@ Run from your machine. Every line must pass before D-032 can be closed.
   Use the owner role as shown: the administrator may not be allowed to read these tables. To restore, run `provision-managed.sql` on the new database, then `pg_restore --exit-on-error --single-transaction` as `wms_migrator`. ⚠ Rehearsed on 2026-12-15 between two local databases only.
 - To roll back the app, redeploy the previous Railway deployment. This is safe only if the older version works with the current schema.
 - Do not revert migrations on a database with data; stock history is append-only. To undo a release completely, restore the dump into a **new** database and point the app to it. Work done after the dump is lost.
+- **Assessment staging data:** to recover the demonstration data, follow the [controlled recovery procedure](DEMO_DATA_RECOVERY.md). It never resets the live database.
 - Railway calls the health address only during a deployment. For continuous checks, point an outside monitor at `/api/v1/health`.
 
 ## 6. What the local rehearsal proves
