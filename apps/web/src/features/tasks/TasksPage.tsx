@@ -1,3 +1,4 @@
+import { AutoAssignment } from './AutoAssignment';
 import { taskStatusSchema, taskTypeSchema, type TaskStatus, type TaskType } from '@wms/contracts';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
@@ -25,6 +26,7 @@ export function TasksPage({ warehouseId }: { warehouseId: string }) {
   return (
     <div className="space-y-4">
       <PageHeader title="Tasks" description="Inbound, outbound and recovery work. Assign tasks before they start; workers see only their own." />
+      <AutoAssignment warehouseId={warehouseId} />
       <PeopleLoad warehouseId={warehouseId} selected={assigneeUserId} onSelect={(userId) => { setAssignee(userId); setOffset(0); }} />
       <Toolbar label="Filter tasks">
         <Select aria-label="Status" className="sm:w-48" value={status} onChange={(event) => { setStatus(event.target.value as TaskStatus | 'ACTIVE' | ''); setOffset(0); }}>
