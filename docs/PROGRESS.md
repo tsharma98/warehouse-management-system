@@ -1,5 +1,11 @@
 # Progress
 
+## Final visual acceptance — Codex, 2026-12-15
+
+Review-only assessment of application `c2260222741a182ebdd13d91cd148ee7cc3e707e` (published docs HEAD `ce20062171af36a48ddc8ae9567638df15305e4b`): **PASS WITH LIMITATIONS for the visual implementation**. VQ-01–05 verified in the running app; build/typecheck, 36 focused unit tests, standard demo and 23 independent browser/SQL scenario groups passed. Tile borders miss the proposed 3:1 target; large-plan/quantity-label limits remain. FR-030/D-039 approval recommended with limitations. [Report/evidence](reviews/FINAL_VISUAL_ACCEPTANCE_CODEX.md).
+
+**Overall release remains blocked by the unresolved functional issue.** Its investigation was not resumed. Candidate and pre-existing uncommitted review evidence preserved; no application change, branch, PR, merge or deployment. Disposable app/database stopped and removed after capture. [Results](TEST_PLAN.md#final-visual-acceptance--codex-2026-12-15). Owner authorized publication on the existing `codex/ux-review` branch: visual report and publication-safe evidence only; local path/schema metadata minimized, four copied author inputs excluded. Verdict unchanged; no new tests or investigation.
+
 _Last updated: 2026-12-15 · Target Dec 15 · Deadline Dec 16_
 
 | Area | State |

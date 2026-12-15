@@ -1,0 +1,201 @@
+[
+  {
+    "name": "standard demo control tower",
+    "status": "PASS",
+    "detail": {
+      "height": 1589,
+      "zones": 5
+    }
+  },
+  {
+    "name": "DRY-B2 weight limit, drill-down and keyboard return",
+    "status": "PASS",
+    "detail": [
+      {
+        "code": "DRY-B2",
+        "unit_capacity": 100,
+        "max_weight_g": "100000",
+        "units": 20,
+        "weight_g": "100000"
+      }
+    ]
+  },
+  {
+    "name": "inventory composition and SQL totals",
+    "status": "PASS",
+    "detail": [
+      {
+        "code": "DETERGENT",
+        "physical": 28,
+        "held": 0,
+        "custody": 0
+      },
+      {
+        "code": "MILK-1L",
+        "physical": 60,
+        "held": 10,
+        "custody": 0
+      },
+      {
+        "code": "RICE-5KG",
+        "physical": 65,
+        "held": 0,
+        "custody": 0
+      }
+    ]
+  },
+  {
+    "name": "zone distribution compared with independent SQL",
+    "status": "PASS",
+    "detail": [
+      {
+        "name": "Ambient storage",
+        "physical": 64
+      },
+      {
+        "name": "Chemical storage",
+        "physical": 28
+      },
+      {
+        "name": "Chilled storage",
+        "physical": 50
+      },
+      {
+        "name": "Packing and dispatch",
+        "physical": 0
+      },
+      {
+        "name": "Receiving",
+        "physical": 11
+      }
+    ]
+  },
+  {
+    "name": "product distribution and table alternative",
+    "status": "FAIL",
+    "error": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('radio', { name: 'Table', exact: true })\u001b[22m\n"
+  },
+  {
+    "name": "standard cancelled order visual accounting",
+    "status": "PASS",
+    "detail": "Orders\nSO-MILK-02\nCancelled\n\nDemand date 2026-12-15 · 1 line\n\nRefresh order\n\nOrder cancelled\n\nNothing was dispatched, and the order holds no stock any more. Returns and losses of picked goods are recorded as movements under Inventory.\n\n5 units were picked. Where are they now?\nReturned\n5\nRecorded as lost\n0\nStill with this order\n0\nFulfilment\n\nNo further work.\n\nTasks\nTask\tStatus\tRemaining\tAssignee\t\nActions\n\nPick\tCompleted\t0\t—\t\nRecover\tCompleted\t0\t—\t\n\nReassign, cancel or short-close on the task board.\n\nLines\nSKU\tOrdered\tReserved in storage\tPicked\tDispatched\tDeficit\tInvalid backing\nMILK-1L\t8\t0\t0\t0\t0\t0\nCommitment lineage\nTechnical record of the stock behind each line and every replacement.\nPackage\nStatus\nVoid\nCode\nPKG-7C7E0B95-2BEE-4A55-9FDD-EED389FB4941\nPacked\nNot yet\nPacking at\nPACK-01\nStaging at\n—\nWhat happened\n\nNewest first, times in Asia/Kolkata\n\nGoods recovered from order\nDemo Worker · Dec 15, 2026, 11:41 AM\nOrder cancelled\nDemo Worker · Dec 15, 2026, 11:41 AM\nCancellation requested\n“Customer cancelled”\nDemo Manager · Dec 15, 2026, 11:41 AM\nOrder released\nDemo Manager · Dec 15, 2026, 11:41 AM\nOrder allocated\nDemo Manager · Dec 15, 2026, 11:41 AM\nOrder created\nDemo Manager · Dec 15, 2026, 11:41 AM\n\nChange history of this order"
+  },
+  {
+    "name": "responsive manager layouts",
+    "status": "PASS",
+    "detail": [
+      {
+        "width": 390,
+        "path": "/manager",
+        "inner": 390,
+        "scroll": 390,
+        "height": 3204
+      },
+      {
+        "width": 390,
+        "path": "/manager/floor-plan",
+        "inner": 390,
+        "scroll": 390,
+        "height": 1390
+      },
+      {
+        "width": 390,
+        "path": "/manager/inventory",
+        "inner": 390,
+        "scroll": 390,
+        "height": 1629
+      },
+      {
+        "width": 390,
+        "path": "/manager/planning",
+        "inner": 390,
+        "scroll": 390,
+        "height": 5941
+      },
+      {
+        "width": 768,
+        "path": "/manager",
+        "inner": 768,
+        "scroll": 768,
+        "height": 2572
+      },
+      {
+        "width": 768,
+        "path": "/manager/floor-plan",
+        "inner": 768,
+        "scroll": 768,
+        "height": 900
+      },
+      {
+        "width": 768,
+        "path": "/manager/inventory",
+        "inner": 768,
+        "scroll": 768,
+        "height": 1380
+      },
+      {
+        "width": 768,
+        "path": "/manager/planning",
+        "inner": 768,
+        "scroll": 768,
+        "height": 3879
+      },
+      {
+        "width": 1024,
+        "path": "/manager",
+        "inner": 1024,
+        "scroll": 1024,
+        "height": 2261
+      },
+      {
+        "width": 1024,
+        "path": "/manager/floor-plan",
+        "inner": 1024,
+        "scroll": 1024,
+        "height": 900
+      },
+      {
+        "width": 1024,
+        "path": "/manager/inventory",
+        "inner": 1024,
+        "scroll": 1024,
+        "height": 1396
+      },
+      {
+        "width": 1024,
+        "path": "/manager/planning",
+        "inner": 1024,
+        "scroll": 1024,
+        "height": 3727
+      },
+      {
+        "width": 1440,
+        "path": "/manager",
+        "inner": 1440,
+        "scroll": 1440,
+        "height": 1589
+      },
+      {
+        "width": 1440,
+        "path": "/manager/floor-plan",
+        "inner": 1440,
+        "scroll": 1440,
+        "height": 900
+      },
+      {
+        "width": 1440,
+        "path": "/manager/inventory",
+        "inner": 1440,
+        "scroll": 1440,
+        "height": 1110
+      },
+      {
+        "width": 1440,
+        "path": "/manager/planning",
+        "inner": 1440,
+        "scroll": 1440,
+        "height": 3494
+      }
+    ]
+  }
+]

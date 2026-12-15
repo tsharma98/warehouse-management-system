@@ -1,0 +1,285 @@
+Skip to content
+WMS
+Visual Review Warehouse · VISUAL
+
+Workspace
+
+Overview
+Floor plan
+
+Operations
+
+Inbound
+Orders
+Tasks
+My tasks
+Exceptions
+2
+open
+
+Inventory
+
+Inventory
+Adjustments
+
+Planning
+
+Intelligence & planning
+
+Warehouse setup
+
+Locations
+Zones
+SKUs
+
+Administration
+
+Audit trail
+
+Workspace
+Overview
+
+Demo Manager
+Manager
+Sign out
+Control tower
+
+Visual Review Warehouse · Asia/Kolkata · business date 2026-12-15
+
+Open exceptions
+2
+Orders on hold
+1of 2 active orders
+Tasks waiting for a manager
+0of 2 active
+Reserved units without stock
+0
+Needs attention
+
+Stopped work, places above a limit and expired goods first; then warnings and the forecast
+
+3 units unidentified
+Exception
+PO-MILK-01. At RCV-01.
+Since Dec 15, 2026, 11:40 AM
+3 units unidentified
+Exception
+REV-UNKNOWN. At ZZZ-REVIEW-UNKNOWN.
+Since Dec 15, 2026, 11:47 AM
+SO-DET-01
+On hold
+On hold: Insufficient eligible stock for the complete order allocation.
+3 products with expired stock
+Expired
+6 units expired and still in the building. Most: REV-EXPIRED-0, REV-EXPIRED-1, REV-EXPIRED-2.
+Show all 3
+RICE-5KG
+Expiry
+12 units expire within 7 days.
+206 places at 85 to 100% of a limit
+Limit
+Fullest: DRY-B2, REV-000, REV-001, …
+Show all 206
+Warehouse by zone
+Open floor plan
+
+Receiving
+In
+
+21 units stored · 3 unidentified
+
+2 locations · 1 empty
+
+Fullest: RCV-01 8% of units
+1 open exception
+
+Chemical storage
+Storage
+
+28 units stored
+
+1 location
+
+Fullest: CHEM-C1 35% of units
+
+Chilled storage
+Storage
+
+50 units stored
+
+2 locations
+
+Fullest: COLD-A2 66% of units
+
+Ambient storage
+Storage
+
+58 units stored
+
+2 locations · 1 at 85 to 100%
+
+Fullest: DRY-B2 100% of weight
+1 active task
+
+Independent busy zone
+Storage
+
+228 units stored · 2 on the way · 3 unidentified
+
+213 locations · 205 at 85 to 100% · 1 blocked · 2 empty
+
+Fullest: REV-000 100% of units
+1 open exception
+1 active task
+
+Independent zone 0
+Storage
+
+0 units stored
+
+1 location · 1 empty
+
+Independent zone 1
+Storage
+
+0 units stored
+
+1 location · 1 empty
+
+Independent zone 2
+Storage
+
+0 units stored
+
+1 location · 1 empty
+
+Independent zone 3
+Storage
+
+0 units stored
+
+1 location · 1 empty
+
+Independent zone 4
+Storage
+
+0 units stored
+
+1 location · 1 empty
+
+Independent zone 5
+Storage
+
+0 units stored
+
+1 location · 1 empty
+
+Independent zone 6
+Storage
+
+0 units stored
+
+1 location · 1 empty
+
+Show 3 more zones
+
+Empty
+Below 25%
+25 to 49%
+50 to 84%
+85 to 100%
+Above the limit
+No limit, or load unknown
+Blocked
+
+One square per location. The colour counts goods on the way too, like the capacity check.
+
+Stock position
+View inventory
+Physical inventory
+391
+Identified goods in the building
+Available stock
+354
+Can be reserved now
+Reserved stock
+4
+In storage, promised to orders
+Unidentified custody
+6
+Held apart; not in physical inventory
+Available to reserve
+354
+Reserved for orders
+4
+Picked, in order custody
+6
+Pending QC
+10
+Held or restricted
+10
+Accepted, not reservable now
+7
+Inbound
+
+Open deliveries: still arriving first, then by date
+
+REV-UNKNOWN
+due 2026-12-15
+0 of 2 received
+PO-DET-01
+due 2026-12-15
+30 of 30 received
+PO-MILK-01
+due 2026-12-15
+100 of 100 received
+PO-RICE-01
+due 2026-12-15
+44 of 44 received
+PO-RICE-02
+due 2026-12-15
+21 of 21 received
+Work now
+
+Active tasks by type and person
+
+Receive
+12 units left
+Pick
+14 units left
+Demo Worker
+1 task
+Unassigned
+1 task
+Orders
+
+All orders by stage
+
+Open
+11 on hold
+Reserved
+0
+Released
+1
+Cancelling
+0
+Dispatched
+1
+Workforce and shortage
+
+Calculated for 7 days from your planning settings
+
+Planning
+Receiving
+0.0 h
+Putaway
+0.1 h
+Picking
+1.8 h known
+Packing
+0.3 h known
+Recorded work
+
+No forecast, so required people and shortage are unavailable: order history covers 0 of 7 days.
+
+50 units of DETERGENT ordered without reserved stock, 28 available.

@@ -1,0 +1,76 @@
+Skip to content
+WMS
+Visual Review Warehouse · VISUAL
+
+Workspace
+
+Overview
+Floor plan
+
+Operations
+
+Inbound
+Orders
+Tasks
+My tasks
+Exceptions
+1
+open
+
+Inventory
+
+Inventory
+Adjustments
+
+Planning
+
+Intelligence & planning
+
+Warehouse setup
+
+Locations
+Zones
+SKUs
+
+Administration
+
+Audit trail
+
+Operations
+Inbound
+
+Demo Manager
+Manager
+Sign out
+Inbound
+New inbound expectation
+
+What is expected, where it will be received and who receives it.
+
+Reference code
+
+Supplier delivery or ASN number, e.g. PO-1001
+
+Expected date
+
+The date of the warehouse could not be read. Enter the date yourself.
+
+Receiving location
+Choose…
+RCV-01
+Received by
+Unassigned
+Demo Worker
+Demo Manager (manager)
+
+Can be assigned later from Tasks
+
+Expected lines
+Choose SKU…
+DETERGENT · Detergent 1 kg
+MILK-1L · Milk 1 litre
+RICE-5KG · Rice 5 kg bag
+Remove
+Add line
+Create expectation
+Cancel

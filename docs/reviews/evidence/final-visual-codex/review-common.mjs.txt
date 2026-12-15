@@ -1,0 +1,35 @@
+import { chromium, webkit, expect } from '@playwright/test';
+import { createRequire } from 'node:module';
+import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+const require = createRequire(new URL('./apps/api/package.json', import.meta.url));
+const { Client } = require('pg');
+export { expect, randomUUID, fs };
+export const origin='http://localhost:3256';
+export const evidence='/private/tmp/wms-final-visual-codex/review-evidence';
+fs.mkdirSync(evidence,{recursive:true});
+export const browser=await chromium.launch({headless:true});
+export const db=new Client({connectionString:process.env.DATABASE_URL});
+await db.connect();
+export const sql=async(q,p=[]) => (await db.query(q,p)).rows;
+export async function login(role='manager', options={}) {
+  const context=await browser.newContext({baseURL:origin,...options});
+  const page=await context.newPage();
+  await page.goto('/login');
+  await page.getByLabel('Username').fill(role);
+  await page.getByLabel('Password').fill(role==='manager'?process.env.SEED_MANAGER_PASSWORD:process.env.SEED_WORKER_PASSWORD);
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await expect(page).toHaveURL(new RegExp('/'+role+'$'));
+  return {context,page};
+}
+export async function read(page,path) {const r=await page.request.get(path); if(!r.ok())throw new Error(`GET ${path}: ${r.status()}`);return r.json();}
+export async function send(page,path,data,method='post') {
+  const r=await page.request[method](path,{data,headers:{Origin:origin,'Idempotency-Key':randomUUID()}});
+  const body=await r.json();if(!r.ok())throw new Error(`${method} ${path} ${r.status()}: ${JSON.stringify(body)}`);
+  return body.result;
+}
+export async function capture(page,name) {await page.screenshot({path:`${evidence}/${name}.png`,fullPage:true});fs.writeFileSync(`${evidence}/${name}.txt`,await page.locator('body').innerText());}
+export const results=[];
+export async function check(name,fn){try{const detail=await fn();results.push({name,status:'PASS',detail});console.log('PASS',name,JSON.stringify(detail??''));}catch(e){results.push({name,status:'FAIL',error:String(e)});console.log('FAIL',name,String(e));}fs.writeFileSync(`${evidence}/results-${process.env.REVIEW_PHASE||'baseline'}.json`,JSON.stringify(results,null,2));}
+export async function close(){await db.end();await browser.close();}
+export async function secondEngine(){try{const b=await webkit.launch({headless:true});await b.close();return 'WebKit available';}catch(e){return String(e).split('\n').slice(0,3).join('\n');}}

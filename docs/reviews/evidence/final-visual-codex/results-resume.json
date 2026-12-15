@@ -1,0 +1,60 @@
+[
+  {
+    "name": "outbound visualization and VQ-04 picked receipt stock",
+    "status": "FAIL",
+    "error": "Error: expect(locator).toContainText(expected) failed\n\nLocator: getByRole('list', { name: 'Ordered units', exact: true }).getByRole('listitem').filter({ hasText: 'Picked' })\nExpected substring: \"6\"\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"toContainText\" getByRole('list', { name: 'Ordered units', exact: true }).getByRole('listitem').filter({ hasText: 'Picked' }) with timeout 5000ms\n  - waiting for getByRole('list', { name: 'Ordered units', exact: true }).getByRole('listitem').filter({ hasText: 'Picked' })\n"
+  },
+  {
+    "name": "VQ-01 and VQ-02 large control tower, complete groups, critical expiry first",
+    "status": "PASS",
+    "detail": {
+      "totalLocations": 231,
+      "visibleCards": 12,
+      "totalCards": 15,
+      "height": 2089,
+      "attention": [
+        "3 units unidentifiedExceptionPO-MILK-01. At RCV-01.Since Dec 15, 2026, 11:40 AM",
+        "3 units unidentifiedExceptionREV-UNKNOWN. At ZZZ-REVIEW-UNKNOWN.Since Dec 15, 2026, 11:47 AM",
+        "SO-DET-01On holdOn hold: Insufficient eligible stock for the complete order allocation.",
+        "3 products with expired stockExpired6 units expired and still in the building. Most: REV-EXPIRED-0, REV-EXPIRED-1, REV-EXPIRED-2.Show all 3",
+        "RICE-5KGExpiry12 units expire within 7 days.",
+        "206 places at 85 to 100% of a limitLimitFullest: DRY-B2, REV-000, REV-001, …Show all 206"
+      ],
+      "groupLocations": 206
+    }
+  },
+  {
+    "name": "VQ-03 select late packing, staging, recovery and stock loss beyond first 200",
+    "status": "PASS",
+    "detail": {
+      "locations": 231,
+      "balances": 220,
+      "lateBalanceInitial": 17,
+      "lateBalanceAfter": 14,
+      "orderId": "e9d5f86e-1112-4035-805f-ecab36efdae6"
+    }
+  },
+  {
+    "name": "unknown weight and blocked location are explicit in drill-down",
+    "status": "PASS",
+    "detail": [
+      {
+        "code": "ZZZ-REVIEW-UNKNOWN",
+        "blocked": false,
+        "unit_capacity": 100,
+        "max_weight_g": null
+      },
+      {
+        "code": "ZZZ-REVIEW-BLOCKED",
+        "blocked": true,
+        "unit_capacity": 100,
+        "max_weight_g": null
+      }
+    ]
+  },
+  {
+    "name": "incomplete attention after a failed actual source read",
+    "status": "PASS",
+    "detail": "Failed exceptions read is disclosed; other panels remain."
+  }
+]

@@ -1,0 +1,37 @@
+WMS
+Demo Worker · Visual Review Warehouse
+Sign out
+Back to my tasks
+Receive · MILK-1L
+
+Milk 1 litre
+
+In progress
+
+At
+
+RCV-01
+
+10
+remaining of 100 · 90 done
+
+Delivery
+PO-MILK-01
+
+The scanned location is not the expected location.
+
+Confirm what you did
+Scan location
+
+Not accepted. Check it and scan again.
+
+Scan item (SKU or barcode)
+Batch
+Expiry date
+Actual quantity
+
+10 remaining
+
+Confirm
+Report a problem
+Report unexpected goods

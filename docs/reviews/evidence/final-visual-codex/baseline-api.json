@@ -1,0 +1,789 @@
+{
+  "summary": {
+    "businessDate": "2026-12-15",
+    "skus": [
+      {
+        "skuId": "2a126e02-d73d-4d37-8d79-0b276c9242ba",
+        "skuCode": "DETERGENT",
+        "skuName": "Detergent 1 kg",
+        "expiryTracked": false,
+        "physical": 28,
+        "byCondition": {
+          "PENDING_QC": 0,
+          "ACCEPTED": 28,
+          "QC_HOLD": 0,
+          "REJECTED": 0,
+          "DAMAGED": 0,
+          "RESTRICTED": 0
+        },
+        "restricted": 0,
+        "eligible": 28,
+        "reserved": 0,
+        "reservedIneligible": 0,
+        "available": 28,
+        "fulfilmentCustody": 0,
+        "fulfilmentCustodyExpired": 0,
+        "deficit": 0,
+        "expired": 0,
+        "frozen": 0
+      },
+      {
+        "skuId": "a89514a0-d0cc-4857-9720-4d4903b52e79",
+        "skuCode": "MILK-1L",
+        "skuName": "Milk 1 litre",
+        "expiryTracked": true,
+        "physical": 60,
+        "byCondition": {
+          "PENDING_QC": 0,
+          "ACCEPTED": 50,
+          "QC_HOLD": 10,
+          "REJECTED": 0,
+          "DAMAGED": 0,
+          "RESTRICTED": 0
+        },
+        "restricted": 10,
+        "eligible": 50,
+        "reserved": 0,
+        "reservedIneligible": 0,
+        "available": 50,
+        "fulfilmentCustody": 0,
+        "fulfilmentCustodyExpired": 0,
+        "deficit": 0,
+        "expired": 0,
+        "frozen": 0
+      },
+      {
+        "skuId": "59fa546a-e02d-4c93-b74b-f3b990659ada",
+        "skuCode": "RICE-5KG",
+        "skuName": "Rice 5 kg bag",
+        "expiryTracked": true,
+        "physical": 65,
+        "byCondition": {
+          "PENDING_QC": 0,
+          "ACCEPTED": 65,
+          "QC_HOLD": 0,
+          "REJECTED": 0,
+          "DAMAGED": 0,
+          "RESTRICTED": 0
+        },
+        "restricted": 0,
+        "eligible": 64,
+        "reserved": 10,
+        "reservedIneligible": 0,
+        "available": 54,
+        "fulfilmentCustody": 0,
+        "fulfilmentCustodyExpired": 0,
+        "deficit": 0,
+        "expired": 0,
+        "frozen": 0
+      }
+    ],
+    "unidentified": {
+      "units": 3,
+      "exceptions": 1
+    }
+  },
+  "locations": {
+    "items": [
+      {
+        "id": "afc53471-83c2-4c48-8da2-f641c9283da7",
+        "zoneId": "824a8d3f-73ce-479a-9097-d41c05b66c9e",
+        "zoneCode": "CHEM",
+        "code": "CHEM-C1",
+        "type": "STORAGE",
+        "active": true,
+        "blocked": false,
+        "capabilities": [
+          "CHEMICAL"
+        ],
+        "unitCapacity": 80,
+        "maxWeightG": null,
+        "spatial": {
+          "x": "18",
+          "y": "0",
+          "z": "0",
+          "width": "2",
+          "height": "1.5",
+          "depth": "1",
+          "aisle": "C",
+          "rack": "1",
+          "level": "1"
+        },
+        "version": 1,
+        "load": {
+          "physicalUnits": 28,
+          "unidentifiedUnits": 0,
+          "pendingIncomingUnits": 0,
+          "effectiveUnits": 28,
+          "physicalWeightG": 28000,
+          "pendingIncomingWeightG": 0,
+          "effectiveWeightG": 28000,
+          "skuCount": 1
+        }
+      },
+      {
+        "id": "ef51b67a-8000-4b23-8292-138ea075ae44",
+        "zoneId": "cca11bed-e93a-47ac-bd20-f793fdbf079a",
+        "zoneCode": "COLD",
+        "code": "COLD-A1",
+        "type": "STORAGE",
+        "active": true,
+        "blocked": false,
+        "capabilities": [
+          "CHILLED"
+        ],
+        "unitCapacity": 60,
+        "maxWeightG": 100000,
+        "spatial": {
+          "x": "10",
+          "y": "0",
+          "z": "0",
+          "width": "2",
+          "height": "1.5",
+          "depth": "1",
+          "aisle": "A",
+          "rack": "1",
+          "level": "1"
+        },
+        "version": 1,
+        "load": {
+          "physicalUnits": 10,
+          "unidentifiedUnits": 0,
+          "pendingIncomingUnits": 0,
+          "effectiveUnits": 10,
+          "physicalWeightG": 10000,
+          "pendingIncomingWeightG": 0,
+          "effectiveWeightG": 10000,
+          "skuCount": 1
+        }
+      },
+      {
+        "id": "ea692249-6056-410e-b9f7-364d37a40d21",
+        "zoneId": "cca11bed-e93a-47ac-bd20-f793fdbf079a",
+        "zoneCode": "COLD",
+        "code": "COLD-A2",
+        "type": "STORAGE",
+        "active": true,
+        "blocked": false,
+        "capabilities": [
+          "CHILLED"
+        ],
+        "unitCapacity": 60,
+        "maxWeightG": 100000,
+        "spatial": {
+          "x": "10",
+          "y": "0",
+          "z": "2",
+          "width": "2",
+          "height": "1.5",
+          "depth": "1",
+          "aisle": "A",
+          "rack": "1",
+          "level": "2"
+        },
+        "version": 1,
+        "load": {
+          "physicalUnits": 40,
+          "unidentifiedUnits": 0,
+          "pendingIncomingUnits": 0,
+          "effectiveUnits": 40,
+          "physicalWeightG": 40000,
+          "pendingIncomingWeightG": 0,
+          "effectiveWeightG": 40000,
+          "skuCount": 1
+        }
+      },
+      {
+        "id": "06c8eba6-f565-4cfa-a690-e8c268293162",
+        "zoneId": "fc2957e3-c407-4fa7-a05a-4400effb5f8c",
+        "zoneCode": "DRY",
+        "code": "DRY-B1",
+        "type": "STORAGE",
+        "active": true,
+        "blocked": false,
+        "capabilities": [],
+        "unitCapacity": 50,
+        "maxWeightG": null,
+        "spatial": {
+          "x": "14",
+          "y": "0",
+          "z": "0",
+          "width": "2",
+          "height": "1.5",
+          "depth": "1",
+          "aisle": "B",
+          "rack": "1",
+          "level": "1"
+        },
+        "version": 1,
+        "load": {
+          "physicalUnits": 44,
+          "unidentifiedUnits": 0,
+          "pendingIncomingUnits": 0,
+          "effectiveUnits": 44,
+          "physicalWeightG": 220000,
+          "pendingIncomingWeightG": 0,
+          "effectiveWeightG": 220000,
+          "skuCount": 1
+        }
+      },
+      {
+        "id": "63454f2e-2b01-4faf-a29c-32befc8e39e3",
+        "zoneId": "fc2957e3-c407-4fa7-a05a-4400effb5f8c",
+        "zoneCode": "DRY",
+        "code": "DRY-B2",
+        "type": "STORAGE",
+        "active": true,
+        "blocked": false,
+        "capabilities": [],
+        "unitCapacity": 100,
+        "maxWeightG": 100000,
+        "spatial": {
+          "x": "14",
+          "y": "0",
+          "z": "2",
+          "width": "2",
+          "height": "1.5",
+          "depth": "1",
+          "aisle": "B",
+          "rack": "1",
+          "level": "2"
+        },
+        "version": 1,
+        "load": {
+          "physicalUnits": 20,
+          "unidentifiedUnits": 0,
+          "pendingIncomingUnits": 0,
+          "effectiveUnits": 20,
+          "physicalWeightG": 100000,
+          "pendingIncomingWeightG": 0,
+          "effectiveWeightG": 100000,
+          "skuCount": 1
+        }
+      },
+      {
+        "id": "5275bf31-a65b-4592-bd74-08cfb4e0e2c5",
+        "zoneId": "f6e86391-7ebd-409e-93e0-a755cc46094c",
+        "zoneCode": "OUT",
+        "code": "PACK-01",
+        "type": "PACKING",
+        "active": true,
+        "blocked": false,
+        "capabilities": [
+          "CHEMICAL",
+          "CHILLED"
+        ],
+        "unitCapacity": 100,
+        "maxWeightG": null,
+        "spatial": {
+          "x": "24",
+          "y": "0",
+          "z": "0",
+          "width": "2",
+          "height": "1.5",
+          "depth": "1",
+          "aisle": "OUT",
+          "rack": "1",
+          "level": "0"
+        },
+        "version": 1,
+        "load": {
+          "physicalUnits": 0,
+          "unidentifiedUnits": 0,
+          "pendingIncomingUnits": 0,
+          "effectiveUnits": 0,
+          "physicalWeightG": 0,
+          "pendingIncomingWeightG": 0,
+          "effectiveWeightG": 0,
+          "skuCount": 0
+        }
+      },
+      {
+        "id": "b4cefac7-063b-44d8-9a04-ad5a0d4b13b8",
+        "zoneId": "46ea6165-83b4-4895-a09f-3eb6c79c0a0c",
+        "zoneCode": "IN",
+        "code": "QUAR-01",
+        "type": "QUARANTINE",
+        "active": true,
+        "blocked": false,
+        "capabilities": [
+          "CHEMICAL",
+          "CHILLED"
+        ],
+        "unitCapacity": 100,
+        "maxWeightG": null,
+        "spatial": {
+          "x": "4",
+          "y": "0",
+          "z": "0",
+          "width": "2",
+          "height": "1.5",
+          "depth": "1",
+          "aisle": "IN",
+          "rack": "2",
+          "level": "0"
+        },
+        "version": 1,
+        "load": {
+          "physicalUnits": 0,
+          "unidentifiedUnits": 0,
+          "pendingIncomingUnits": 0,
+          "effectiveUnits": 0,
+          "physicalWeightG": 0,
+          "pendingIncomingWeightG": 0,
+          "effectiveWeightG": 0,
+          "skuCount": 0
+        }
+      },
+      {
+        "id": "fcff20e1-cf93-4e0d-9006-9dc6c4f5fb07",
+        "zoneId": "46ea6165-83b4-4895-a09f-3eb6c79c0a0c",
+        "zoneCode": "IN",
+        "code": "RCV-01",
+        "type": "RECEIVING",
+        "active": true,
+        "blocked": false,
+        "capabilities": [
+          "CHEMICAL",
+          "CHILLED"
+        ],
+        "unitCapacity": 300,
+        "maxWeightG": null,
+        "spatial": {
+          "x": "0",
+          "y": "0",
+          "z": "0",
+          "width": "2",
+          "height": "1.5",
+          "depth": "1",
+          "aisle": "IN",
+          "rack": "1",
+          "level": "0"
+        },
+        "version": 1,
+        "load": {
+          "physicalUnits": 11,
+          "unidentifiedUnits": 3,
+          "pendingIncomingUnits": 10,
+          "effectiveUnits": 24,
+          "physicalWeightG": null,
+          "pendingIncomingWeightG": 10000,
+          "effectiveWeightG": null,
+          "skuCount": 2
+        }
+      },
+      {
+        "id": "b73195e2-7c7b-426e-9543-a41dcd87d49d",
+        "zoneId": "f6e86391-7ebd-409e-93e0-a755cc46094c",
+        "zoneCode": "OUT",
+        "code": "STAGE-01",
+        "type": "STAGING",
+        "active": true,
+        "blocked": false,
+        "capabilities": [
+          "CHEMICAL",
+          "CHILLED"
+        ],
+        "unitCapacity": 100,
+        "maxWeightG": null,
+        "spatial": {
+          "x": "28",
+          "y": "0",
+          "z": "0",
+          "width": "2",
+          "height": "1.5",
+          "depth": "1",
+          "aisle": "OUT",
+          "rack": "2",
+          "level": "0"
+        },
+        "version": 1,
+        "load": {
+          "physicalUnits": 0,
+          "unidentifiedUnits": 0,
+          "pendingIncomingUnits": 0,
+          "effectiveUnits": 0,
+          "physicalWeightG": 0,
+          "pendingIncomingWeightG": 0,
+          "effectiveWeightG": 0,
+          "skuCount": 0
+        }
+      }
+    ],
+    "page": {
+      "limit": 200,
+      "offset": 0,
+      "total": 9
+    }
+  },
+  "zones": {
+    "items": [
+      {
+        "id": "824a8d3f-73ce-479a-9097-d41c05b66c9e",
+        "code": "CHEM",
+        "name": "Chemical storage",
+        "version": 1,
+        "locationCount": 1
+      },
+      {
+        "id": "cca11bed-e93a-47ac-bd20-f793fdbf079a",
+        "code": "COLD",
+        "name": "Chilled storage",
+        "version": 1,
+        "locationCount": 2
+      },
+      {
+        "id": "fc2957e3-c407-4fa7-a05a-4400effb5f8c",
+        "code": "DRY",
+        "name": "Ambient storage",
+        "version": 1,
+        "locationCount": 2
+      },
+      {
+        "id": "46ea6165-83b4-4895-a09f-3eb6c79c0a0c",
+        "code": "IN",
+        "name": "Receiving",
+        "version": 1,
+        "locationCount": 2
+      },
+      {
+        "id": "f6e86391-7ebd-409e-93e0-a755cc46094c",
+        "code": "OUT",
+        "name": "Packing and dispatch",
+        "version": 1,
+        "locationCount": 2
+      }
+    ]
+  },
+  "orders": {
+    "items": [
+      {
+        "id": "41af3ab2-0821-4932-903c-82a64e1723c0",
+        "code": "SO-MILK-02",
+        "lifecycle": "CANCELLED",
+        "demandDate": "2026-12-15",
+        "version": 8,
+        "holdReason": null,
+        "lines": [
+          {
+            "id": "fab137b6-f087-41ee-8279-d73605076eab",
+            "skuId": "a89514a0-d0cc-4857-9720-4d4903b52e79",
+            "skuCode": "MILK-1L",
+            "quantity": 8,
+            "storage": 0,
+            "custody": 0,
+            "deficit": 0,
+            "dispatched": 0,
+            "invalidBacking": 0
+          }
+        ],
+        "commitments": [
+          {
+            "id": "100f387a-876c-4eda-8b61-a36eb937c826",
+            "orderLineId": "fab137b6-f087-41ee-8279-d73605076eab",
+            "sourceBalanceId": "9a560d06-8101-43e2-9983-718d6d80c018",
+            "lotId": "9386b3b8-88ac-43b9-a4b7-3a4c61ab48a9",
+            "replacesCommitmentId": null,
+            "q": 8,
+            "s": 0,
+            "f": 0,
+            "d": 0,
+            "h": 0,
+            "r": 8
+          }
+        ]
+      },
+      {
+        "id": "a48b0d68-c1f4-4f61-b490-746a54bf6a9a",
+        "code": "SO-MILK-01",
+        "lifecycle": "DISPATCHED",
+        "demandDate": "2026-12-15",
+        "version": 15,
+        "holdReason": null,
+        "lines": [
+          {
+            "id": "fac21aa0-10c5-40fd-bcfa-84d0b8cf3785",
+            "skuId": "a89514a0-d0cc-4857-9720-4d4903b52e79",
+            "skuCode": "MILK-1L",
+            "quantity": 30,
+            "storage": 0,
+            "custody": 0,
+            "deficit": 0,
+            "dispatched": 30,
+            "invalidBacking": 0
+          }
+        ],
+        "commitments": [
+          {
+            "id": "e0c5c82c-dead-458d-a970-ba2f57af35a5",
+            "orderLineId": "fac21aa0-10c5-40fd-bcfa-84d0b8cf3785",
+            "sourceBalanceId": "9a560d06-8101-43e2-9983-718d6d80c018",
+            "lotId": "9386b3b8-88ac-43b9-a4b7-3a4c61ab48a9",
+            "replacesCommitmentId": null,
+            "q": 30,
+            "s": 0,
+            "f": 0,
+            "d": 0,
+            "h": 30,
+            "r": 0
+          }
+        ]
+      },
+      {
+        "id": "40f767f5-b80f-4a68-bb66-a200f13f95ed",
+        "code": "SO-DET-01",
+        "lifecycle": "OPEN",
+        "demandDate": "2026-12-15",
+        "version": 2,
+        "holdReason": "Insufficient eligible stock for the complete order allocation.",
+        "lines": [
+          {
+            "id": "3e7f32d6-732b-40b5-ab5b-4078d2370d2b",
+            "skuId": "2a126e02-d73d-4d37-8d79-0b276c9242ba",
+            "skuCode": "DETERGENT",
+            "quantity": 50,
+            "storage": 0,
+            "custody": 0,
+            "deficit": 0,
+            "dispatched": 0,
+            "invalidBacking": 0
+          }
+        ],
+        "commitments": []
+      },
+      {
+        "id": "ca5a6d5e-d540-4f9e-8abd-cd4c64046199",
+        "code": "SO-RICE-01",
+        "lifecycle": "RESERVED",
+        "demandDate": "2026-12-15",
+        "version": 2,
+        "holdReason": null,
+        "lines": [
+          {
+            "id": "84354a65-3b3f-48e6-8121-739d006e4947",
+            "skuId": "59fa546a-e02d-4c93-b74b-f3b990659ada",
+            "skuCode": "RICE-5KG",
+            "quantity": 10,
+            "storage": 10,
+            "custody": 0,
+            "deficit": 0,
+            "dispatched": 0,
+            "invalidBacking": 0
+          }
+        ],
+        "commitments": [
+          {
+            "id": "9cfb1968-a316-40c6-a154-1b349a59972d",
+            "orderLineId": "84354a65-3b3f-48e6-8121-739d006e4947",
+            "sourceBalanceId": "3d386085-719e-4030-92eb-522dcf4ec999",
+            "lotId": "16eb4c0b-084d-43ca-a0ee-b0a9f5a2516d",
+            "replacesCommitmentId": null,
+            "q": 10,
+            "s": 10,
+            "f": 0,
+            "d": 0,
+            "h": 0,
+            "r": 0
+          }
+        ]
+      }
+    ],
+    "page": {
+      "limit": 200,
+      "offset": 0,
+      "total": 4
+    }
+  },
+  "inbound": {
+    "items": [
+      {
+        "id": "60f8e6aa-4d0c-41c2-a5d2-b4ff6966719b",
+        "code": "PO-DET-01",
+        "expectedDate": "2026-12-15",
+        "receivingLocation": {
+          "id": "fcff20e1-cf93-4e0d-9006-9dc6c4f5fb07",
+          "code": "RCV-01"
+        },
+        "status": "RECEIVED",
+        "lineCount": 1,
+        "expected": 30,
+        "received": 30,
+        "closedShort": 0,
+        "remaining": 0,
+        "openExceptions": 0,
+        "createdAt": "2026-12-15T06:10:55.362Z",
+        "closedAt": null,
+        "version": 1
+      },
+      {
+        "id": "dabe5a36-b933-448c-baf1-191b80e03f05",
+        "code": "PO-MILK-01",
+        "expectedDate": "2026-12-15",
+        "receivingLocation": {
+          "id": "fcff20e1-cf93-4e0d-9006-9dc6c4f5fb07",
+          "code": "RCV-01"
+        },
+        "status": "RECEIVING",
+        "lineCount": 1,
+        "expected": 100,
+        "received": 90,
+        "closedShort": 0,
+        "remaining": 10,
+        "openExceptions": 1,
+        "createdAt": "2026-12-15T06:10:55.614Z",
+        "closedAt": null,
+        "version": 1
+      },
+      {
+        "id": "9ccc72f5-1de0-4625-bf9f-2ae18409c821",
+        "code": "PO-RICE-01",
+        "expectedDate": "2026-12-15",
+        "receivingLocation": {
+          "id": "fcff20e1-cf93-4e0d-9006-9dc6c4f5fb07",
+          "code": "RCV-01"
+        },
+        "status": "RECEIVED",
+        "lineCount": 1,
+        "expected": 44,
+        "received": 44,
+        "closedShort": 0,
+        "remaining": 0,
+        "openExceptions": 0,
+        "createdAt": "2026-12-15T06:10:54.960Z",
+        "closedAt": null,
+        "version": 1
+      },
+      {
+        "id": "de79e861-ce38-41bf-a50b-0e96e1b6cd0e",
+        "code": "PO-RICE-02",
+        "expectedDate": "2026-12-15",
+        "receivingLocation": {
+          "id": "fcff20e1-cf93-4e0d-9006-9dc6c4f5fb07",
+          "code": "RCV-01"
+        },
+        "status": "RECEIVED",
+        "lineCount": 1,
+        "expected": 21,
+        "received": 21,
+        "closedShort": 0,
+        "remaining": 0,
+        "openExceptions": 0,
+        "createdAt": "2026-12-15T06:11:04.621Z",
+        "closedAt": null,
+        "version": 1
+      }
+    ],
+    "page": {
+      "limit": 200,
+      "offset": 0,
+      "total": 4
+    }
+  },
+  "tasks": {
+    "items": [
+      {
+        "id": "5379b73f-73e5-468e-95b1-7718c9a2d8a5",
+        "type": "RECEIPT",
+        "status": "IN_PROGRESS",
+        "assignee": {
+          "userId": "db3f4a02-1162-4990-aeb0-e686939fd14d",
+          "displayName": "Demo Worker"
+        },
+        "sku": {
+          "id": "a89514a0-d0cc-4857-9720-4d4903b52e79",
+          "code": "MILK-1L",
+          "name": "Milk 1 litre",
+          "batchTracked": true,
+          "expiryTracked": true
+        },
+        "lot": null,
+        "source": null,
+        "destination": {
+          "locationId": "fcff20e1-cf93-4e0d-9006-9dc6c4f5fb07",
+          "locationCode": "RCV-01"
+        },
+        "inbound": {
+          "orderId": "dabe5a36-b933-448c-baf1-191b80e03f05",
+          "orderCode": "PO-MILK-01",
+          "lineId": "0caed632-6d4a-4adc-b3da-892e0df83c8e",
+          "expected": 100,
+          "received": 90,
+          "closedShort": 0
+        },
+        "outbound": null,
+        "planned": 100,
+        "confirmed": 90,
+        "closedShort": 0,
+        "remaining": 10,
+        "startedAt": "2026-12-15T06:11:04.280Z",
+        "createdAt": "2026-12-15T06:10:55.614Z",
+        "updatedAt": "2026-12-15T06:11:04.333Z",
+        "openException": null,
+        "version": 4
+      }
+    ],
+    "page": {
+      "limit": 200,
+      "offset": 0,
+      "total": 1
+    }
+  },
+  "skus": {
+    "items": [
+      {
+        "id": "2a126e02-d73d-4d37-8d79-0b276c9242ba",
+        "code": "DETERGENT",
+        "name": "Detergent 1 kg",
+        "batchTracked": false,
+        "expiryTracked": false,
+        "requiredCapabilities": [
+          "CHEMICAL"
+        ],
+        "unitWeightG": 1000,
+        "unitCost": "145.75",
+        "active": true,
+        "identifiers": [
+          "8900000000035"
+        ],
+        "version": 1
+      },
+      {
+        "id": "a89514a0-d0cc-4857-9720-4d4903b52e79",
+        "code": "MILK-1L",
+        "name": "Milk 1 litre",
+        "batchTracked": true,
+        "expiryTracked": true,
+        "requiredCapabilities": [
+          "CHILLED"
+        ],
+        "unitWeightG": 1000,
+        "unitCost": "52.5",
+        "active": true,
+        "identifiers": [
+          "8900000000011"
+        ],
+        "version": 1
+      },
+      {
+        "id": "59fa546a-e02d-4c93-b74b-f3b990659ada",
+        "code": "RICE-5KG",
+        "name": "Rice 5 kg bag",
+        "batchTracked": true,
+        "expiryTracked": true,
+        "requiredCapabilities": [],
+        "unitWeightG": 5000,
+        "unitCost": "310",
+        "active": true,
+        "identifiers": [
+          "8900000000028"
+        ],
+        "version": 1
+      }
+    ],
+    "page": {
+      "limit": 200,
+      "offset": 0,
+      "total": 3
+    }
+  }
+}

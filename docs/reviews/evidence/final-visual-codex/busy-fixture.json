@@ -1,0 +1,193 @@
+{
+  "zone": {
+    "id": "6e885f92-dc54-4b74-bcb2-571f69cb1bfd",
+    "code": "REV-BUSY",
+    "name": "Independent busy zone",
+    "version": 1,
+    "locationCount": 209
+  },
+  "sku": {
+    "id": "339428da-5904-4eb8-a2a6-bad79a7b908d",
+    "code": "REV-COUNT",
+    "name": "Independent counted units",
+    "batchTracked": false,
+    "expiryTracked": false,
+    "requiredCapabilities": [],
+    "unitWeightG": 1000,
+    "unitCost": "1",
+    "active": true,
+    "identifiers": [],
+    "version": 1
+  },
+  "pack": {
+    "id": "bd04ff60-52d0-43ab-97ed-a33a7669d047",
+    "zoneId": "6e885f92-dc54-4b74-bcb2-571f69cb1bfd",
+    "zoneCode": "REV-BUSY",
+    "code": "ZZZ-REVIEW-PACK",
+    "type": "PACKING",
+    "active": true,
+    "blocked": false,
+    "capabilities": [],
+    "unitCapacity": 1000,
+    "maxWeightG": null,
+    "spatial": {
+      "x": null,
+      "y": null,
+      "z": null,
+      "width": null,
+      "height": null,
+      "depth": null,
+      "aisle": "B",
+      "rack": "1",
+      "level": "1"
+    },
+    "version": 1,
+    "load": {
+      "physicalUnits": 0,
+      "unidentifiedUnits": 0,
+      "pendingIncomingUnits": 0,
+      "effectiveUnits": 0,
+      "physicalWeightG": 0,
+      "pendingIncomingWeightG": 0,
+      "effectiveWeightG": 0,
+      "skuCount": 0
+    }
+  },
+  "stage": {
+    "id": "7a911dca-82d8-4b02-a418-af245e026324",
+    "zoneId": "6e885f92-dc54-4b74-bcb2-571f69cb1bfd",
+    "zoneCode": "REV-BUSY",
+    "code": "ZZZ-REVIEW-STAGE",
+    "type": "STAGING",
+    "active": true,
+    "blocked": false,
+    "capabilities": [],
+    "unitCapacity": 1000,
+    "maxWeightG": null,
+    "spatial": {
+      "x": null,
+      "y": null,
+      "z": null,
+      "width": null,
+      "height": null,
+      "depth": null,
+      "aisle": "B",
+      "rack": "1",
+      "level": "1"
+    },
+    "version": 1,
+    "load": {
+      "physicalUnits": 0,
+      "unidentifiedUnits": 0,
+      "pendingIncomingUnits": 0,
+      "effectiveUnits": 0,
+      "physicalWeightG": 0,
+      "pendingIncomingWeightG": 0,
+      "effectiveWeightG": 0,
+      "skuCount": 0
+    }
+  },
+  "late": {
+    "id": "c2aa65a2-4e27-4797-84a7-9ff01c78e71f",
+    "zoneId": "6e885f92-dc54-4b74-bcb2-571f69cb1bfd",
+    "zoneCode": "REV-BUSY",
+    "code": "ZZZ-REVIEW-RETURN",
+    "type": "STORAGE",
+    "active": true,
+    "blocked": false,
+    "capabilities": [],
+    "unitCapacity": 1000,
+    "maxWeightG": null,
+    "spatial": {
+      "x": null,
+      "y": null,
+      "z": null,
+      "width": null,
+      "height": null,
+      "depth": null,
+      "aisle": "B",
+      "rack": "1",
+      "level": "1"
+    },
+    "version": 1,
+    "load": {
+      "physicalUnits": 17,
+      "unidentifiedUnits": 0,
+      "pendingIncomingUnits": 0,
+      "effectiveUnits": 17,
+      "physicalWeightG": 17000,
+      "pendingIncomingWeightG": 0,
+      "effectiveWeightG": 17000,
+      "skuCount": 1
+    }
+  },
+  "unknown": {
+    "id": "319c0abd-6be8-4ff8-b070-2aed9c96b4da",
+    "zoneId": "6e885f92-dc54-4b74-bcb2-571f69cb1bfd",
+    "zoneCode": "REV-BUSY",
+    "code": "ZZZ-REVIEW-UNKNOWN",
+    "type": "RECEIVING",
+    "active": true,
+    "blocked": false,
+    "capabilities": [],
+    "unitCapacity": 100,
+    "maxWeightG": 100000,
+    "spatial": {
+      "x": null,
+      "y": null,
+      "z": null,
+      "width": null,
+      "height": null,
+      "depth": null,
+      "aisle": "B",
+      "rack": "1",
+      "level": "1"
+    },
+    "version": 1,
+    "load": {
+      "physicalUnits": 0,
+      "unidentifiedUnits": 0,
+      "pendingIncomingUnits": 2,
+      "effectiveUnits": 2,
+      "physicalWeightG": 0,
+      "pendingIncomingWeightG": 2000,
+      "effectiveWeightG": 2000,
+      "skuCount": 1
+    }
+  },
+  "blocked": {
+    "id": "d708bc95-fccd-4eb9-9738-3e44bdd4ebf6",
+    "code": "ZZZ-REVIEW-BLOCKED",
+    "load": {
+      "skuCount": 0,
+      "physicalUnits": 0,
+      "effectiveUnits": 0,
+      "physicalWeightG": 0,
+      "effectiveWeightG": 0,
+      "unidentifiedUnits": 0,
+      "pendingIncomingUnits": 0,
+      "pendingIncomingWeightG": 0
+    },
+    "type": "STORAGE",
+    "active": true,
+    "zoneId": "6e885f92-dc54-4b74-bcb2-571f69cb1bfd",
+    "blocked": true,
+    "spatial": {
+      "x": null,
+      "y": null,
+      "z": null,
+      "rack": "1",
+      "aisle": "B",
+      "depth": null,
+      "level": "1",
+      "width": null,
+      "height": null
+    },
+    "version": 1,
+    "zoneCode": "REV-BUSY",
+    "maxWeightG": null,
+    "capabilities": [],
+    "unitCapacity": 100
+  },
+  "places": 205
+}

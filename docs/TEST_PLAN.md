@@ -4,6 +4,12 @@
 >
 > **Status (2026-12-15):** AT-01–AT-24 pass on `33ef0d0` locally, and in CI on `b619d80` (same code); see the [P0 acceptance matrix](P0_ACCEPTANCE_MATRIX.md), the [requirements audit](REQUIREMENTS_AUDIT.md) and RELEASE-INTEGRATION in §8. Independent revalidation of the last corrections and hosted validation are pending. Record only real results in §8.
 
+## Final visual acceptance — Codex, 2026-12-15
+
+Application `c2260222741a182ebdd13d91cd148ee7cc3e707e`, exact archive and new PostgreSQL 17.12 database. Actual results: build/typecheck PASS; **36 focused web unit tests / 6 files PASS**; standard demo setup/walkthrough PASS; **23 distinct independent browser/SQL scenario groups PASS**, including VQ-01–05, 231 locations/15 zones, late selection among 220 balances, mobile refusal/pending/reload/retry/held feedback, SQL quantity comparisons and keyboard navigation. No document overflow in 36 manager page/width combinations. Text sample: 2,223 checks, minimum 5.17:1. Tile borders miss the proposed 3:1 target (FVA-01). WebKit unavailable; actual screen reader not run. Full author suites/CI and lint not repeated. Earlier harness/setup failures and corrected results retained.
+
+**Visual verdict: PASS WITH LIMITATIONS; overall release remains blocked separately.** Restricted functional investigation not resumed. [Findings, exact evidence and limitations](reviews/FINAL_VISUAL_ACCEPTANCE_CODEX.md). Publication preparation reviewed artifacts only; no further tests were executed.
+
 Tests trace to requirement IDs in [REQUIREMENTS.md](REQUIREMENTS.md). Tooling is chosen after architecture is accepted. Acceptance tests AT-01–AT-27 and the demo scenario are defined once, in REQUIREMENTS.md §4–5 (not duplicated here); AT-## also names EC-##.
 
 ## 1. Strategy
@@ -253,7 +259,6 @@ Development failures were corrected and rerun: integration fixture dangling orde
 
 Not claimed: full AT-01–24, full outbound recovery/released-task regeneration, integrated INBOUND behavior, CI, hosted Supabase validation, hardware scanning or representative throughput. Independent review remains pending. Integration obligations/limits: [RESERVE_ADJUST_CONTRACTS](RESERVE_ADJUST_CONTRACTS.md).
 
-
 ### Milestone B — combined integration validation (2026-12-14)
 
 Tree: baseline `669eac3`, pinned INBOUND `b19e525` merged as `1595de3`, then pinned RESERVE-ADJUST `4cd8c85` as `318ccb6`, plus uncommitted `milestone-b.int.test.ts` and integration documentation. Node **24.24.0**, pnpm **10.34.10**, PostgreSQL **17.12**. New container `wms-milestone-b-pg`, loopback DB port **55489**, databases `milestone_b_test` / `milestone_b_e2e`, browser server **33489**. No existing development database reset. No hosted or independent-review claim.
@@ -272,7 +277,6 @@ Tree: baseline `669eac3`, pinned INBOUND `b19e525` merged as `1595de3`, then pin
 | `git diff --check`; frozen INV-CORE path comparison to baseline | Pass; frozen migration, catalog/inventory application modules, contracts and INV_CORE_CONTRACTS unchanged |
 
 Cross-slice traceability: [Milestone B handoff](MILESTONE_B_INTEGRATION.md). Stock, task, exception and order transitions in the seven new scenarios use production HTTP handlers; no simulated losses/freezes/task cancellation. Frozen inventory oracle composes INBOUND_INVARIANTS and ORDER_INVARIANTS. Earlier standalone slice results above remain historical evidence.
-
 
 ### OUTBOUND + RECOVERY — autonomous continuation (2026-12-14)
 

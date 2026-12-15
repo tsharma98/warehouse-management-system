@@ -1,0 +1,44 @@
+[
+  {
+    "width": 390,
+    "path": "/manager",
+    "count": 210,
+    "min": 5.7158843329718225,
+    "failures": []
+  },
+  {
+    "width": 390,
+    "path": "/manager/floor-plan?zone=REV-BUSY",
+    "count": 673,
+    "min": 5.4750177129541,
+    "failures": []
+  },
+  {
+    "width": 390,
+    "path": "/manager/inventory",
+    "count": 188,
+    "min": 5.7158843329718225,
+    "failures": []
+  },
+  {
+    "width": 1440,
+    "path": "/manager",
+    "count": 237,
+    "min": 5.173143952027672,
+    "failures": []
+  },
+  {
+    "width": 1440,
+    "path": "/manager/floor-plan?zone=REV-BUSY",
+    "count": 700,
+    "min": 5.173143952027672,
+    "failures": []
+  },
+  {
+    "width": 1440,
+    "path": "/manager/inventory",
+    "count": 215,
+    "min": 5.173143952027672,
+    "failures": []
+  }
+]

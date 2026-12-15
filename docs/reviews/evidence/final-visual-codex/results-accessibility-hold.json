@@ -1,0 +1,27 @@
+[
+  {
+    "name": "keyboard focus ring remains visible",
+    "status": "PASS",
+    "detail": {
+      "focusVisible": true,
+      "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+    }
+  },
+  {
+    "name": "390px worker held feedback is visible and leaves custody unchanged",
+    "status": "PASS",
+    "detail": {
+      "before": [
+        {
+          "custody": 6
+        }
+      ],
+      "after": [
+        {
+          "custody": 6
+        }
+      ],
+      "remaining": 4
+    }
+  }
+]

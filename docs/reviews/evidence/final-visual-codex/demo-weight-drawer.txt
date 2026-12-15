@@ -1,0 +1,169 @@
+Skip to content
+WMS
+Visual Review Warehouse · VISUAL
+
+Workspace
+
+Overview
+Floor plan
+
+Operations
+
+Inbound
+Orders
+Tasks
+My tasks
+Exceptions
+1
+open
+
+Inventory
+
+Inventory
+Adjustments
+
+Planning
+
+Intelligence & planning
+
+Warehouse setup
+
+Locations
+Zones
+SKUs
+
+Administration
+
+Audit trail
+
+Workspace
+Floor plan
+
+Demo Manager
+Manager
+Sign out
+Floor plan
+
+Where goods, work and problems are. Choose a zone to see only that zone, or a location for its stock and limits.
+
+Zones and locations
+Utilization
+Held stock
+Active work
+One product
+Plan
+Table
+Refresh
+In
+Receiving
+
+24 / 400 units
+
+Aisle IN
+
+RCV-01
+1
+8% of units
+Receiving
+QUAR-01
+Empty
+Quarantine
+Storage
+Chemical storage
+
+28 / 80 units
+
+Aisle C
+
+CHEM-C1
+35% of units
+rack 1, level 1
+Chilled storage
+
+50 / 120 units
+
+Aisle A
+
+COLD-A1
+16% of units
+rack 1, level 1
+COLD-A2
+66% of units
+rack 1, level 2
+Ambient storage
+
+64 / 150 units
+
+Aisle B
+
+DRY-B1
+88% of units
+rack 1, level 1
+DRY-B2
+100% of weight
+rack 1, level 2
+Out
+Packing and dispatch
+
+0 / 200 units
+
+Aisle OUT
+
+PACK-01
+Empty
+Packing
+STAGE-01
+Empty
+Staging
+Empty
+Below 25%
+25 to 49%
+50 to 84%
+85 to 100%
+Above the limit
+No limit, or load unknown
+Blocked: takes no new goods
+Open exception
+2
+Active tasks
+
+Schematic: arranged by zone, aisle and rack. Not a measured drawing.
+
+DRY-B2
+Storage · Ambient storage
+Load and limits
+
+Units
+20 of 100 · 20%
+
+Weight
+100 kg of 100 kg · 100%
+
+The weight limit is the tighter one: 100%.
+
+Stored
+20 units
+On the way
+0 units
+Unidentified
+0 units
+Position
+Aisle B, rack 1, level 2
+Storage tags
+None
+Stock here
+Product	Batch, expiry	Condition	Units
+RICE-5KG	R-2
+2027-07-03
+	Accepted	20
+Open exceptions
+
+None at this place.
+
+Active work
+
+No active task at this place.
+
+Balances
+Movements
+Location settings

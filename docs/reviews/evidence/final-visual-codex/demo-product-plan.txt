@@ -1,0 +1,132 @@
+Skip to content
+WMS
+Visual Review Warehouse · VISUAL
+
+Workspace
+
+Overview
+Floor plan
+
+Operations
+
+Inbound
+Orders
+Tasks
+My tasks
+Exceptions
+1
+open
+
+Inventory
+
+Inventory
+Adjustments
+
+Planning
+
+Intelligence & planning
+
+Warehouse setup
+
+Locations
+Zones
+SKUs
+
+Administration
+
+Audit trail
+
+Workspace
+Floor plan
+
+Demo Manager
+Manager
+Sign out
+Floor plan
+
+Where goods, work and problems are. Choose a zone to see only that zone, or a location for its stock and limits.
+
+Zones and locations
+Utilization
+Held stock
+Active work
+One product
+Choose a product…
+DETERGENT · Detergent 1 kg
+MILK-1L · Milk 1 litre
+RICE-5KG · Rice 5 kg bag
+Plan
+Table
+Refresh
+
+60 units of MILK-1L in 3 locations.
+
+In
+Receiving
+
+24 / 400 units
+
+Aisle IN
+
+RCV-01
+1
+10 units
+Receiving
+QUAR-01
+Not here
+Quarantine
+Storage
+Chemical storage
+
+28 / 80 units
+
+Aisle C
+
+CHEM-C1
+Not here
+rack 1, level 1
+Chilled storage
+
+50 / 120 units
+
+Aisle A
+
+COLD-A1
+10 units
+rack 1, level 1
+COLD-A2
+40 units
+rack 1, level 2
+Ambient storage
+
+64 / 150 units
+
+Aisle B
+
+DRY-B1
+Not here
+rack 1, level 1
+DRY-B2
+Not here
+rack 1, level 2
+Out
+Packing and dispatch
+
+0 / 200 units
+
+Aisle OUT
+
+PACK-01
+Not here
+Packing
+STAGE-01
+Not here
+Staging
+Not here
+Units of the chosen product, in any condition
+Blocked: takes no new goods
+Open exception
+2
+Active tasks
+
+Schematic: arranged by zone, aisle and rack. Not a measured drawing.

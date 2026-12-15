@@ -1,0 +1,2431 @@
+Skip to content
+WMS
+Visual Review Warehouse · VISUAL
+
+Workspace
+
+Overview
+Floor plan
+
+Operations
+
+Inbound
+Orders
+Tasks
+My tasks
+Exceptions
+2
+open
+
+Inventory
+
+Inventory
+Adjustments
+
+Planning
+
+Intelligence & planning
+
+Warehouse setup
+
+Locations
+Zones
+SKUs
+
+Administration
+
+Audit trail
+
+Planning
+Intelligence & planning
+
+Demo Manager
+Manager
+Sign out
+Warehouse Intelligence Centre
+
+Business date 2026-12-15, planning through 2026-12-21. Calculated 12/15/2026, 11:50:14 AM. Nothing here changes stock or work.
+
+Demand evidence
+Real order history
+Synthetic demo history (separate)
+Refresh calculations
+
+Synthetic demo history
+
+The forecast, shortages, workforce and labour cost below use invented demand for demonstration, never mixed with real orders. Stock, open orders, storage and financial values are real.
+
+Critical recommendations
+3of 215
+SKUs with a projected shortage
+2of 7
+Workers required
+10 available, 1 short
+Estimated labour cost
+2240.33INR over 7 days
+Recommendations
+Demand
+Workforce
+Financials
+Storage
+Assumptions
+Recommendations
+
+Most severe first. Each links to the screen where an authorized person can act.
+
+Critical
+Expired stock
+SKU REV-EXPIRED-0: 2 expired physical units.
+Inspect and reconcile restricted stock.
+Critical
+Expired stock
+SKU REV-EXPIRED-1: 2 expired physical units.
+Inspect and reconcile restricted stock.
+Critical
+Expired stock
+SKU REV-EXPIRED-2: 2 expired physical units.
+Inspect and reconcile restricted stock.
+Warning
+Projected shortage
+SKU DETERGENT: forecast 26 + unbacked backlog 50 - available 28 = shortage 48.
+Review inbound requirements.
+Warning
+Projected shortage
+SKU MILK-1L: forecast 84 + unbacked backlog 0 - available 50 = shortage 34.
+Review inbound requirements.
+Warning
+Near expiry
+SKU RICE-5KG: 12 physical units expire after 2026-12-15 through 2026-12-22; 6 units are eligible for FEFO allocation.
+Prioritize eligible FEFO allocation.
+Warning
+Labour gap
+Required 1, available 0, gap 1 over 7 days.
+Review staffing and manual assignments.
+Warning
+Location near weight limit
+DRY-B2: effective 100000/100000 grams, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-000: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-001: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-002: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-003: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-004: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-005: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-006: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-007: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-008: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-009: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-010: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-011: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-012: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-013: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-014: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-015: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-016: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-017: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-018: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-019: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-020: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-021: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-022: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-023: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-024: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-025: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-026: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-027: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-028: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-029: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-030: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-031: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-032: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-033: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-034: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-035: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-036: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-037: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-038: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-039: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-040: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-041: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-042: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-043: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-044: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-045: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-046: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-047: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-048: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-049: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-050: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-051: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-052: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-053: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-054: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-055: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-056: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-057: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-058: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-059: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-060: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-061: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-062: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-063: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-064: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-065: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-066: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-067: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-068: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-069: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-070: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-071: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-072: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-073: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-074: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-075: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-076: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-077: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-078: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-079: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-080: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-081: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-082: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-083: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-084: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-085: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-086: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-087: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-088: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-089: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-090: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-091: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-092: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-093: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-094: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-095: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-096: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-097: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-098: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-099: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-100: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-101: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-102: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-103: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-104: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-105: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-106: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-107: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-108: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-109: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-110: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-111: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-112: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-113: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-114: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-115: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-116: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-117: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-118: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-119: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-120: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-121: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-122: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-123: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-124: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-125: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-126: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-127: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-128: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-129: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-130: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-131: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-132: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-133: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-134: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-135: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-136: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-137: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-138: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-139: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-140: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-141: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-142: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-143: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-144: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-145: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-146: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-147: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-148: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-149: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-150: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-151: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-152: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-153: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-154: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-155: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-156: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-157: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-158: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-159: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-160: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-161: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-162: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-163: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-164: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-165: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-166: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-167: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-168: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-169: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-170: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-171: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-172: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-173: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-174: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-175: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-176: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-177: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-178: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-179: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-180: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-181: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-182: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-183: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-184: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-185: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-186: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-187: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-188: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-189: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-190: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-191: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-192: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-193: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-194: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-195: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-196: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-197: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-198: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-199: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-200: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-201: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-202: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-203: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Location nearly full
+REV-204: effective 1/1 units, including pending incoming.
+Prevent capacity-increasing moves; valid claim conversion remains subject to operational validation.
+Warning
+Open exception
+Open unidentified goods exception.
+Investigate and verify custody.
+Warning
+Open exception
+Open unidentified goods exception.
+Investigate and verify custody.
+Demand forecast
+
+Synthetic demo history
+Full coverage
+119 units in 14 orders · 7 of 7 days covered (2026-12-08 to 2026-12-14)
+
+Available stock
+Forecast demand
+Open orders without stock
+SKU	History	Forecast	Available	Unbacked backlog	Invalid backing	Shortage	Stock against demand
+DETERGENT	21	26	28	50	0	48	
+
+MILK-1L	70	84	50	0	0	34	
+
+REV-COUNT	0	0	217	0	0	0	
+
+REV-EXPIRED-0	0	0	0	0	0	0	
+
+REV-EXPIRED-1	0	0	0	0	0	0	
+
+REV-EXPIRED-2	0	0	0	0	0	0	
+
+RICE-5KG	28	34	54	0	0	0	
+
+Forecast = historical units ÷ covered days × planning days × (1 + uplift), rounded up; it excludes current orders. Shortage = forecast + unbacked backlog − available, never below zero. Expected receipts are not counted.
+
+Workforce plan
+
+7 planning days · 17 forecast orders · 3 open orders still to pack
+
+Total hours
+10.1833
+Required workers
+1
+Available workers
+0
+Staffing gap
+1
+Labour cost
+INR 2240.33
+Operation	Known workload	Additional forecast	Rate per hour	Hours	Recorded work, and forecast (hatched)
+Receiving	2	0	60.0000	0.0333	
+
+Putaway	6	0	40.0000	0.1500	
+
+Picking	56	144	30.0000	6.6667	
+
+Packing (orders)	3	17	6.0000	3.3333	
+
+Workers = total hours ÷ (productive hours × planning days), rounded up. Known-workload hours with configured rates: 2.5500. Receiving counts what is due or overdue; putaway also counts goods waiting at the dock; picking excludes what is already picked. Forecast packing uses historical units per order.
+
+Financial estimates · INR
+
+Estimates from configured unit costs, not an accounting valuation. The rows overlap: do not add them up.
+
+Estimate	Known value	Exact subtotal	Units without a cost
+Physical stock
+All identified goods in the building
+	28131.00	28131.0000	None
+Available stock
+Can be reserved now
+	23663.00	23663.0000	None
+Damaged stock
+Still in the building
+	0.00	0.0000	None
+Near-expiry stock
+Expires within the near-expiry days
+	3720.00	3720.0000	None
+Recorded losses
+At the cost when each loss was recorded
+	294.50	294.5000	None
+
+6 unidentified units are in custody and have no value here until they are identified.
+
+Cost evidence of recorded losses (2)
+Storage utilization
+
+Fullest first. Load = stored + unidentified + already directed there.
+
+Location	Stored	Unidentified	Incoming	Units / capacity	Weight / limit
+DRY-B2	20	0	0	
+20 / 100
+20.00%
+	
+100 kg / 100 kg
+100.00%
+
+REV-000	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-001	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-002	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-003	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-004	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-005	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-006	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-007	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-008	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-009	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-010	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-011	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-012	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-013	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-014	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-015	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-016	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-017	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-018	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-019	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-020	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-021	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-022	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-023	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-024	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-025	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-026	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-027	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-028	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-029	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-030	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-031	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-032	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-033	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-034	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-035	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-036	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-037	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-038	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-039	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-040	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-041	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-042	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-043	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-044	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-045	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-046	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-047	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-048	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-049	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-050	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-051	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-052	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-053	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-054	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-055	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-056	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-057	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-058	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-059	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-060	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-061	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-062	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-063	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-064	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-065	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-066	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-067	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-068	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-069	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-070	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-071	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-072	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-073	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-074	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-075	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-076	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-077	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-078	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-079	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-080	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-081	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-082	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-083	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-084	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-085	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-086	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-087	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-088	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-089	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-090	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-091	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-092	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-093	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-094	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-095	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-096	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-097	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-098	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-099	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-100	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-101	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-102	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-103	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-104	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-105	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-106	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-107	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-108	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-109	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-110	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-111	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-112	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-113	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-114	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-115	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-116	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-117	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-118	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-119	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-120	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-121	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-122	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-123	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-124	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-125	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-126	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-127	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-128	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-129	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-130	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-131	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-132	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-133	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-134	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-135	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-136	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-137	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-138	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-139	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-140	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-141	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-142	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-143	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-144	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-145	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-146	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-147	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-148	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-149	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-150	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-151	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-152	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-153	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-154	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-155	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-156	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-157	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-158	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-159	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-160	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-161	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-162	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-163	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-164	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-165	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-166	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-167	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-168	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-169	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-170	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-171	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-172	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-173	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-174	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-175	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-176	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-177	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-178	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-179	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-180	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-181	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-182	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-183	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-184	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-185	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-186	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-187	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-188	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-189	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-190	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-191	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-192	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-193	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-194	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-195	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-196	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-197	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-198	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-199	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-200	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-201	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-202	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-203	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+REV-204	1	0	0	
+1 / 1
+100.00%
+	
+1 kg / no limit
+
+DRY-B1	38	0	0	
+38 / 50
+76.00%
+	
+190 kg / no limit
+
+COLD-A2	40	0	0	
+40 / 60
+66.67%
+	
+40 kg / 100 kg
+40.00%
+
+CHEM-C1	28	0	0	
+28 / 80
+35.00%
+	
+28 kg / no limit
+
+COLD-A1	10	0	0	
+10 / 60
+16.67%
+	
+10 kg / 100 kg
+10.00%
+
+PACK-01	6	0	4	
+10 / 100
+10.00%
+	
+50 kg / no limit
+
+RCV-01	21	3	0	
+24 / 300
+8.00%
+	
+Unknown / no limit
+
+ZZZ-REVIEW-UNKNOWN	0	3	2	
+5 / 100
+5.00%
+	
+Unknown / no limit
+
+REV-EXP-0	2	0	0	
+2 / 100
+2.00%
+	
+0.2 kg / no limit
+
+REV-EXP-1	2	0	0	
+2 / 100
+2.00%
+	
+0.2 kg / no limit
+
+REV-EXP-2	2	0	0	
+2 / 100
+2.00%
+	
+0.2 kg / no limit
+
+ZZZ-REVIEW-RETURN	14	0	0	
+14 / 1000
+1.40%
+	
+14 kg / no limit
+
+ZZZ-REVIEW-PACK	0	0	2	
+2 / 1000
+0.20%
+	
+2 kg / no limit
+
+QUAR-01	0	0	0	
+0 / 100
+0.00%
+	
+0 kg / no limit
+
+REV-ZONE-0	0	0	0	
+0 / 10
+0.00%
+	
+0 kg / no limit
+
+REV-ZONE-1	0	0	0	
+0 / 10
+0.00%
+	
+0 kg / no limit
+
+REV-ZONE-2	0	0	0	
+0 / 10
+0.00%
+	
+0 kg / no limit
+
+REV-ZONE-3	0	0	0	
+0 / 10
+0.00%
+	
+0 kg / no limit
+
+REV-ZONE-4	0	0	0	
+0 / 10
+0.00%
+	
+0 kg / no limit
+
+REV-ZONE-5	0	0	0	
+0 / 10
+0.00%
+	
+0 kg / no limit
+
+REV-ZONE-6	0	0	0	
+0 / 10
+0.00%
+	
+0 kg / no limit
+
+REV-ZONE-7	0	0	0	
+0 / 10
+0.00%
+	
+0 kg / no limit
+
+REV-ZONE-8	0	0	0	
+0 / 10
+0.00%
+	
+0 kg / no limit
+
+STAGE-01	0	0	0	
+0 / 100
+0.00%
+	
+0 kg / no limit
+
+ZZZ-REVIEW-BLOCKED	0	0	0	
+0 / 100
+0.00%
+	
+0 kg / no limit
+
+ZZZ-REVIEW-STAGE	0	0	0	
+0 / 1000
+0.00%
+	
+0 kg / no limit
+Planning assumptions
+
+Leave unknown inputs blank: results that need them stay unavailable instead of guessed. Rates are your assumptions, and every worker is assumed available each planning day.
+
+Demand
+Planning days
+Lookback days
+
+Completed days used as evidence
+
+Seasonal / promotional uplift %
+Near-expiry days
+Real history coverage begins
+
+Set only if every day since then is recorded, including days without demand
+
+Workforce
+Available workers every day
+Productive hours per worker per day
+Receiving units/hour
+Putaway units/hour
+Picking units/hour
+Packing orders/hour
+Cost
+Labour cost/hour
+Reporting currency
+Save planning settings
+Reload settings

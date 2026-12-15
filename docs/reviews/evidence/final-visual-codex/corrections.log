@@ -1,0 +1,15 @@
+PASS V-15 worker mobile refused scan, offline, reload, retry and recorded feedback {"viewport":"360x640","received":100,"workerManagerRead":403}
+FAIL outbound visualization and VQ-04 picked receipt stock TimeoutError: locator.selectOption: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByLabel('Assigned picker')[22m
+
+PASS VQ-05 warehouse-local date across three device time zones and unread state [{"timezoneId":"Asia/Kolkata","device":"Tue Dec 15 2026 00:45:00 GMT+0530 (India Standard Time)","utc":"2026-12-14T19:15:00.000Z","proposed":"2026-12-15"},{"timezoneId":"UTC","device":"Mon Dec 14 2026 19:15:00 GMT+0000 (Coordinated Universal Time)","utc":"2026-12-14T19:15:00.000Z","proposed":"2026-12-15"},{"timezoneId":"America/Los_Angeles","device":"Mon Dec 14 2026 11:15:00 GMT-0800 (Pacific Standard Time)","utc":"2026-12-14T19:15:00.000Z","proposed":"2026-12-15"}]
+file:///private/tmp/wms-final-visual-codex/review-common.mjs:28
+  const body=await r.json();if(!r.ok())throw new Error(`${method} ${path} ${r.status()}: ${JSON.stringify(body)}`);
+                                             ^
+
+Error: post /api/v1/warehouses/6fd3cc97-50fc-4196-9034-25f373975e14/inbound-orders/a16ff5bf-7564-48bc-ae83-4001f7b47829/unexpected-goods 409: {"error":{"code":"WEIGHT_UNKNOWN","message":"Location ZZZ-REVIEW-UNKNOWN has a weight limit and unidentified goods have no known weight.","details":{"locationId":"319c0abd-6be8-4ff8-b070-2aed9c96b4da"}},"requestId":"3fd040c9-975f-4132-ba88-b5313049068a"}
+    at send (file:///private/tmp/wms-final-visual-codex/review-common.mjs:28:46)
+    at async file:///private/tmp/wms-final-visual-codex/review-corrections.mjs:46:1
+
+Node.js v24.24.0

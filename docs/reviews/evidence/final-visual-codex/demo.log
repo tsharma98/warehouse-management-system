@@ -1,0 +1,21 @@
+
+> wms@ demo /private/tmp/wms-final-visual-codex
+> pnpm --filter @wms/api demo
+
+
+> @wms/api@0.0.0 demo /private/tmp/wms-final-visual-codex/apps/api
+> tsx --conditions=@wms/source --env-file-if-exists=../../.env scripts/demo-serve.ts
+
+../../.env not found. Continuing without it.
+../../.env not found. Continuing without it.
+{"level":"info","time":"2026-12-15T06:10:53.874Z","message":"demo database reset","migrations":8}
+{"level":"info","time":"2026-12-15T06:10:53.902Z","message":"demo data seeded","warehouseCode":"VISUAL"}
+{"level":"info","time":"2026-12-15T06:10:54.175Z","message":"wms api listening","port":3256,"env":"development"}
+Setting up the synthetic demo at http://localhost:3256 (business date 2026-12-15)
+  zones, locations, storage rules and SKUs
+  opening stock through receipt, inspection and putaway
+  a verified loss, a reserved order, an order held for shortage and an unidentified carton
+  seven days of SYNTHETIC demand history and planning assumptions
+Demo ready: PO-MILK-01 waits for the worker.
+
+Open http://localhost:3256 and sign in as "manager" or "worker" with the SEED_* passwords from .env. Ctrl-C stops it.

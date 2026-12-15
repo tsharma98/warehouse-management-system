@@ -1,0 +1,9 @@
+
+ RUN  v5.1.2 /private/tmp/wms-final-visual-codex/apps/web
+
+
+ Test Files  6 passed (6)
+      Tests  36 passed (36)
+   Start at  11:47:32
+   Duration  477ms (transform 55%, import 37%, tests 4%, worker 4%)
+

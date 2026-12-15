@@ -1,0 +1,28 @@
+09b7aed -> c226022 protected source/command/recovery-test diff (empty expected):
+
+c226022 -> ce200621 changed paths:
+README.md
+docs/AI_CASE_STUDY.md
+docs/AI_JOURNAL.md
+docs/CODEX_ACCEPTANCE_CHECKLIST.md
+docs/DEMO.md
+docs/DEPLOYMENT.md
+docs/DEPLOYMENT_READINESS.md
+docs/FINAL_DELIVERY.md
+docs/FINAL_HANDOFF.md
+docs/P0_ACCEPTANCE_MATRIX.md
+docs/PROGRESS.md
+docs/RELEASE_INTEGRATION_HANDOFF.md
+docs/REQUIREMENTS_AUDIT.md
+docs/TEST_PLAN.md
+docs/VISUAL_DEMO.md
+docs/VISUAL_DESIGN_SPEC.md
+docs/VISUAL_HANDOFF.md
+docs/VISUAL_INTEGRATION_CHECKLIST.md
+docs/VISUAL_QA_REPORT.md
+docs/design/evidence/final-busy-control-tower.jpg
+docs/design/evidence/final-control-tower-after.jpg
+docs/design/evidence/final-control-tower-phone.jpg
+docs/design/evidence/final-control-tower.jpg
+docs/design/evidence/final-delivery-picked.jpg
+docs/design/evidence/final-expected-date.jpg
