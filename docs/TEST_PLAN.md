@@ -853,3 +853,24 @@ Final application code `f2d5ff8042d9adcaf881f7ec0a319962ea955168`, correction br
 External demo: 23/23 checks on the upgraded assessment fixture; 25/25 on clean ten-migration installation including manager/3D pages and mobile replenishment execution. Full assessment walkthroughs passed using baseline on upgraded schema and corrected app on clean schema. Migration preserved all original columns/rows of 23 populated tables, applied exactly two ordered migrations, kept MANUAL/DIRECT defaults, then reran as a no-op. Actual old contracts reject new REPLENISHMENT data; schema down failed atomically with 23514 and preserved all rows/history. These are local results, not hosted compatibility.
 
 [Detailed acceptance, focused red/green corrections, genuine review disposition and executed logs](reviews/INT02_ACCEPTANCE_CODEX.md). [Release/rollback checklist](INT02_RELEASE_CHECKLIST.md). CI publication is recorded separately in the delivery report. No re-investigation of RV-02 or unrelated frozen limitations.
+### DATA-01 — Rich demonstration data (2026-12-16)
+
+Claude Code, `claude/rich-demo-data` from `f4fbd7d`. Author validation only, not an independent review. Isolated Docker project `wms-rich-demo-data` (PostgreSQL 55581), demo app 33851, browser tests 33852; fresh local credentials, never committed. Details and the walkthrough: [RICH_DEMO_DATA_HANDOFF](RICH_DEMO_DATA_HANDOFF.md).
+
+| Check | Result |
+|---|---|
+| `pnpm lint` | Pass (the first run found 2 errors in the new files, a type-only import and an `.mjs` outside the TypeScript project; both fixed, rerun passed) |
+| `pnpm typecheck`, `pnpm build` | Pass |
+| `pnpm test` | 340 passed: 61 contracts, 96 API (10 new in `rich-demo.test.ts`: counts, unique codes, EAN-13 check digits, API payload validity, capability compatibility, single-SKU homes, capacity and weight fit, ≥150 lots, demand within stock, held orders exceed stock, determinism, history ≤1,000 rows with seasonality, key format, loopback guard), 183 web |
+| `pnpm test:integration` | 336 passed (22 files) |
+| `pnpm test:e2e` | 76 passed (2.7 min), production build, Chromium |
+| First populate (clean demo DB) | 0 failed; 4,981 commands applied; only the 8 intended shortage orders answered HELD |
+| Repeat run | 0 applied, 952 replayed, 0 failed; counts of operations, movements, stock, tasks, orders and audit events identical |
+| Interrupted run, then resume | Stopped after ~70 s (around SO-00041); the resumed run finished with 0 failed; a third run applied 0 |
+| DEMO preservation | Checksums of every row of the 19 DEMO-warehouse tables, the DEMO warehouse and its 2 users identical before and after populate (both validation builds); `pnpm demo:walkthrough` passes afterwards |
+| Counts (SQL) | 22 users (2/20), 11 zones, 116 locations (2 blocked), 74 SKUs, 157 lots, 35 inbound, 260 outbound (140 dispatched, 46 released, 32 reserved, 36 open incl. 8 held, 5 cancelled, 1 cancelling), 1,667 tasks, 7 exceptions, 961 synthetic rows |
+| Consistency (SQL) | 0 of 1,317 balances differ from their ledger movements; 10,497 in − 736 out = 9,761 on hand; 0 negative balances; 0 balances reserved beyond quantity; 0 locations over unit capacity; 0 storage locations with two SKUs |
+| Screens | 15 screenshots in [evidence/rich-demo-data](evidence/rich-demo-data/): control tower, 2D and 3D floor plan, locations, SKUs, inventory, inbound, orders, tasks, exceptions, planning (real and synthetic history, demand table), adjustments, worker queue |
+| Labels | `pnpm demo:populate:labels`: 293 labels written |
+
+**Not done:** an independent review; any hosted run (not authorized); manual camera scanning of the new labels on a phone.

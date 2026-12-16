@@ -141,6 +141,8 @@ pnpm demo        # resets a separate demo database, loads synthetic data and ser
 
 Open http://localhost:3200 and sign in as `manager` or `worker` with the passwords `SEED_MANAGER_PASSWORD` and `SEED_WORKER_PASSWORD` from your `.env`. `pnpm demo:walkthrough` in a second terminal runs a full scenario against it and checks every figure; restart `pnpm demo` afterwards.
 
+**Rich demo data (optional):** with `pnpm demo` running, `pnpm demo:populate` adds a second, larger synthetic warehouse, FC01. It has 74 products in 10 categories, 116 locations, 22 users, 35 deliveries, 260 orders in every state, exceptions and 91 days of seasonal demand history. It works through the API only, never deletes or changes existing data, and can be run again safely. Sign in as `fc.manager1` or `fc.worker01`–`fc.worker20` with the `SEED_*` passwords. Guide: [RICH_DEMO_DATA_HANDOFF](docs/RICH_DEMO_DATA_HANDOFF.md).
+
 ### 2b. Development: database, migrations, API and frontend
 
 ```sh
@@ -161,6 +163,7 @@ Open http://localhost:5173; Vite forwards `/api` to the API. To run the built ap
 | `pnpm test:image` | Builds and tests the production image, in Docker |
 | `pnpm smoke` | Checks a running site: `SMOKE_URL=https://… pnpm smoke` (signs in with the seed credentials) |
 | `pnpm demo:labels` | Writes printable barcode and QR labels for the demo data |
+| `pnpm demo:populate` / `pnpm demo:populate:labels` | Adds the rich synthetic warehouse FC01 to the running local demo / writes its 293 labels |
 
 <details>
 <summary>Settings, ports and security behaviour</summary>

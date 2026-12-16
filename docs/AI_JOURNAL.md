@@ -669,3 +669,18 @@ Corrected the four independently reproduced findings: shared configured capacity
 Actually executed lint/typecheck/build, 342 unit, 411 integration, 81 browser, 100 provisioning checks and the production-image TLS/smoke/walkthrough/SIGTERM rehearsal. Validated full external workflow on clean and upgraded fixtures, including manager/3D and mobile task execution. Used row fingerprints for populated schema preservation, the compiled baseline app walkthrough on upgraded schema, actual old response-schema rejection after replenishment data, and atomic down refusal. Inspected captured 3D/mobile/manager screenshots; recaptured the control tower after waiting for its data. No hosted action, physical-device test, independent approval of our corrections, deployment or unrelated correctness investigation was fabricated.
 
 Prepared current handoff, design consequence/alternative table and owner-only release/rollback instructions; checked current official Railway/Supabase documentation for platform guidance. Full evidence: [INT02_ACCEPTANCE_CODEX](reviews/INT02_ACCEPTANCE_CODEX.md). Final publication and CI are reported after execution; optional seed branch must not delay the corrected candidate.
+### J-051 — Rich demonstration data (2026-12-16, DATA-01)
+- Tool / model: Claude Code (Claude Opus 5.5), owner-assigned and autonomous while the owner slept. Branch `claude/rich-demo-data` from the frozen baseline `f4fbd7d`. The session ran out of context once and continued from a summary. J-049 and J-050 are used on parallel branches.
+- Goal: a rich, multi-category, clearly synthetic dataset for demonstrations, added by a new `pnpm demo:populate` that never deletes, resets, replaces or duplicates existing data. No new features or business rules.
+- Approach:
+  - Read the API contracts and the existing demo script, then chose to drive everything through the public API as the warehouse's own users. Every stock change therefore goes through the real commands, ledger, reservations, capacity checks and audit trail.
+  - Found that a warehouse has one active synthetic history and a new upload replaces it, so the data goes into a separate warehouse, FC01, instead of DEMO (D-058, proposed).
+  - Gave every command a deterministic idempotency key, so a second run replays instead of repeating.
+  - Kept the plan (deliveries, 260 orders, capacities, 91-day history) pure and unit-tested.
+- What was learned / corrected:
+  - The first run failed 2 of about 4,900 commands. One packaged-food delivery (1,080 units) exceeded the 1,000-unit dock, so dock capacity was raised. Reporting a pick exception holds the order's other picks, so the short pick became the last pick.
+  - Afterwards the HELD outcomes are counted and printed: the run confirms that only the 8 intended shortage orders are held.
+  - Integer-looking coordinates such as 7.800000000000001 failed the metres format and were rounded.
+  - Lint found 2 errors in the new files; both fixed.
+- Validation: [TEST_PLAN](TEST_PLAN.md#data-01--rich-demonstration-data-2026-12-16): clean, repeat, interrupted-and-resumed runs; DEMO checksums unchanged; SQL ledger, capacity and reservation checks; screenshots; lint, typecheck, build, unit, integration and browser suites.
+- Reflection: author validation only. Pick and stage task totals differed by one between two clean builds, because they follow the application's allocation; recorded rather than forced.

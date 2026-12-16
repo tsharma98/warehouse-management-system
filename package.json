@@ -20,6 +20,8 @@
     "db:seed": "pnpm --filter @wms/api db:seed",
     "demo": "pnpm --filter @wms/api demo",
     "demo:setup": "pnpm --filter @wms/api demo:setup",
+    "demo:populate": "pnpm --filter @wms/api demo:populate",
+    "demo:populate:labels": "pnpm --filter @wms/api exec tsx scripts/rich-demo/labels.ts",
     "demo:walkthrough": "pnpm --filter @wms/api demo:walkthrough",
     "demo:replenishment": "pnpm --filter @wms/api demo:replenishment",
     "demo:automation": "pnpm --filter @wms/api demo:automation",
