@@ -25,9 +25,9 @@ import {
 import type { z } from 'zod';
 import { addDays } from '../../src/time.js';
 import { seedDemoData } from '../../src/db/seed.js';
-import { demoDatabaseTargets, withDemoDatabases } from '../demo-database.js';
+import { populationTarget, withPopulationDatabase } from './target.js';
 import { FIXTURE, LOCATIONS, PEOPLE, SKUS, ZONES, skuByCode, splitAcrossHomes, w, type LocationDef } from './catalog.js';
-import { ANY, Actor, ApiError, demoBaseUrl, tally } from './client.js';
+import { ANY, Actor, ApiError, tally } from './client.js';
 import {
   BLOCKED, GAINS, INBOUND, LOSS, PROMOTIONS, demandHistory, outboundPlan, plannedStorageLoad, storageCapacity,
   type InboundPlan, type OutboundPlan,
@@ -44,11 +44,13 @@ import {
  *   code and a conflicting definition stops the run.
  * - Every command has a deterministic Idempotency-Key, so a second run replays stored results
  *   instead of applying anything twice; finished deliveries and orders are skipped outright.
- * Only a loopback application and a local *_demo database are accepted.
+ * Default mode accepts only loopback and local *_demo targets. Explicit --existing-database mode
+ * uses POPULATE_* target confirmation and the runtime role, without resetting or migrating.
  */
 
 const env = process.env;
 const NS = FIXTURE.version;
+const existingDatabase = process.argv.includes('--existing-database');
 const say = (text: string) => console.info(text);
 
 // ------------------------------------------------------------------ report
@@ -79,7 +81,7 @@ function password(role: 'MANAGER' | 'WORKER'): string {
 
 /** Creates only the missing FC01 users with the existing seed routine; existing users are verified, never changed. */
 async function provisionUsers(): Promise<{ warehouseId: string | null; created: string[] }> {
-  return withDemoDatabases(env, async (runtime) => {
+  return withPopulationDatabase(env, existingDatabase, async (runtime) => {
     const usernames = PEOPLE.map((person) => person.username);
     const rows = await runtime.query<{ username: string; code: string | null; role: string | null }[]>(
       `SELECT u.username, w.code, m.role FROM wms.users u
@@ -465,11 +467,11 @@ async function promotions(ctx: Ctx): Promise<void> {
 // ------------------------------------------------------------------ main
 
 async function main(): Promise<void> {
-  const base = demoBaseUrl(env);
-  const db = demoDatabaseTargets(env).runtime;
+  const db = populationTarget(env, existingDatabase);
+  const base = db.base;
   say('Rich demo population (DATA-01): SYNTHETIC multi-category fulfilment centre');
   say(`  application  ${base}`);
-  say(`  database     ${db.host}:${db.port}/${db.database} (local *_demo only)`);
+  say(`  database     ${db.host}:${db.port}/${db.database} (${existingDatabase ? 'explicit existing-database mode; no reset' : 'local *_demo only'})`);
   say(`  warehouse    ${FIXTURE.warehouse.code} "${FIXTURE.warehouse.name}"; other warehouses are not touched`);
 
   const provisioned = await provisionUsers();

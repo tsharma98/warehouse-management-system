@@ -187,3 +187,7 @@ Codex published and validated `codex/operational-automation-final` at **`17b0d2e
 ## 9. Hosted prerequisites (not done; owner decision)
 
 Running this against a hosted environment is **not authorized** and is refused by the loopback and `*_demo` guards. A hosted demo would need the owner to decide to do it, a separate disposable hosted database, a deliberate change of those guards reviewed independently, and a credential plan for 22 new accounts.
+
+## Combined delivery update
+
+The owner subsequently requested hosted FC01 command preparation. The combined branch adds explicit `demo:populate --existing-database` with POPULATE_URL, POPULATE_DATABASE_URL, exact POPULATE_CONFIRM and verified remote TLS; default guards and all reset tools remain unchanged. No hosted execution by Codex. [Owner commands](EXTENDED_DEMO_DEPLOY.md). The original local-only validation above remains historical.

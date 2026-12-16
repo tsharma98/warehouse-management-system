@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createSkuSchema, createLocationSchema, createOrderSchema, syntheticHistorySchema } from '@wms/contracts';
 import { CAP, LOCATIONS, PEOPLE, SKUS, ZONES, batchCode, isValidEan13, locationByCode, skuByCode, splitAcrossHomes } from '../../scripts/rich-demo/catalog.js';
+import { populationTarget } from '../../scripts/rich-demo/target.js';
 import { deterministicKey, demoBaseUrl } from '../../scripts/rich-demo/client.js';
 import {
   BLOCKED, GAINS, INBOUND, NEAR_CAPACITY, demandHistory, dockFor, outboundPlan, plannedStorageLoad, storageCapacity, storedStock, targetOf,
@@ -141,5 +142,19 @@ describe('rich demo history and keys', () => {
     expect(key).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(demoBaseUrl({ DEMO_URL: 'http://localhost:33851/' })).toBe('http://localhost:33851');
     expect(() => demoBaseUrl({ DEMO_URL: 'https://wms.example.com' })).toThrow(/loopback/);
+  });
+});
+
+
+describe('explicit non-resetting population target', () => {
+  it('requires exact origin confirmation and verified remote TLS', () => {
+    const env = { POPULATE_URL: 'https://wms.example.com', POPULATE_DATABASE_URL: 'postgres://wms_runtime:synthetic-test-only@db.example.com/postgres', POPULATE_CONFIRM: 'FC01@https://wms.example.com', DATABASE_SSL: 'verify-full' };
+    expect(populationTarget(env, true)).toMatchObject({ base: env.POPULATE_URL, database: 'postgres', host: 'db.example.com' });
+    expect(() => populationTarget({ ...env, POPULATE_CONFIRM: 'FC01@https://wrong.example.com' }, true)).toThrow(/POPULATE_CONFIRM/);
+    expect(() => populationTarget({ ...env, DATABASE_SSL: 'disable' }, true)).toThrow(/verify-full/);
+    expect(() => populationTarget({ ...env, POPULATE_URL: 'http://wms.example.com' }, true)).toThrow(/HTTPS/);
+    expect(() => populationTarget({ ...env, POPULATE_URL: 'https://wms.example.com/path' }, true)).toThrow(/origin/);
+    expect(() => populationTarget({ ...env, POPULATE_URL: 'https://user:secret@wms.example.com' }, true)).toThrow(/origin/);
+    expect(() => populationTarget(env)).toThrow(); // flags cannot silently relax local guards
   });
 });

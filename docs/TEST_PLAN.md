@@ -874,3 +874,5 @@ Claude Code, `claude/rich-demo-data` from `f4fbd7d`. Author validation only, not
 | Labels | `pnpm demo:populate:labels`: 293 labels written |
 
 **Not done:** an independent review; any hosted run (not authorized); manual camera scanning of the new labels on a phone.
+
+Extended-demo initial validation (2026-12-16): typecheck, build, lint passed; 22/22 focused integration (migration registration/defaults, combined workflow, four corrections and ordering), 11/11 rich-seed unit including explicit target/TLS confirmation passed. Full local population/preservation and wider regressions follow publication; not claimed complete.
