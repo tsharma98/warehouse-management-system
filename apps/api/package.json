@@ -17,6 +17,7 @@
     "demo": "tsx --conditions=@wms/source --env-file-if-exists=../../.env scripts/demo-serve.ts",
     "demo:setup": "tsx --conditions=@wms/source --env-file-if-exists=../../.env scripts/demo.ts setup",
     "demo:walkthrough": "tsx --conditions=@wms/source --env-file-if-exists=../../.env scripts/demo.ts walkthrough",
+    "demo:populate": "tsx --conditions=@wms/source --env-file-if-exists=../../.env scripts/rich-demo/populate.ts",
     "smoke": "tsx --conditions=@wms/source --env-file-if-exists=../../.env scripts/smoke.ts"
   },
   "dependencies": {

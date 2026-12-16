@@ -40,6 +40,7 @@ For any claim, the evidence words mean:
 | [P0_ACCEPTANCE_MATRIX](P0_ACCEPTANCE_MATRIX.md) | AT-01 to AT-24 mapped to tests | Historical (`c226022`; application unchanged in those paths) |
 | [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md) | Critical path of the build slices | Historical |
 | [PROGRESS](PROGRESS.md) | State and next steps | Living |
+| [RICH_DEMO_DATA_HANDOFF](RICH_DEMO_DATA_HANDOFF.md) | DATA-01: `pnpm demo:populate`, the rich synthetic warehouse FC01, walkthrough and validation | Current (`claude/rich-demo-data`) |
 
 ## Hosting
 
