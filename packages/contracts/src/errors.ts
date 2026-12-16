@@ -32,6 +32,8 @@ export const errorCodeSchema = z.enum([
   // INBOUND (409): a confirmation larger than the task's remaining quantity (receipt excess is
   // reported as unexpected goods instead, FR-002).
   'QUANTITY_EXCEEDS_REMAINING',
+  // WF-03 (409): the member lacks a configured skill, zone permission or equipment authorization.
+  'NOT_QUALIFIED',
 ]);
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
 

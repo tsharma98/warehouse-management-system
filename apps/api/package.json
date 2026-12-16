@@ -20,6 +20,7 @@
     "demo:replenishment": "tsx --conditions=@wms/source --env-file-if-exists=../../.env scripts/replenishment-demo.ts",
     "demo:automation": "tsx --conditions=@wms/source --env-file-if-exists=../../.env scripts/replenishment-demo.ts --automatic",
     "demo:populate": "tsx --conditions=@wms/source --env-file-if-exists=../../.env scripts/rich-demo/populate.ts",
+    "demo:workforce": "tsx --conditions=@wms/source --env-file-if-exists=../../.env scripts/rich-demo/workforce-run.ts",
     "smoke": "tsx --conditions=@wms/source --env-file-if-exists=../../.env scripts/smoke.ts"
   },
   "dependencies": {

@@ -3,6 +3,7 @@ import type { EntityManager } from 'typeorm';
 import { toSafeInteger } from '../../db/numbers.js';
 import { AppError } from '../../plugins/errors.js';
 import type { CommandContext } from '../operations/run-command.js';
+import { assertQualified } from '../auto-assignment/qualifications.js';
 
 /**
  * Task rows and their DTO (ARCHITECTURE §3, D-021). A task's claim is derived from its remaining
@@ -301,5 +302,7 @@ export async function insertTask(
     ],
   );
   if (!row) throw new Error('Task insert returned no row.');
+  // An assignee chosen at creation must meet the new task's requirements (WF-03).
+  if (task.assigneeUserId) await assertQualified(ctx, row.id, task.assigneeUserId);
   return row.id;
 }

@@ -6,6 +6,7 @@ import { requireTask } from '../tasks/task.repository.js';
 import { replenishmentExecutionReason } from '../replenishment/replenishment.execution.js';
 import { executionReason, executableProviders, type EligibilityContext, type ExecutableProviders, type WorkerEligibility } from './eligibility.js';
 import { selectWorker } from './policy.js';
+import { PROFILE_COLUMNS, qualificationGaps, taskRequirement, toProfile } from './qualifications.js';
 
 type Settings = AssignmentOverview['settings'];
 type Member = AssignmentOverview['members'][number];
@@ -18,13 +19,13 @@ export async function assignmentSettings(ctx: EligibilityContext): Promise<Setti
   return { mode: row.assignment_mode, version: row.assignment_version };
 }
 async function members(ctx: EligibilityContext, lock = false): Promise<Member[]> {
-  const rows = await ctx.manager.query<{ user_id: string; display_name: string; role: Member['role']; available: boolean; version: number; workload: number }[]>(`
-    SELECT u.id AS user_id,u.display_name,m.role,m.auto_assignment_available AS available,m.auto_assignment_version AS version,
+  const rows = await ctx.manager.query<({ user_id: string; display_name: string; role: Member['role']; available: boolean; version: number; workload: number } & Parameters<typeof toProfile>[0])[]>(`
+    SELECT u.id AS user_id,u.display_name,m.role,m.auto_assignment_available AS available,m.auto_assignment_version AS version,${PROFILE_COLUMNS},
       (SELECT count(*)::int FROM wms.tasks t WHERE t.warehouse_id=m.warehouse_id AND t.assignee_user_id=u.id
         AND t.status IN ('OPEN','IN_PROGRESS','EXCEPTION')) AS workload
     FROM wms.warehouse_memberships m JOIN wms.users u ON u.id=m.user_id
     WHERE m.warehouse_id=$1 AND m.active AND u.active ORDER BY u.id ${lock ? 'FOR SHARE OF u,m' : ''}`, [ctx.warehouse.id]);
-  return rows.map(r => ({ userId: r.user_id, displayName: r.display_name, role: r.role, available: r.available, version: r.version, workload: r.workload }));
+  return rows.map(r => ({ userId: r.user_id, displayName: r.display_name, role: r.role, available: r.available, version: r.version, workload: r.workload, ...toProfile(r) }));
 }
 async function queued(ctx: EligibilityContext) {
   const rows = await ctx.manager.query<{ id: string; created_at: Date }[]>(
@@ -40,13 +41,21 @@ async function queued(ctx: EligibilityContext) {
 export function createAssignmentEngine(options: { providers?: ExecutableProviders; workerEligibility?: WorkerEligibility } = {}) {
   const providers = options.providers ?? executableProviders;
   const workerEligibility = options.workerEligibility ?? (() => Promise.resolve(true));
+  /** Mandatory qualifications (WF-03) filter every member before availability and workload ranking. */
   async function eligible(ctx: EligibilityContext, task: Awaited<ReturnType<typeof requireTask>>, people: Member[]) {
+    const requirement = await taskRequirement(ctx, task.id);
     const candidates: Member[] = [];
+    const ineligible: { userId: string; reasons: string[] }[] = [];
     for (const member of people) {
-      if (member.available && await workerEligibility(ctx, task, member.userId)) candidates.push(member);
+      const reasons = qualificationGaps(member, requirement);
+      if (reasons.length > 0) ineligible.push({ userId: member.userId, reasons });
+      else if (member.available && await workerEligibility(ctx, task, member.userId)) candidates.push(member);
     }
-    return candidates;
+    return { candidates, ineligible };
   }
+  const noCandidate = (people: unknown[], ineligible: unknown[]) => people.length > 0 && ineligible.length === people.length
+    ? 'No member meets the skill, zone and equipment requirements of this task.'
+    : 'No active warehouse member is available and eligible for automatic assignment.';
   async function allocate(ctx: CommandContext, trigger: string): Promise<{ decisions: AssignmentDecision[] }> {
     // All assignment paths run in the same warehouse-locked transaction. User share locks also
     // protect eligibility against concurrent deactivation outside the warehouse command path.
@@ -54,19 +63,20 @@ export function createAssignmentEngine(options: { providers?: ExecutableProvider
     const decisions: AssignmentDecision[] = [];
     for (const { task } of await queued(ctx)) {
       const blocked = await executionReason(ctx, task, providers);
-      const candidates = blocked ? [] : await eligible(ctx, task, people);
+      const { candidates, ineligible } = blocked ? { candidates: [], ineligible: [] } : await eligible(ctx, task, people);
       const rankedEvidence = candidates.map(p => ({ userId: p.userId, workload: p.workload }));
       const chosen = selectWorker(candidates);
       const reason = blocked ?? (chosen
-        ? `Fewest active tasks (${chosen.workload}); ties use ascending user ID. Queue order: creation time, task ID.`
-        : 'No active warehouse member is available and eligible for automatic assignment.');
+        ? `Fewest active tasks (${chosen.workload}) among qualified available members; ties use ascending user ID. Queue order: creation time, task ID.`
+        : noCandidate(people, ineligible));
       const decision: AssignmentDecision = { taskId: task.id, assigneeUserId: chosen?.userId ?? null, reason, workloadBefore: chosen?.workload ?? null };
       if (chosen) {
         await assignTaskCommand.execute({ ...ctx, target: task.id }, { assigneeUserId: chosen.userId });
         chosen.workload++;
       }
       await ctx.audit({ entityType: 'task', entityId: task.id, action: chosen ? 'task.auto-assign' : 'task.auto-unassigned',
-        before: { assigneeUserId: null }, after: { ...decision, trigger, policy: 'oldest-least-tasks-v1', candidates: rankedEvidence } });
+        before: { assigneeUserId: null }, after: { ...decision, trigger, policy: 'oldest-least-tasks-v1', candidates: rankedEvidence,
+          ineligible: ineligible.filter(i => people.some(p => p.userId === i.userId && p.available)) } });
       decisions.push(decision);
     }
     return { decisions };
@@ -81,16 +91,19 @@ export function createAssignmentEngine(options: { providers?: ExecutableProvider
     const queue: AssignmentOverview['queue'] = [];
     for (const { task, createdAt } of await queued(ctx)) {
       const blocked = await executionReason(ctx, task, providers);
-      const candidates = blocked ? [] : await eligible(ctx, task, people);
-      queue.push({ taskId: task.id, type: task.type, createdAt: createdAt.toISOString(), executable: blocked === null,
-        reason: blocked ?? (candidates.length === 0 ? 'No active warehouse member is available and eligible for automatic assignment.'
+      // Qualification reasons are shown for blocked tasks too, to guide a manual assignment.
+      const { candidates, ineligible } = await eligible(ctx, task, people);
+      queue.push({ taskId: task.id, type: task.type, createdAt: createdAt.toISOString(), executable: blocked === null, ineligible,
+        reason: blocked ?? (candidates.length === 0 ? noCandidate(people, ineligible)
           : settings.mode === 'MANUAL' ? 'Manual mode: assign a person or request allocation.' : 'Ready for the next automatic allocation pass.') });
     }
     const recent = await ctx.manager.query<{ entity_id: string; created_at: Date; after: AssignmentDecision & { trigger: string } }[]>(`
       SELECT a.entity_id,a.created_at,a.after FROM wms.audit_events a JOIN wms.operations o ON o.id=a.operation_id
       WHERE o.warehouse_id=$1 AND a.action IN ('task.auto-assign','task.auto-unassigned')
       ORDER BY a.created_at DESC,a.id DESC LIMIT 20`, [ctx.warehouse.id]);
-    return { settings, members: people, queue, recent: recent.map(r => ({ taskId: r.entity_id, at: r.created_at.toISOString(), reason: r.after.reason, assigneeUserId: r.after.assigneeUserId, trigger: r.after.trigger })) };
+    const zones = await ctx.manager.query<{ id: string; code: string; name: string; required_equipment: AssignmentOverview['zones'][number]['requiredEquipment']; version: number }[]>(
+      'SELECT id,code,name,required_equipment,version FROM wms.zones WHERE warehouse_id=$1 ORDER BY code', [ctx.warehouse.id]);
+    return { settings, members: people, zones: zones.map(z => ({ id: z.id, code: z.code, name: z.name, requiredEquipment: z.required_equipment, version: z.version })), queue, recent: recent.map(r => ({ taskId: r.entity_id, at: r.created_at.toISOString(), reason: r.after.reason, assigneeUserId: r.after.assigneeUserId, trigger: r.after.trigger })) };
   }
   return { allocate, afterExecute, overview };
 }

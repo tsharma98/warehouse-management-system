@@ -8,6 +8,7 @@ import { assertPlacement } from '../inventory/placement.js';
 import { assertSourceClaimable } from '../inventory/claims.js';
 import { findLocation } from '../catalog/catalog.repository.js';
 import { requireAssignableUser, type TaskRecord } from '../tasks/task.repository.js';
+import { assertQualified } from '../auto-assignment/qualifications.js';
 import { createException } from '../tasks/exception.repository.js';
 export const invalid = (message: string) => new AppError(409, 'INVALID_TRANSITION', message);
 export const activeSql = "('OPEN','IN_PROGRESS','EXCEPTION')";
@@ -94,6 +95,8 @@ export async function newTask(ctx: CommandContext, data: {
     const id = randomUUID();
     await ctx.manager.query(`INSERT INTO wms.tasks(id,warehouse_id,order_id,type,planned,sku_id,lot_id,source_balance_id,destination_location_id,commitment_id,assignee_user_id,recovery_purpose,recovery_condition,created_at,updated_at)
  VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$14)`, [id, ctx.warehouse.id, data.orderId, data.type, data.quantity, data.skuId ?? null, data.lotId ?? null, data.sourceId ?? null, data.destinationId ?? null, data.commitmentId ?? null, data.assignee, data.purpose ?? null, data.condition ?? null, ctx.now]);
+    if (data.assignee)
+        await assertQualified(ctx, id, data.assignee);
     await ctx.audit({ entityType: 'task', entityId: id, action: 'outbound.task-create', after: data });
     return id;
 }

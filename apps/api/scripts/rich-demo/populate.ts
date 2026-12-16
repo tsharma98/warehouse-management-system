@@ -28,6 +28,7 @@ import { seedDemoData } from '../../src/db/seed.js';
 import { populationTarget, withPopulationDatabase } from './target.js';
 import { FIXTURE, LOCATIONS, PEOPLE, SKUS, ZONES, skuByCode, splitAcrossHomes, w, type LocationDef } from './catalog.js';
 import { ANY, Actor, ApiError, tally } from './client.js';
+import { applyWorkforce } from './workforce.js';
 import {
   BLOCKED, GAINS, INBOUND, LOSS, PROMOTIONS, demandHistory, outboundPlan, plannedStorageLoad, storageCapacity,
   type InboundPlan, type OutboundPlan,
@@ -514,6 +515,11 @@ async function main(): Promise<void> {
   say('Planning');
   await planning(ctx);
   await promotions(ctx);
+  say('Workforce profiles (WF-03)');
+  await step('workforce', 'profiles', async () => {
+    const report = await applyWorkforce(manager, say);
+    if (report.unqualifiedAssignedTaskIds.length) throw new Error('Assigned tasks would lose a qualified assignee.');
+  });
 
   say('\nSummary (created / skipped / failed):');
   const sections = [...new Set(results.map((result) => result.section))];

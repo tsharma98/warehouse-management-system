@@ -12,6 +12,7 @@ import type {
   WarehouseException,
 } from '@wms/contracts';
 import { AppError } from '../../plugins/errors.js';
+import { assertQualified } from '../auto-assignment/qualifications.js';
 import { findLocation } from '../catalog/catalog.repository.js';
 import { closeLineRemainder, inboundOrderIdOfTask } from '../inbound/inbound.repository.js';
 import { requireInboundSource } from '../inbound/inbound.source.js';
@@ -77,7 +78,11 @@ export const assignTaskCommand: CommandDefinition<AssignTaskRequest, Task> = {
   async execute(ctx, payload) {
     const task = await requireTask(ctx, ctx.target);
     if (task.status !== 'OPEN') throw transition('Only an unstarted task can be assigned. Started work must be reconciled first.');
-    if (payload.assigneeUserId) await requireAssignableUser(ctx, payload.assigneeUserId);
+    if (payload.assigneeUserId) {
+      await requireAssignableUser(ctx, payload.assigneeUserId);
+      // A manager override chooses among qualified members only (WF-03).
+      await assertQualified(ctx, task.id, payload.assigneeUserId);
+    }
     await ctx.manager.query(
       `UPDATE wms.tasks SET assignee_user_id = $3, version = version + 1, updated_at = $4 WHERE warehouse_id = $1 AND id = $2`,
       [ctx.warehouse.id, task.id, payload.assigneeUserId, ctx.now],
@@ -94,6 +99,8 @@ export const startTaskCommand: CommandDefinition<Record<string, never>, Task> = 
     const task = await requireTask(ctx, ctx.target);
     requireAssignee(ctx, task);
     if (task.status !== 'OPEN') throw transition(`The task is ${task.status.toLowerCase().replace('_', ' ')}, not waiting to start.`);
+    // Physical execution starts only for a member who still meets the task's requirements (WF-03).
+    await assertQualified(ctx, task.id, ctx.actor.userId, 'self');
     if (!(await outboundStart(ctx,task))) return { outcome: 'HELD', result: await requireTaskDto(ctx.manager,ctx.warehouse.id,task.id) };
     if (task.sourceBalanceId && task.type !== 'RECOVERY') {
       if (task.type === 'QC' || task.type === 'PUTAWAY') await requireInboundSource(ctx, task.sourceBalanceId);
