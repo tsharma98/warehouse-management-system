@@ -23,6 +23,7 @@ export const ZONE_EQUIPMENT: Readonly<Record<string, Equipment[]>> = { HVY: ['FO
 
 export interface ProfilePlan { role: string; skills: WorkerSkill[]; zones: string[]; equipment: Equipment[] }
 const STORAGE = ['RSV', 'FWD', 'CLD', 'CHM', 'ELC', 'HVY', 'GEN'];
+const PICK_ZONES = [...STORAGE, 'PCK'];
 
 /** Managers keep the unrestricted default; workers get the profiles below. */
 export const PROFILES: Readonly<Record<string, ProfilePlan>> = {
@@ -35,13 +36,15 @@ export const PROFILES: Readonly<Record<string, ProfilePlan>> = {
   [w(7)]: { role: 'Quality control, cold chain', skills: ['QUALITY_CONTROL'], zones: ['RCV', 'QRN', 'CLD'], equipment: [] },
   [w(8)]: { role: 'Putaway and replenishment driver', skills: ['PUTAWAY', 'REPLENISHMENT'], zones: ['RCV', 'QRN', ...STORAGE], equipment: ['FORKLIFT'] },
   [w(9)]: { role: 'Putaway and replenishment driver', skills: ['PUTAWAY', 'REPLENISHMENT'], zones: ['RCV', 'QRN', ...STORAGE], equipment: ['FORKLIFT', 'REACH_TRUCK'] },
-  [w(10)]: { role: 'Putaway, ambient goods', skills: ['PUTAWAY', 'REPLENISHMENT'], zones: ['RCV', 'QRN', 'RSV', 'FWD', 'GEN'], equipment: [] },
-  [w(11)]: { role: 'Picker, bulk and heavy goods', skills: ['PICKING', 'REPLENISHMENT'], zones: ['RSV', 'FWD', 'HVY', 'GEN', 'PCK'], equipment: ['FORKLIFT'] },
-  [w(12)]: { role: 'Picker, household chemicals', skills: ['PICKING'], zones: ['RSV', 'FWD', 'CHM', 'PCK'], equipment: [] },
-  [w(13)]: { role: 'Picker and returns', skills: ['PICKING', 'PUTAWAY'], zones: ['RSV', 'FWD', 'GEN', 'PCK'], equipment: [] },
-  [w(14)]: { role: 'Picker, heavy goods', skills: ['PICKING'], zones: ['RSV', 'FWD', 'HVY', 'PCK'], equipment: ['FORKLIFT'] },
-  [w(15)]: { role: 'Picker, electronics cage', skills: ['PICKING'], zones: ['FWD', 'CHM', 'ELC', 'PCK'], equipment: [] },
-  [w(16)]: { role: 'Picker, electronics and chemicals', skills: ['PICKING'], zones: ['FWD', 'CHM', 'ELC', 'PCK'], equipment: [] },
+  [w(10)]: { role: 'Putaway, forklift training pending', skills: ['PUTAWAY', 'REPLENISHMENT'], zones: ['RCV', 'QRN', 'RSV', 'FWD', 'GEN', 'HVY'], equipment: [] },
+  // Pickers take mixed-category orders in rotation, so they may work in every storage zone; all drive
+  // order-picker trucks. Their specialisms show in their other skills.
+  [w(11)]: { role: 'Order picker, bulk goods', skills: ['PICKING', 'REPLENISHMENT'], zones: PICK_ZONES, equipment: ['FORKLIFT'] },
+  [w(12)]: { role: 'Order picker', skills: ['PICKING'], zones: PICK_ZONES, equipment: ['FORKLIFT'] },
+  [w(13)]: { role: 'Order picker and returns', skills: ['PICKING', 'PUTAWAY'], zones: PICK_ZONES, equipment: ['FORKLIFT'] },
+  [w(14)]: { role: 'Order picker, heavy goods', skills: ['PICKING'], zones: PICK_ZONES, equipment: ['FORKLIFT', 'REACH_TRUCK'] },
+  [w(15)]: { role: 'Order picker, packing backup', skills: ['PICKING', 'PACKING'], zones: PICK_ZONES, equipment: ['FORKLIFT'] },
+  [w(16)]: { role: 'Order picker', skills: ['PICKING'], zones: PICK_ZONES, equipment: ['FORKLIFT'] },
   [w(17)]: { role: 'Packer', skills: ['PACKING'], zones: ['PCK'], equipment: [] },
   [w(18)]: { role: 'Packer and dispatch', skills: ['PACKING', 'DISPATCH'], zones: ['PCK', 'DSP'], equipment: [] },
   [w(19)]: { role: 'Staging and dispatch', skills: ['DISPATCH'], zones: ['PCK', 'DSP'], equipment: [] },

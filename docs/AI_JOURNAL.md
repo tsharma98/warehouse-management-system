@@ -686,3 +686,19 @@ Prepared current handoff, design consequence/alternative table and owner-only re
 - Reflection: author validation only. Pick and stage task totals differed by one between two clean builds, because they follow the application's allocation; recorded rather than forced.
 
 Extended-demo integration (Codex, 2026-12-16): exact owner-pinned 17b0d2e + 930bb2d merged in isolated feature/assessment-extended-demo worktree. Preserved source refs; four conflicts retained both sets of scripts/docs. Corrected package JSON tail during initial setup before validation. Added explicit non-resetting FC01 existing-database mode because source guards reject requested hosted seeding. Initial typecheck/build/lint, 22 focused integration and 11 seed unit checks passed; broader validation follows push. No hosted credentials/actions or optional extension imported.
+
+### J-052 — Skill-aware workforce allocation (2026-12-16, WF-03)
+- **Tool / model:** Claude Code (Claude Opus 5.5), owner-assigned. Branch `claude/worker-skills`. The owner first named `17b0d2e` as the baseline, then chose `d04c3c9` so the FC01 seeder could carry the data.
+- **Goal:** the smallest complete extension of the automatic assignment engine: skills, permitted zones and equipment authorizations, mandatory for automatic and manual assignment and for the start of work, with reasons and seed data.
+- **Approach:**
+  - Read the engine, the task commands and every place an assignee is written (`assign`, `insertTask`, outbound `newTask`, `start`).
+  - One pure check (`qualificationGaps`) with one task-zone query, called at those four points.
+  - One additive migration on the existing membership and zone rows; versioned, audited manager commands.
+  - The FC01 profiles were designed from the fixture's actual assignments, queried after a real populate, so no assigned task loses its worker.
+- **Corrected during the work:**
+  - Applying the zone requirement before the member authorizations raised a transient warning; members now come first.
+  - The queue blamed qualifications when qualified members were merely unavailable; fixed.
+  - The editor's remount key swallowed its close callback; fixed.
+  - Two browser-test assumptions about shared data and server-controlled checkboxes; fixed.
+- **Validation:** [TEST_PLAN](TEST_PLAN.md) WF-03.
+- **Reflection:** author validation only; independent review pending. D-059's design details remain Proposed.

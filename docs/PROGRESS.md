@@ -7,6 +7,17 @@
 - **Owner-verified on the hosted application:** the full inbound-to-outbound lifecycle; identified inventory reconciled to exactly 98 units, milk to exactly 26; camera scanning on the owner's smartphone; visual approval of the control tower and the 3D view.
 - **Not done:** RV-02 is unresolved; independent functional acceptance is incomplete; UX-01 to UX-03 are not independently reviewed. **Not production-ready.**
 
+## Extension — skill-aware workforce allocation, WF-03 (Claude Code, 2026-12-16)
+
+- **Branch** `claude/worker-skills` (worktree `wms-worker-skills`), from `feature/assessment-extended-demo` `d04c3c9` (owner's choice). That branch is unchanged; nothing merged or deployed; hosted data untouched.
+- **Done:**
+  - Worker skills, permitted zones and recorded equipment authorizations, plus zone equipment requirements (D-059, migration `WorkerSkills1797984000000`).
+  - Enforced in automatic ranking, manual assignment, assignment at creation and task start, with reasons.
+  - Manager controls in Tasks → Task assignment.
+  - Synthetic FC01 profiles in `pnpm demo:populate`, and on their own in `pnpm demo:workforce`.
+- **Results and instructions:** [handoff](WORKER_SKILLS_HANDOFF.md), [TEST_PLAN](TEST_PLAN.md) WF-03.
+- **Next:** independent review; the owner decides on D-059's design details, the merge and deployment.
+
 ## Integration — operational automation, INT-01 (Claude Code, 2026-12-16)
 
 - **Branch** `feature/operational-automation` (worktree `wms-operational-automation`), from the frozen `f4fbd7d`. It merges `claude/replenishment` (`d1144a0`) and `codex/auto-assignment` (`cbae9b2`), keeping both histories.

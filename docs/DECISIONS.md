@@ -676,3 +676,25 @@ INT-02 R04 clarifies proposed D-052: planning feedback reports task creation sep
 - **Context:** DATA-01 asks for a rich multi-category dataset that never deletes, resets, replaces or duplicates existing demo data. A warehouse has a single active synthetic history, which a new upload replaces, and the assessment walkthrough checks exact figures in the DEMO warehouse.
 - **Decision:** `pnpm demo:populate` creates a separate warehouse, FC01, with its own users (created only if missing, via the existing seed routine), and drives every change through the public API, signed in as those users. Each command has a deterministic idempotency key, so a re-run replays instead of repeating. The history is aggregated into weekly buckets to stay within the 1,000-row upload limit. Promotions are read-only forecast runs.
 - **Consequences:** The assessment demo and its walkthrough are untouched. The data is real in the system's own terms (ledger, reservations, audit), not inserted directly. The order count of the synthetic history is understated. A run is slow the first time (about 3½ minutes, roughly 5,000 commands). Loopback-only and `*_demo`-only: hosted use needs a new owner decision. [Handoff](RICH_DEMO_DATA_HANDOFF.md)
+
+---
+
+## Workforce qualifications (`claude/worker-skills`, WF-03, 2026-12-16)
+
+### D-059 — Skill-, zone- and equipment-aware assignment (WF-03)
+- **Status:** Owner directions **Accepted** (the owner's WF-03 task, 2026-12-16, which supersedes D-057's "no invented skills" for this branch only); design details below **Proposed** (Claude Code). D-058 is DATA-01's, so this is D-059.
+- **Decision:**
+  - **Profile on the existing membership:** `skills text[]`, `zone_ids uuid[]`, `equipment text[]`. NULL skills or zones = unrestricted, the state of every existing member; an empty list = explicitly restricted to none. Equipment defaults to none.
+  - **Zone requirement:** `zones.required_equipment text[]` (FORKLIFT, REACH_TRUCK), empty by default. It is mandatory for every member, unrestricted ones included. Recording an authorization stands for an externally established qualification; the application certifies nobody, and tracks no training or expiry.
+  - **Skill map:** RECEIPT→Receiving, QC→Quality control, PUTAWAY and RECOVERY→Putaway and returns (recovery returns goods to stock; assumption), PICK→Picking, PACK→Packing, STAGE and DISPATCH→Staging and dispatch, REPLENISHMENT→Replenishment.
+  - **Task zones:** the zones of the source balance and destination locations, so a movement needs both. A PACK uses its order's packing location and a DISPATCH its package's staging location.
+  - **One check (`qualificationGaps`) in four places:**
+    - the automatic engine filters on it before availability and workload ranking;
+    - manual `task.assign`;
+    - creation with an assignee (`insertTask`, outbound `newTask`);
+    - `task.start`.
+    Refusals are 409 `NOT_QUALIFIED` and list every unmet requirement. Started work may still be confirmed: refusing to record physical work already done would break inventory consistency, and a manager can still stop it through the existing exception flow.
+  - **Manager overrides:** manual assignment still ignores availability and workload, but never qualifications.
+  - **Commands:** `assignment.qualifications` (versioned by `auto_assignment_version`) and `assignment.zone-equipment` (versioned by the zone's `version`). Both are manager-only, need a reason, are audited, and report the unstarted assignments that lost a qualified assignee, without changing them.
+- **Rationale:** reuses the membership, the task, D-048's engine and its audit trail. One additive migration (`WorkerSkills1797984000000`), no new table.
+- **Consequences:** no shift scheduler, training records, certification expiry, equipment management or travel optimization.

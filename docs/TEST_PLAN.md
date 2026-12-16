@@ -876,3 +876,24 @@ Claude Code, `claude/rich-demo-data` from `f4fbd7d`. Author validation only, not
 **Not done:** an independent review; any hosted run (not authorized); manual camera scanning of the new labels on a phone.
 
 Extended-demo initial validation (2026-12-16): typecheck, build, lint passed; 22/22 focused integration (migration registration/defaults, combined workflow, four corrections and ordering), 11/11 rich-seed unit including explicit target/TLS confirmation passed. Full local population/preservation and wider regressions follow publication; not claimed complete.
+
+### WF-03 — Skill-aware workforce allocation (Claude Code, 2026-12-16, actual local executions)
+
+`claude/worker-skills` from `d04c3c9`. Author validation only, not an independent review. Isolated Docker project `wms-worker-skills` (PostgreSQL 55591), demo app 33861, browser tests 33862, fresh local credentials; Node 24.24.0, pnpm 10.34.10. No hosted system accessed.
+
+| Check | Result |
+|---|---|
+| `pnpm lint`, `pnpm typecheck`, `pnpm build` | Pass |
+| `pnpm test` | 359 passed: 61 contracts, 110 API (6 new in `worker-skills.test.ts`), 188 web |
+| `pnpm test:integration` (full) | 419 of 420 passed (33 files). The one failure was the new no-eligible test, edited during the run (new message text). Rerun on the final code: `worker-skills`, `auto-assignment`, `operational-automation`, `operational-task-order` and `migrations`, **44 of 44 passed** |
+| New integration cases (`worker-skills.int.test.ts`, 9) | Backward compatibility; qualified versus unqualified ranking with audited reasons; zone restriction; movement across two zones; explicit forklift requirement, unrestricted profiles included; no eligible worker; manual and creation-time restrictions with rollback; start refused after a profile change; validation, versioning, audit and authorization |
+| Browser (`pnpm test:e2e`, chosen specs) | `worker-skills.spec.ts` (new: skill checkboxes, zone multi-select, equipment, zone requirement) and `auto-assignment.spec.ts` (existing, 2): **3 of 3 passed**. The full browser suite was not run |
+| Clean install (E2E database) | 11 migrations applied, `WorkerSkills1797984000000` last |
+| Upgrade of a populated FC01 | Baseline `d04c3c9` populate (0 failed, 4,978 applied). Then `db:migrate` applied only `WorkerSkills1797984000000`. Row checksums of FC01's tasks (1,669), balances (1,317), movements (1,684), orders, inbound, exceptions, locations and DEMO's tasks were identical before and after the migration and after the workforce seed. Operations grew only by the 21 configuration commands |
+| `pnpm demo:workforce` on that FC01 | 1st run: 21 applied (20 workers + HVY). 2nd run: 0 applied, 21 already configured. SQL: 0 active assigned tasks whose assignee fails skill, zone or equipment. The first run also printed a warning for 2 HVY picks, from applying the zone before the members; the order was corrected to members first |
+| API smoke on FC01 | 20 queued tasks show per-member reasons. Assigning a pick to packer fc.worker17 is refused: `409 NOT_QUALIFIED`, "Lacks the Picking skill required for PICK tasks. Not permitted in zone GEN." |
+| Fresh `pnpm demo` + `pnpm demo:populate`, 1st profile plan | 0 failed for the fixture, but the workforce step failed: 2 assigned picks (fc.worker13 and fc.worker16, from CLD) lay outside those pickers' zones on this build. The step reported it and exited non-zero. **Cause:** the fixture rotates mixed-category orders across pickers, so the pick zone follows the allocation. **Fix:** order pickers may work in every storage zone and hold forklift authorization |
+| Fresh `pnpm demo` + `pnpm demo:populate`, final plan | 0 failed. Fixture plus workforce: 4,991 commands applied; workforce 21 applied, no warning. SQL: 0 of 35 active assigned FC01 tasks have an unqualified assignee; 20 restricted members, 9 forklift-authorized |
+| Repeat `pnpm demo:populate`, then `pnpm demo:workforce` | Populate: 0 applied, 949 replayed; workforce 21 already configured. Standalone: 0 applied |
+
+The upgrade row above used the first profile plan; the final plan only widens the pickers and adds HVY to worker10's zones. Unit and lint checks were rerun after the change: 6 of 6, lint clean, API typecheck clean.
