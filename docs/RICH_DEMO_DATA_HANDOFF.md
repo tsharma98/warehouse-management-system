@@ -171,7 +171,7 @@ Print [rich-demo-labels.html](demo/rich-demo-labels.html) (`pnpm demo:populate:l
 
 ## 7. Deviations and limitations
 
-- **A separate warehouse instead of extending DEMO** (proposed D-057). A warehouse has one active synthetic history, and uploading a new one replaces it. Populating DEMO would have replaced the assessment's history, broken its walkthrough figures and mutated existing records.
+- **A separate warehouse instead of extending DEMO** (proposed D-058). A warehouse has one active synthetic history, and uploading a new one replaces it. Populating DEMO would have replaced the assessment's history, broken its walkthrough figures and mutated existing records.
 - **Weekly history buckets.** One upload is limited to 1,000 rows, and 74 SKUs × 91 days would need 6,734. Each SKU has one row per week, dated on the week's last day, so lookbacks that are multiples of 7 are exact. The order count the report shows (`distinctOrders`) is understated (40 synthetic order keys), and daily weekday/weekend variation is visible only in weekly totals.
 - **All operational events happen on the business date**, since the application stamps real time. Expected dates and expiries are spread around the anchor date, and the real-order history covers today only. The synthetic history provides the trend.
 - **Capacities are derived from the stock plan**, so the near-capacity and empty states are deliberate.

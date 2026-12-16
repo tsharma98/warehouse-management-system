@@ -625,7 +625,7 @@ _Numbered J-029 on `codex/ux-review`; renumbered here because J-029 and J-030 we
 - Goal: a rich, multi-category, clearly synthetic dataset for demonstrations, added by a new `pnpm demo:populate` that never deletes, resets, replaces or duplicates existing data. No new features or business rules.
 - Approach:
   - Read the API contracts and the existing demo script, then chose to drive everything through the public API as the warehouse's own users. Every stock change therefore goes through the real commands, ledger, reservations, capacity checks and audit trail.
-  - Found that a warehouse has one active synthetic history and a new upload replaces it, so the data goes into a separate warehouse, FC01, instead of DEMO (D-057, proposed).
+  - Found that a warehouse has one active synthetic history and a new upload replaces it, so the data goes into a separate warehouse, FC01, instead of DEMO (D-058, proposed).
   - Gave every command a deterministic idempotency key, so a second run replays instead of repeating.
   - Kept the plan (deliveries, 260 orders, capacities, 91-day history) pure and unit-tested.
 - What was learned / corrected:
